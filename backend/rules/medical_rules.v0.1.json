@@ -1,0 +1,4716 @@
+{
+  "schema_version": "1.0",
+  "package_version": "0.1.0-review.20261124",
+  "generated_on": "2026-11-24",
+  "purpose": "offline_synthetic_review_only",
+  "clinical_execution_enabled": false,
+  "sources": [
+    {
+      "id": "LOCAL-1",
+      "title": "影像管家_随访规则库与分级标准_v1.1_20261123.md",
+      "source_type": "local_attachment",
+      "url": null,
+      "sha256": "2c790a889f73e32ad747a4ff9dc3d9529421ec812be213fe40a8438331b052d8",
+      "checked_on": "2026-11-24",
+      "verification": "local_only",
+      "coverage": "附件全文已提取；MD按行、DOCX按正文段落/表格顺序、PDF按页定位。",
+      "limitations": "内容含历史错误、互相矛盾与未经签署的审批声明，不视作已审核医学规范。"
+    },
+    {
+      "id": "LOCAL-2",
+      "title": "影小护_指南版本审核_核查修订版.docx",
+      "source_type": "local_attachment",
+      "url": null,
+      "sha256": "1677f68acfa0f5c384a6a39cf0f5c888fc90c74d0fb40c829c719e8406bf5dd8",
+      "checked_on": "2026-11-24",
+      "verification": "local_only",
+      "coverage": "附件全文已提取；MD按行、DOCX按正文段落/表格顺序、PDF按页定位。",
+      "limitations": "内容含历史错误、互相矛盾与未经签署的审批声明，不视作已审核医学规范。"
+    },
+    {
+      "id": "LOCAL-3",
+      "title": "影小护_指南版本审核_20261120.md.pdf",
+      "source_type": "local_attachment",
+      "url": null,
+      "sha256": "92f478ed2e74684bd070a52ab1d18b819c8d28832eba19997a9377de81f49687",
+      "checked_on": "2026-11-24",
+      "verification": "local_only",
+      "coverage": "附件全文已提取；MD按行、DOCX按正文段落/表格顺序、PDF按页定位。",
+      "limitations": "内容含历史错误、互相矛盾与未经签署的审批声明，不视作已审核医学规范。"
+    },
+    {
+      "id": "PLAN",
+      "title": "本次用户要求及已读分享规划快照",
+      "source_type": "project_requirement",
+      "url": "https://chatgpt.com/share/6b042549-0320-83ea-8225-ac535c27a7fa",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "design_basis",
+      "coverage": "四器官、合成数据、报告管理与人工审核、阶段一工程边界。",
+      "limitations": "分享快照以外的后续聊天未保证完整取得；不冒充完整原聊天导出。"
+    },
+    {
+      "id": "FLEISCHNER-2017",
+      "title": "MacMahon等：偶发肺结节管理指南（2017）",
+      "source_type": "primary_web",
+      "url": "https://pubs.rsna.org/doi/10.1148/radiol.2017161659",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "原文适用范围、表1测量口径、单发实性及亚实性随访条款。",
+      "limitations": "不用于筛查、已知原发肿瘤、免疫抑制或35岁以下；增长测量另需测量白皮书核查。"
+    },
+    {
+      "id": "LUNG-CONSENSUS-2026",
+      "title": "肺结节精准管理专家共识（2026年版）",
+      "source_type": "primary_web",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13494961/",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "开放原文：专家共识9、10、11及其解释；DOI 10.3779/j.issn.1009-3419.2026.102.08。",
+      "limitations": "本包只摘录与现有报告随访有关的条件，不纳入侵入性诊治决策或风险预测模型。"
+    },
+    {
+      "id": "LUNGRADS-2022",
+      "title": "ACR Lung-RADS v2022",
+      "source_type": "primary_web",
+      "url": "https://journal.chestnet.org/article/S0012-3692%2823%2905673-8/fulltext",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "ACR原表检索片段及委员会原始文章：12个月内平均径增加严格大于1.5mm。",
+      "limitations": "旧版独立分支；未取得2026版全文，不将2022阈值标为2026。"
+    },
+    {
+      "id": "LUNGRADS-2026",
+      "title": "ACR Lung-RADS当前版本入口",
+      "source_type": "primary_web",
+      "url": "https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Reporting-and-Data-Systems/Lung-RADS",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "metadata_verified",
+      "coverage": "官方入口可检索到v2026及账户访问说明。",
+      "limitations": "2026完整分类表未取得；不能确认其全部阈值与2022一致。"
+    },
+    {
+      "id": "CMA-LUNG-2026",
+      "title": "中华医学会肿瘤学分会肺癌临床诊疗指南（2026版）",
+      "source_type": "primary_web",
+      "url": "https://cs.medjournals.cn/article/doi/full/10.3760/cma.j.cn112152-20260511-00228",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "metadata_verified",
+      "coverage": "检索确认题名与DOI 10.3760/cma.j.cn112152-20260511-00228。",
+      "limitations": "官方全文地址返回未找到/订阅提示，未核实5mm、8mm等筛查表条款；期卷页和发布会日期仍待原文。"
+    },
+    {
+      "id": "NHC-LUNG-2024",
+      "title": "国家卫健委肺癌筛查与早诊早治方案（2024年版）",
+      "source_type": "primary_web",
+      "url": "https://www.nhc.gov.cn/ylyjs/gzdt/202408/42f43b5f0c4c4ebe90c78ee127959b92.shtml",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "metadata_verified",
+      "coverage": "官方检索确认网页公布日期2024-08-27。",
+      "limitations": "本次打开返回412；文件成文日与网页公布日应分开，高危人群完整标准/附件条款未在本包复核。"
+    },
+    {
+      "id": "CN-LUNG-2024",
+      "title": "肺结节诊治中国专家共识（2024年版）",
+      "source_type": "primary_web",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39069848/",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "metadata_verified",
+      "coverage": "PubMed题录可确认2024共识存在。",
+      "limitations": "未取得本包所需年度随访/10mm等条款原文，不能仅凭二次整理确认。"
+    },
+    {
+      "id": "THYROID-FNA-2025",
+      "title": "超声引导下甲状腺结节和颈部淋巴结细针穿刺活检中国专家共识及操作指南（2025版）",
+      "source_type": "primary_web",
+      "url": "https://www.zgsyz.com/zgsywk/CN/10.19538/j.cjps.issn1005-2208.2025.01.05",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "access_blocked",
+      "coverage": "附件提供 DOI 10.19538/j.cjps.issn1005-2208.2025.01.05。",
+      "limitations": "期刊地址本次返回502，未独立确认阈值、八项例外和增长条款。"
+    },
+    {
+      "id": "BIRADS-2025-RELEASE",
+      "title": "ACR BI-RADS v2025官方发布公告",
+      "source_type": "primary_web",
+      "url": "https://www.acr.org/News-and-Publications/Media-Center/2025/bi-rads-v2025-manual-released",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "metadata_verified",
+      "coverage": "官方发布日2025-12-01与v2025版本已核实。",
+      "limitations": "公告不是完整分类/术语手册；不能据此确认所有模态词典变化。"
+    },
+    {
+      "id": "BIRADS-2025-US",
+      "title": "ACR BI-RADS v2025 Ultrasound Lexicon Summary Form",
+      "source_type": "primary_web",
+      "url": "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/RADS/BI-RADS/BI-RADS-Summary-Form-Ultrasound.pdf",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "官方公开摘要表PDF第4–5页：0至6类含义与管理概要；第5页列3类6个月或继续12个月监测。",
+      "limitations": "只核查超声公开摘要；未取得完整手册，4A/B/C细分概率、MRI变化与连续日程不能外推。"
+    },
+    {
+      "id": "ACG-LIVER-2024",
+      "title": "ACG局灶性肝病变指南官方摘要",
+      "source_type": "primary_web",
+      "url": "https://mediacdn.gi.org/giorgcdn/wp-content/uploads/2025/04/GuidelineHighlight_FLL.pdf?download=1",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "ACG公开摘要表：Simple cyst无需随访，症状出现需处理；复杂特征需进一步专业评估。DOI 10.14309/ajg.0000000000002857。",
+      "limitations": "摘要为2024指南的2025年公开文件；不覆盖所有肝实性占位、慢性肝病监测和LI-RADS。"
+    },
+    {
+      "id": "BOSNIAK-2019",
+      "title": "Bosniak Classification v2019原始论文",
+      "source_type": "primary_web",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/6677285/",
+      "sha256": null,
+      "checked_on": "2026-11-24",
+      "verification": "clause_verified",
+      "coverage": "囊性肿块定义涉及约25%以下的强化组织占比，并非囊性成分占比低于25%。",
+      "limitations": "仅用于纠错记录；肾脏不在本次四器官范围，不建立Bosniak执行规则。"
+    }
+  ],
+  "review_questions": [
+    {
+      "id": "Q01",
+      "priority": "P0",
+      "topic": "医学审批与护士核对分离",
+      "conflict": "附件文字自称已定/已审批，但没有可验证签署。",
+      "proposed_handling": "全部规则未审核、禁用；护士信息核对不改变规则审批状态。",
+      "teacher_question": "谁有权批准哪一版规则？护士可发布的范围是什么？",
+      "required_evidence": "审批人身份、执业/专业范围、逐条决定、日期、规则哈希与退回理由。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q02",
+      "priority": "P0",
+      "topic": "肺规则适用场景",
+      "conflict": "将筛查、偶发发现和不同国家指南按最高级混用。",
+      "proposed_handling": "先选场景/人群/版本，适用条件未知转人工；冲突不自动取最严重。",
+      "teacher_question": "中国场景首选哪套指南，何时允许Fleischner或Lung-RADS？",
+      "required_evidence": "所选指南原文、筛查纳入标准、年龄/癌症史/免疫抑制等排除条件。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q03",
+      "priority": "P0",
+      "topic": "测量值与单位",
+      "conflict": "最大径替代平均径；单位不明按放大理解；日期当主键。",
+      "proposed_handling": "分开存最大/平均/实性成分/实测体积及原始单位；日期只是排序字段；不猜单位。",
+      "teacher_question": "各规则使用何种测量值与取整方式？何种原文足以确认单位和比较一致性？",
+      "required_evidence": "字段级测量规约、取整示例、原文证据、跨模态可比性限制。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q04",
+      "priority": "P0",
+      "topic": "增长定义按指南分开",
+      "conflict": "≥2mm、>2mm、≥1.5mm混写，2022与2026混标。",
+      "proposed_handling": "2022版本用严格>1.5mm且12个月范围；其他增长定义未核清不执行。",
+      "teacher_question": "Fleischner测量白皮书及2026版本的增长定义和测量误差如何处理？",
+      "required_evidence": "各版本增长条款、时间窗、测量对象、最小绝对差及参考扫描条件。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q05",
+      "priority": "P0",
+      "topic": "停止随访",
+      "conflict": "把肺亚实性结节的五年条款移用于甲状腺。",
+      "proposed_handling": "删除甲状腺自动停随访；肺五年条款保留个体化决策条件，不能自动取消任务。",
+      "teacher_question": "肺条款中年龄/预期寿命/意愿如何确认？甲状腺停随访有何独立依据？",
+      "required_evidence": "分别提供器官专属原文和终止随访签署流程。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q06",
+      "priority": "P0",
+      "topic": "甲状腺穿刺阈值原文",
+      "conflict": "修订稿填补10–15mm空档，但一手全文本次502。",
+      "proposed_handling": "20/15/10mm及小结节例外均列为阻塞草案，不发布穿刺建议。",
+      "teacher_question": "2025共识是否确实使用≥20/≥15/≥10mm？八项例外适用于哪些类别？",
+      "required_evidence": "2025原文表格/页码、C-TIRADS体系版本、2023指南关系。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q07",
+      "priority": "P0",
+      "topic": "甲状腺增长公式",
+      "conflict": "“最大径>2mm”和“最大径增加>2mm”并不相同；实性体积与总体积混用。",
+      "proposed_handling": "两径线/体积规则阻塞；原始各轴值保留，缺轴不估算。",
+      "teacher_question": "两个径线各自需满足绝对差还是最大径满足？>还是≥？体积指什么？",
+      "required_evidence": "原文逐字条款、轴对应方式及边界案例。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q08",
+      "priority": "P1",
+      "topic": "分类原文及模态版本",
+      "conflict": "从描述重算分类、强制词语互换；将超声结论外推MRI。",
+      "proposed_handling": "仅保存报告已给分类；原词与映射分开，未知版本不补成新版。",
+      "teacher_question": "哪些模态与分类版本纳入？4A/B/C及术语更新以哪张官方表确认？",
+      "required_evidence": "合法可用的各模态官方表/手册页码、术语差异和分类来源。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q09",
+      "priority": "P0",
+      "topic": "BI-RADS 3时间锚点",
+      "conflict": "“6、6、12、24个月”未说明相对基线还是上次随访。",
+      "proposed_handling": "仅保留首次6个月/继续监测12个月的公开摘要；完整日程不自动排期。",
+      "teacher_question": "各节点相对哪次检查？何时属于继续监测、稳定或中断？",
+      "required_evidence": "模态对应原文、基线与各复查日期示例、恢复随访规则。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q10",
+      "priority": "P0",
+      "topic": "乳腺增长与自动升级",
+      "conflict": "原稿3类增大>20%立即改为4类。",
+      "proposed_handling": "禁止改写原报告分类；仅形成待医生复核事项。",
+      "teacher_question": "增长百分比适用哪些模态和轴？由谁重新判级并签署？",
+      "required_evidence": "增长条款一手原文与放射科复核责任，不能仅用尺寸推断病理。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q11",
+      "priority": "P0",
+      "topic": "肝脏范围",
+      "conflict": "简单肝囊肿与实性占位、高危慢性肝病混为一套。",
+      "proposed_handling": "当前仅收录单纯囊肿相关草案；其余肝占位走未覆盖专科核对。",
+      "teacher_question": "肝模块是否只限囊肿？HBV/肝硬化或实性占位是否纳入下一阶段？",
+      "required_evidence": "纳入/排除表及专属指南，不能以肝囊肿指南覆盖全部肝病。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q12",
+      "priority": "P1",
+      "topic": "肝囊肿随访",
+      "conflict": "无需常规监测与统一蓝色年检/焦虑复查并列；复杂囊肿统一6–12月。",
+      "proposed_handling": "无症状且报告明确单纯性才进入草案；不创建焦虑驱动统一日程或复杂囊肿通用间隔。",
+      "teacher_question": "症状、复杂特征与报告不明确的人工分流标准是什么？",
+      "required_evidence": "ACG原文、症状采集和进一步评估责任；本地个体化决定另记。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q13",
+      "priority": "P0",
+      "topic": "颜色和响应时限",
+      "conflict": "红48小时电话/两周就诊、黄3–6月被误写成通用医学规则。",
+      "proposed_handling": "颜色映射、护理响应SLA、临床复查时点分别建模；均未审批。",
+      "teacher_question": "BI-RADS 4A等如何映射工作优先级？电话SLA与医生建议分别如何制定？",
+      "required_evidence": "临床/护理/产品共同签署的映射表、可执行资源及例外。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q14",
+      "priority": "P0",
+      "topic": "家属授权和通知",
+      "conflict": "子女端不能默认接收所有风险与报告。",
+      "proposed_handling": "仅存授权结构占位；真实身份、范围和有效期核验前不发送。",
+      "teacher_question": "患者可授予哪些查看/提醒权限？如何撤销、到期及记录通知审计？",
+      "required_evidence": "授权流程、真实鉴权、撤销传播与最小披露设计。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q15",
+      "priority": "P0",
+      "topic": "文本证据与否定语境",
+      "conflict": "关键词命中“增强CT”“恶性”等即红，忽略否定、病史与他人资料。",
+      "proposed_handling": "保留句子、页段与肯定/否定/不确定/历史语境；只推核对事项，不直接变色。",
+      "teacher_question": "“未见”“不能排除”“既往已治疗”等怎样呈现给审核者？",
+      "required_evidence": "包含否定、双重否定、建议段、病史和多病灶归属的标注集。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q16",
+      "priority": "P1",
+      "topic": "提取置信度与缺失值",
+      "conflict": "LLM自报0.7阈值未经校准；未知当无，单位猜测。",
+      "proposed_handling": "字段证据与核对状态控制可用性；置信度不代表临床正确率。",
+      "teacher_question": "字段最小证据集是什么？哪些缺失必须先补核？",
+      "required_evidence": "OCR/抽取校验集、字段准确率和校准方式。",
+      "owner_role": "engineering",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q17",
+      "priority": "P0",
+      "topic": "跨年病灶关联与多发病灶",
+      "conflict": "同器官同位置即合并；只看最大病灶。",
+      "proposed_handling": "只产候选关联，人工确认后比较；逐病灶留轨迹，不自动忽略其他病灶。",
+      "teacher_question": "哪些信息足以确认同一病灶？多发结节如何组织MDT审核？",
+      "required_evidence": "跨年成对标注、位置/侧别/模态差异、审核与撤销关联记录。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q18",
+      "priority": "P1",
+      "topic": "当前阶段和路演范围",
+      "conflict": "附件含48小时/三器官旧计划，当前用户为阶段一四器官框架。",
+      "proposed_handling": "本包仅离线审核；不接模型、真实临床判定与通知。",
+      "teacher_question": "规则审核后第二阶段先接哪个器官及病例范围？",
+      "required_evidence": "负责人确认的范围、日期、真实鉴权与发布门槛。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q19",
+      "priority": "P0",
+      "topic": "效能与合规表述",
+      "conflict": "把零漏报作为保证；认为不读DICOM即可自动排除监管要求。",
+      "proposed_handling": "删除保证性结论；指标需教师金标准，法律属性不由本规则库认定。",
+      "teacher_question": "路演指标按报告还是病灶计数？转人工与真正阳性召回怎样分别统计？",
+      "required_evidence": "测试集、分母、金标准、假阴性/假阳性/转人工率；实际部署另由专业人员审查。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q20",
+      "priority": "P1",
+      "topic": "肾脏超出范围及Bosniak错写",
+      "conflict": "囊性占比<25%写反，且“≥1cm才适用”未经核实。",
+      "proposed_handling": "登记纠错，不引入肾规则；未知肾囊肿不默认低风险。",
+      "teacher_question": "若未来加入肾脏，何时取得增强影像和放射科已给Bosniak分类？",
+      "required_evidence": "独立范围审批与Bosniak原文，不复用当前四器官执行入口。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q21",
+      "priority": "P1",
+      "topic": "诊断与既往确诊路径",
+      "conflict": "BI-RADS/C-TIRADS 6被当新发现风险预测。",
+      "proposed_handling": "保留既往确诊背景，交既有治疗团队核对，系统不新下恶性诊断。",
+      "teacher_question": "哪些证据足以确认活检/诊断背景，治疗后随访从哪条路径进入？",
+      "required_evidence": "报告原文、既往病理/治疗阶段与负责医生确认。",
+      "owner_role": "medical_teacher",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    },
+    {
+      "id": "Q22",
+      "priority": "P0",
+      "topic": "验收与发布门槛",
+      "conflict": "通过软件测试被误认为完成医学验证。",
+      "proposed_handling": "边界/缺失/否定/错配测试独立于医学正确性；本包全禁用。",
+      "teacher_question": "每个纳入分支的阳性/阴性/边界/排除案例由谁标注和签署？",
+      "required_evidence": "逐规则老师审核、独立病例金标准、版本哈希及回归结果。",
+      "owner_role": "product_and_medical",
+      "status": "pending",
+      "decision": null,
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  ],
+  "rules": [
+    {
+      "id": "L01",
+      "title": "单发实性 <6mm，低危",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lt",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "context.clinical_risk",
+            "op": "eq",
+            "value": "low"
+          }
+        ]
+      },
+      "parameters": {
+        "routine_followup": false
+      },
+      "draft_handling": "原文为无需常规随访；仅供老师审查，不形成系统停随访决定。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L02",
+      "title": "单发实性 <6mm，高危",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lt",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "context.clinical_risk",
+            "op": "eq",
+            "value": "high"
+          }
+        ]
+      },
+      "parameters": {
+        "optional_first_ct_months": [
+          12,
+          12
+        ]
+      },
+      "draft_handling": "结合形态/上叶位置等由医生选择是否12个月复查。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L03",
+      "title": "单发实性 6–8mm，低危",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gte",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lte",
+            "value": 8
+          },
+          {
+            "kind": "test",
+            "field": "context.clinical_risk",
+            "op": "eq",
+            "value": "low"
+          }
+        ]
+      },
+      "parameters": {
+        "first_ct_months": [
+          6,
+          12
+        ],
+        "optional_later_ct_months_from_index": [
+          18,
+          24
+        ]
+      },
+      "draft_handling": "初次复查和是否再复查需结合形态、稳定性与个体背景。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L04",
+      "title": "单发实性 6–8mm，高危",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gte",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lte",
+            "value": 8
+          },
+          {
+            "kind": "test",
+            "field": "context.clinical_risk",
+            "op": "eq",
+            "value": "high"
+          }
+        ]
+      },
+      "parameters": {
+        "first_ct_months": [
+          6,
+          12
+        ],
+        "later_ct_months_from_index": [
+          18,
+          24
+        ]
+      },
+      "draft_handling": "保留两阶段时间范围，尚不生成到期日。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L05",
+      "title": "单发实性 >8mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gt",
+            "value": 8
+          }
+        ]
+      },
+      "parameters": {
+        "consider_options": [
+          "CT约3个月",
+          "PET/CT",
+          "组织取样"
+        ],
+        "automatic_choice": false
+      },
+      "draft_handling": "列为临床个体化评估草案，不自动选择侵入性操作。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L06",
+      "title": "单发纯磨玻璃 <6mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "pure_ggo"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lt",
+            "value": 6
+          }
+        ]
+      },
+      "parameters": {
+        "routine_followup": false,
+        "selected_cases_exception": true
+      },
+      "draft_handling": "保留选定病例例外；不能因未匹配本规则而判断安全。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L07",
+      "title": "单发纯磨玻璃 ≥6mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "pure_ggo"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gte",
+            "value": 6
+          }
+        ]
+      },
+      "parameters": {
+        "confirm_persistence_ct_months": [
+          6,
+          12
+        ],
+        "if_persistent_then_interval_months": 24,
+        "horizon_years_from_index": 5
+      },
+      "draft_handling": "须先确认持续存在；五年不是全器官自动终止条件。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L08",
+      "title": "单发部分实性 <6mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "part_solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "lt",
+            "value": 6
+          }
+        ]
+      },
+      "parameters": {
+        "routine_followup": false,
+        "selected_cases_exception": true
+      },
+      "draft_handling": "保留小病灶实性部分难以可靠界定的限制，供医生审核。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L09",
+      "title": "部分实性 ≥6mm且实性部分 <6mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "part_solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gte",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "measurement.solid_component_mm_rounded",
+            "op": "lt",
+            "value": 6
+          }
+        ]
+      },
+      "parameters": {
+        "confirm_persistence_ct_months": [
+          3,
+          6
+        ],
+        "if_persistent_then_interval_months": 12,
+        "horizon_years_from_index": 5
+      },
+      "draft_handling": "持续存在后才进入后续监测分支。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L10",
+      "title": "部分实性且实性部分 ≥6mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "成人单发偶发结节；Fleischner-2017",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Fleischner-2017"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "incidental"
+          },
+          {
+            "kind": "test",
+            "field": "context.age_years",
+            "op": "gte",
+            "value": 35
+          },
+          {
+            "kind": "test",
+            "field": "context.known_primary_cancer",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.immunocompromised",
+            "op": "eq",
+            "value": false
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "CT"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "eq",
+            "value": 1
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.rounding_verified",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "eq",
+            "value": "part_solid"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm_rounded",
+            "op": "gte",
+            "value": 6
+          },
+          {
+            "kind": "test",
+            "field": "measurement.solid_component_mm_rounded",
+            "op": "gte",
+            "value": 6
+          }
+        ]
+      },
+      "parameters": {
+        "specialist_review": true
+      },
+      "draft_handling": "专科审核持续性、形态等；不据尺寸自动判恶性或决定手术。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.1–4.2，L109–126"
+        },
+        {
+          "source_id": "FLEISCHNER-2017",
+          "locator": "适用范围、表1及Recommendations 1/3/4"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L11",
+      "title": "中国2026基线筛查低尺寸分支",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "基线筛查；全文待核",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "screening"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CMA-Lung-2026"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "context.screen_round",
+            "op": "eq",
+            "value": "baseline"
+          },
+          {
+            "kind": "any",
+            "conditions": [
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "pure_ggo"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.mean_mm",
+                    "op": "lt",
+                    "value": 8
+                  }
+                ]
+              },
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "solid"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.mean_mm",
+                    "op": "lt",
+                    "value": 5
+                  }
+                ]
+              },
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "part_solid"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.solid_component_mm",
+                    "op": "lt",
+                    "value": 5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "附件提出年度筛查；未核原表，暂不采纳为医学时间表。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3，L130–150"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P073–089"
+        },
+        {
+          "source_id": "CMA-LUNG-2026",
+          "locator": "原文筛查结果管理表待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L12",
+      "title": "中国2026基线筛查后进一步检查",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "基线筛查；全文待核",
+      "condition": null,
+      "parameters": {
+        "attachment_thresholds_mm": {
+          "ggo": 8,
+          "solid_or_solid_component": 5
+        }
+      },
+      "draft_handling": "附件GGO≥8mm、实性/实性部分≥5mm及HRCT分支待原表核实。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3，L130–150"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P073–089"
+        },
+        {
+          "source_id": "CMA-LUNG-2026",
+          "locator": "原文筛查结果管理表待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L13",
+      "title": "中国2026治疗反应后分流",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "临床已处理、响应评估；全文待核",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "完全/部分/无吸收或增长不能由文本关键词自行判定；不自动给药或分配复查间隔。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3，L130–150"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P073–089"
+        },
+        {
+          "source_id": "CMA-LUNG-2026",
+          "locator": "原文筛查结果管理表待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q15",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L14",
+      "title": "年度筛查新发 <5mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "年度筛查新发；全文待核",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "screening"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CMA-Lung-2026"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "context.screen_round",
+            "op": "eq",
+            "value": "annual"
+          },
+          {
+            "kind": "test",
+            "field": "finding.is_new_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm",
+            "op": "lt",
+            "value": 5
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "附件分别提出短期复查/临床评估；新发判定、测量对象及时间表待原文。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3，L130–150"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P073–089"
+        },
+        {
+          "source_id": "CMA-LUNG-2026",
+          "locator": "原文筛查结果管理表待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L15",
+      "title": "年度筛查新发 ≥5mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "年度筛查新发；全文待核",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "screening"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CMA-Lung-2026"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "context.screen_round",
+            "op": "eq",
+            "value": "annual"
+          },
+          {
+            "kind": "test",
+            "field": "finding.is_new_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.mean_mm",
+            "op": "gte",
+            "value": 5
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "附件分别提出短期复查/临床评估；新发判定、测量对象及时间表待原文。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3，L130–150"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P073–089"
+        },
+        {
+          "source_id": "CMA-LUNG-2026",
+          "locator": "原文筛查结果管理表待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L16",
+      "title": "多发肺结节逐一留存与综合审核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "多发肺结节",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.nodule_count",
+            "op": "gt",
+            "value": 1
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "每个病灶保留独立观察与关联，提交综合人工审核，不只处理最大者。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.3"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识10"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L17",
+      "title": "已确认低风险GGO的主动监测草案",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "专科已确认低风险背景",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "context.low_risk_ggo_confirmed_by_clinician",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "finding.density",
+            "op": "in",
+            "value": [
+              "pure_ggo",
+              "part_solid"
+            ]
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.consensus_measurement_basis_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.consensus_diameter_mm",
+            "op": "lte",
+            "value": 20
+          },
+          {
+            "kind": "test",
+            "field": "measurement.ctr",
+            "op": "lte",
+            "value": 0.25
+          }
+        ]
+      },
+      "parameters": {
+        "proposed_ldct_interval_months": [
+          6,
+          12
+        ]
+      },
+      "draft_handling": "保留主动监测选项；不能由20mm与CTR两个数字自行判为低风险。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.4，L154–169"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识11及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L18",
+      "title": "实性部分增加 ≥2mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026共识11主动监测过程中",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "context.active_surveillance_ggo_confirmed_by_clinician",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.measurements_comparable",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.solid_component_delta_mm",
+            "op": "gte",
+            "value": 2
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "提交专科评估是否干预；不自动安排手术，不以单径推算真实体积/VDT。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.4，L154–169"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识11及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L19",
+      "title": "实测体积倍增时间 <400天",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026共识11主动监测过程中",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "context.active_surveillance_ggo_confirmed_by_clinician",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.measurements_comparable",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "all",
+            "conditions": [
+              {
+                "kind": "test",
+                "field": "comparison.volume_measured",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "kind": "test",
+                "field": "comparison.vdt_days",
+                "op": "gt",
+                "value": 0
+              },
+              {
+                "kind": "test",
+                "field": "comparison.vdt_days",
+                "op": "lt",
+                "value": 400
+              }
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "提交专科评估是否干预；不自动安排手术，不以单径推算真实体积/VDT。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.4，L154–169"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识11及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L20",
+      "title": "主动监测期间确认新发实性结节",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026共识11主动监测过程中",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "context.active_surveillance_ggo_confirmed_by_clinician",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.new_solid_nodule_confirmed",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "提交专科综合评估；“新发实性结节”不是原GGO内“新出现实性成分”。新结节需独立Finding及前后报告证据，不按原病灶增长合并。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.4，L154–169"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识11及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L21",
+      "title": "小型亚实性稳定五年后个体化讨论",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026共识9；连续稳定证据完整",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.continuous_stability_confirmed_years",
+            "op": "gte",
+            "value": 5
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.consensus_measurement_basis_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "any",
+            "conditions": [
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "pure_ggo"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.consensus_diameter_mm",
+                    "op": "lt",
+                    "value": 10
+                  }
+                ]
+              },
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "part_solid"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.consensus_diameter_mm",
+                    "op": "lt",
+                    "value": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parameters": {
+        "needs_individual_factors": [
+          "年龄",
+          "预期寿命",
+          "个人意愿"
+        ],
+        "automatic_stop": false
+      },
+      "draft_handling": "小型分支仅可个体化讨论延长或停止；较大分支保留继续监测审核，均不自动关闭任务。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§8.5"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P119–141"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识9及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q05",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L22",
+      "title": "较大型亚实性稳定五年仍需审核监测",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026共识9；连续稳定证据完整",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "CN-Precision-2026"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.continuous_stability_confirmed_years",
+            "op": "gte",
+            "value": 5
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.consensus_measurement_basis_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "any",
+            "conditions": [
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "pure_ggo"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.consensus_diameter_mm",
+                    "op": "gte",
+                    "value": 10
+                  }
+                ]
+              },
+              {
+                "kind": "all",
+                "conditions": [
+                  {
+                    "kind": "test",
+                    "field": "finding.density",
+                    "op": "eq",
+                    "value": "part_solid"
+                  },
+                  {
+                    "kind": "test",
+                    "field": "measurement.consensus_diameter_mm",
+                    "op": "gte",
+                    "value": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parameters": {
+        "needs_individual_factors": [
+          "年龄",
+          "预期寿命",
+          "个人意愿"
+        ],
+        "automatic_stop": false
+      },
+      "draft_handling": "小型分支仅可个体化讨论延长或停止；较大分支保留继续监测审核，均不自动关闭任务。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§8.5"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P119–141"
+        },
+        {
+          "source_id": "LUNG-CONSENSUS-2026",
+          "locator": "专家共识9及解释"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q05",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L23",
+      "title": "Lung-RADS v2022增长严格 >1.5mm",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "仅2022版筛查增长定义",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "lung"
+          },
+          {
+            "kind": "test",
+            "field": "context.discovery",
+            "op": "eq",
+            "value": "screening"
+          },
+          {
+            "kind": "test",
+            "field": "context.selected_guideline",
+            "op": "eq",
+            "value": "Lung-RADS-2022"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.measurements_comparable",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.within_12_calendar_months",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.mean_diameter_delta_mm",
+            "op": "gt",
+            "value": 1.5
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "仅标记该版增长定义的候选匹配，不自动生成Lung-RADS类别。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "L166（≥修正为>，仅2022）"
+        },
+        {
+          "source_id": "LUNGRADS-2022",
+          "locator": "Growth定义及注释"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L24",
+      "title": "Lung-RADS v2026完整管理表待核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "2026筛查版本",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不得把2022增长/尺寸阈值换版本号后作为2026执行规则。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4及增长对照表"
+        },
+        {
+          "source_id": "LUNGRADS-2026",
+          "locator": "官方版本入口"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q04",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L25",
+      "title": "Fleischner增长阈值与测量白皮书待核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "偶发结节跨年比较",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "附件≥2mm与>2mm互相冲突；增长不是癌症诊断，暂不设置通用阈值。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.4与§8的2mm边界冲突"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L26",
+      "title": "中国2024小型纯GGO年度随访待核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "中国2024共识适用分支",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "附件≤10mm每年/至少五年等条款待原文；不与Fleischner分支按最高级混合。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§4.2"
+        },
+        {
+          "source_id": "CN-LUNG-2024",
+          "locator": "原文条款待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q05",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L27",
+      "title": "国家卫健委筛查15mm分支待核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "高危筛查人群，非偶发入口",
+      "condition": null,
+      "parameters": {
+        "attachment_diameter_threshold_mm": 15
+      },
+      "draft_handling": "附件≥15mm且不能排除恶性、处理后1–3月复查等表述待完整附件核查；不自动给抗菌药或指定诊治。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "L114"
+        },
+        {
+          "source_id": "NHC-LUNG-2024",
+          "locator": "方案原附件管理条款待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q15",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L28",
+      "title": "撤回“增大>10mm即恶性提示”通用规则",
+      "organ": "lung",
+      "kind": "excluded",
+      "lifecycle": "excluded",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "含混且越界的历史表达",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "原稿无法区分最终大小>10mm与差值>10mm；不能由此诊断恶性或自动建议活检/手术。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "L126"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "L29",
+      "title": "NCCN及中国2024其他增长/尺寸分支待核",
+      "organ": "lung",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "其他规范不得作隐含默认值",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "附件NCCN>1.5mm、2024实性≤4mm年度/4–6mm短期等均未取得相应版本原文；报告语言不能选择指南。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "L111、L167–169"
+        },
+        {
+          "source_id": "CN-LUNG-2024",
+          "locator": "相应原文条款待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T01",
+      "title": "甲状腺报告已给分类原样留存",
+      "organ": "thyroid",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告已有分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "不按超声特征计分重算分类；C-TIRADS、ACR TI-RADS、K-TIRADS等不可混写。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "不进行原始影像诊断"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q03",
+        "Q08",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T02",
+      "title": "C-TIRADS 3穿刺阈值候选",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告分类且已确认原指南适用",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "eq",
+            "value": "3"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.max_mm",
+            "op": "gte",
+            "value": 20
+          }
+        ]
+      },
+      "parameters": {
+        "candidate_max_diameter_threshold_mm": 20,
+        "operator": ">="
+      },
+      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q06",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T03",
+      "title": "C-TIRADS 4A穿刺阈值候选",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告分类且已确认原指南适用",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "eq",
+            "value": "4A"
+          },
+          {
+            "kind": "test",
+            "field": "measurement.max_mm",
+            "op": "gte",
+            "value": 15
+          }
+        ]
+      },
+      "parameters": {
+        "candidate_max_diameter_threshold_mm": 15,
+        "operator": ">="
+      },
+      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q06",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T04",
+      "title": "C-TIRADS ['4B', '4C', '5']穿刺阈值候选",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告分类且已确认原指南适用",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "4B",
+              "4C",
+              "5"
+            ]
+          },
+          {
+            "kind": "test",
+            "field": "measurement.max_mm",
+            "op": "gte",
+            "value": 10
+          }
+        ]
+      },
+      "parameters": {
+        "candidate_max_diameter_threshold_mm": 10,
+        "operator": ">="
+      },
+      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q06",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T05",
+      "title": "4B–5且 <10mm特殊情形",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "小结节例外原文待核",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "4B",
+              "4C",
+              "5"
+            ]
+          },
+          {
+            "kind": "test",
+            "field": "measurement.max_mm",
+            "op": "lt",
+            "value": 10
+          },
+          {
+            "kind": "test",
+            "field": "context.thyroid_exception_confirmed",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      },
+      "parameters": {
+        "unverified_exception_list": [
+          "多灶/邻被膜气管喉返神经",
+          "可疑颈淋巴结",
+          "拟手术或消融",
+          "降钙素异常",
+          "家族/遗传史",
+          "童年颈部辐射",
+          "FDG-PET阳性",
+          "对侧确诊癌需手术"
+        ]
+      },
+      "draft_handling": "附件八类情形逐项留证，不将缺失当不存在、不降低统一阈值。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q06",
+        "Q16",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T06",
+      "title": "甲状腺实性区域体积增加 >50%待核",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "可比实测体积",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "comparison.same_lesion_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.solid_volume_measured",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "comparison.solid_volume_growth_percent",
+            "op": "gt",
+            "value": 50
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "原文体积对象未核清；不由单径或假设球形替代体积。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q07",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T07",
+      "title": "甲状腺两径线增长与2mm待核",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "多轴可比测量",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "“两轴各>20%且最大径增加>2mm”只是附件写法，不编码成定论。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q07",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T08",
+      "title": "撤回甲状腺稳定五年自动停随访",
+      "organ": "thyroid",
+      "kind": "excluded",
+      "lifecycle": "excluded",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "历史错误",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "缺乏该器官独立依据；修订稿明确撤回。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P133、P141、P158"
+        }
+      ],
+      "review_question_ids": [
+        "Q05",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "T09",
+      "title": "C-TIRADS 6既往确诊背景核对",
+      "organ": "thyroid",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告类别6",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "thyroid"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "C-TIRADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "measurement.unit",
+            "op": "eq",
+            "value": "mm"
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "eq",
+            "value": "6"
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "核对病理/治疗背景并交既有负责团队；系统不根据类别重新下诊断。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§5，L175–211"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P056–072"
+        },
+        {
+          "source_id": "THYROID-FNA-2025",
+          "locator": "穿刺指征/随访变化原文待取得"
+        }
+      ],
+      "review_question_ids": [
+        "Q06",
+        "Q21",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B01",
+      "title": "BI-RADS 0为评估未完成",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "0"
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "核对需补充检查或既往片，不将0当低风险。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B02",
+      "title": "BI-RADS 1/2保留原报告含义",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "1",
+              "2"
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "保留常规筛查语义，年龄/频率等不由类别单独生成。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B03",
+      "title": "BI-RADS 3短期或继续监测",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "3"
+            ]
+          }
+        ]
+      },
+      "parameters": {
+        "short_interval_months": 6,
+        "continued_surveillance_months": 12,
+        "automatic_schedule": false
+      },
+      "draft_handling": "保留首次与继续监测的区别，完整日程待老师确认。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q09",
+        "Q13",
+        "Q21",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B04",
+      "title": "BI-RADS 4进入组织学评估讨论",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "4"
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "原报告分类对应专科评估；不显示个人化恶性概率或自动排活检。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B05",
+      "title": "BI-RADS 5进入专科核对",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "5"
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "保留原报告提示并交医生核对组织学评估；不新下癌症诊断。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B06",
+      "title": "BI-RADS 6需核对已知活检背景",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "v2025超声报告已给分类",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "breast"
+          },
+          {
+            "kind": "test",
+            "field": "context.modality",
+            "op": "eq",
+            "value": "US"
+          },
+          {
+            "kind": "test",
+            "field": "classification.system",
+            "op": "eq",
+            "value": "BI-RADS"
+          },
+          {
+            "kind": "test",
+            "field": "classification.version",
+            "op": "eq",
+            "value": "v2025"
+          },
+          {
+            "kind": "test",
+            "field": "classification.from_report_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "classification.category",
+            "op": "in",
+            "value": [
+              "6"
+            ]
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "进入既有治疗团队路径，保留阶段与病理证据。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6，L224–236"
+        },
+        {
+          "source_id": "BIRADS-2025-US",
+          "locator": "第4–5页 Assessment Categories"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q08",
+        "Q09",
+        "Q13",
+        "Q21",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B07",
+      "title": "乳腺增长触发人工复核，不自动改分类",
+      "organ": "breast",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "同一病灶跨年变化",
+      "condition": null,
+      "parameters": {
+        "automatic_reclassification": false
+      },
+      "draft_handling": "撤回自动3→4逻辑；>20%及6个月适用模态和测量依据需另核。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "L236"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "仅报告追踪，不从影像重分级"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q10",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "B08",
+      "title": "BI-RADS细分及术语变化待核",
+      "organ": "breast",
+      "kind": "quality",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "不同模态/版本",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "4A/B/C保留原文，细分概率与MRI更新待官方手册；不强制microlobulated映射成indistinct。",
+      "source_verification": "partial",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§6.1–6.2"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P048–055"
+        },
+        {
+          "source_id": "BIRADS-2025-RELEASE",
+          "locator": "仅版本/日期已核"
+        }
+      ],
+      "review_question_ids": [
+        "Q08",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H01",
+      "title": "明确单纯肝囊肿且确认无症状",
+      "organ": "liver",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "单纯囊肿限定范围",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "liver"
+          },
+          {
+            "kind": "test",
+            "field": "finding.report_explicit_simple_cyst",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "context.symptoms_status",
+            "op": "eq",
+            "value": "absent_confirmed"
+          }
+        ]
+      },
+      "parameters": {
+        "routine_followup": false,
+        "size_alone_not_schedule_trigger": true
+      },
+      "draft_handling": "原文支持无需常规随访；不自行从“肝囊肿”三个字推断单纯性或无症状。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1，L269–273"
+        },
+        {
+          "source_id": "ACG-LIVER-2024",
+          "locator": "官方摘要 Simple Cyst行"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q11",
+        "Q12",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H02",
+      "title": "单纯肝囊肿伴症状需临床评估",
+      "organ": "liver",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "需医生确认症状归因",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "liver"
+          },
+          {
+            "kind": "test",
+            "field": "finding.report_explicit_simple_cyst",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "context.symptoms_status",
+            "op": "eq",
+            "value": "present_confirmed"
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "症状原因交临床评估，不由系统决定手术或穿刺。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1，L269–273"
+        },
+        {
+          "source_id": "ACG-LIVER-2024",
+          "locator": "官方摘要 Simple Cyst行"
+        }
+      ],
+      "review_question_ids": [
+        "Q11",
+        "Q12",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H03",
+      "title": "肝囊性病变复杂特征待进一步核对",
+      "organ": "liver",
+      "kind": "medical",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "报告已给复杂特征",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "liver"
+          },
+          {
+            "kind": "test",
+            "field": "finding.report_complex_features_confirmed",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      },
+      "parameters": {},
+      "draft_handling": "提交进一步临床/影像评估，不把复杂囊肿直接诊断为恶性。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1，L269–273"
+        },
+        {
+          "source_id": "ACG-LIVER-2024",
+          "locator": "官方摘要 Simple Cyst行"
+        }
+      ],
+      "review_question_ids": [
+        "Q08",
+        "Q11",
+        "Q12",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H04",
+      "title": "撤回复杂肝囊肿统一6–12月策略",
+      "organ": "liver",
+      "kind": "excluded",
+      "lifecycle": "excluded",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "历史未经支持的通用间隔",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不同病因与特征不能共用随访间隔，待明确诊断后个体化决定。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1，L269–273"
+        },
+        {
+          "source_id": "ACG-LIVER-2024",
+          "locator": "官方摘要 Simple Cyst行"
+        }
+      ],
+      "review_question_ids": [
+        "Q11",
+        "Q12",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H05",
+      "title": "肝实性占位和高危慢性肝病尚未覆盖",
+      "organ": "liver",
+      "kind": "medical",
+      "lifecycle": "blocked",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "非囊肿/高危背景",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不诊断HCC、不从文本自行分LI-RADS；需另立范围和完整原文。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1 高危背景条目"
+        }
+      ],
+      "review_question_ids": [
+        "Q02",
+        "Q11",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H06",
+      "title": "撤回焦虑驱动的统一复查时间表",
+      "organ": "liver",
+      "kind": "excluded",
+      "lifecycle": "excluded",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "无症状单纯囊肿",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不把6–12月、连续2–3次等附件选项当指南要求；咨询和个体决定另记。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.1，L269–273"
+        },
+        {
+          "source_id": "ACG-LIVER-2024",
+          "locator": "官方摘要 Simple Cyst行"
+        }
+      ],
+      "review_question_ids": [
+        "Q12",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "H07",
+      "title": "肝占位类型或症状不明先补核",
+      "organ": "liver",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "关键事实缺失",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "缺少单纯性或症状资料时保持未知；不落入无需随访分支。",
+      "source_verification": "local_only",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§3和§7.1"
+        }
+      ],
+      "review_question_ids": [
+        "Q11",
+        "Q12",
+        "Q16",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X01",
+      "title": "原文证据、单位与未知值",
+      "organ": "cross_organ",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不猜单位；保留unknown与明确否定差别；缺失字段转核对，不回填正常。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§3、§10"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q15",
+        "Q16",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X02",
+      "title": "跨年仅候选关联",
+      "organ": "cross_organ",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "同器官位置只形成候选；确认/撤销记录独立保存，比较前确认可比性。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§3、§8"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X03",
+      "title": "禁止球形假设替代临床体积",
+      "organ": "cross_organ",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "6→18mm只展示径线+12mm；不向患者发布27倍体积或由单径估算VDT。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§8的27倍示例"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q03",
+        "Q04",
+        "Q19",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X04",
+      "title": "关键词需归属与语境核对",
+      "organ": "cross_organ",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不以增强CT/恶性等单词直接分色；保存否定、不确定、病史、建议段和病灶归属。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§9"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q15",
+        "Q16",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X05",
+      "title": "LLM置信度不替代证据",
+      "organ": "cross_organ",
+      "kind": "quality",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "0.7无校准依据；模型自报值不代表医学正确率或直接放行资格。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§10"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q16",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X06",
+      "title": "颜色、护理SLA和临床复查分开",
+      "organ": "cross_organ",
+      "kind": "workflow",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "不把红48小时/两周、黄3–6月推广为所有器官的医疗处方。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§2、§11"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q13",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X07",
+      "title": "家属端发布需真实授权",
+      "organ": "cross_organ",
+      "kind": "workflow",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "演示角色切换不构成登录；未经范围/到期/撤销校验不真实推送。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§2、§11"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q14",
+        "Q18",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X08",
+      "title": "审核是追加记录",
+      "organ": "cross_organ",
+      "kind": "workflow",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "规则审批、报告信息核对、病灶关联确认、个体任务发布分别记录版本和责任人。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§1、§11"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q01",
+        "Q17",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "X09",
+      "title": "阶段范围与验收指标",
+      "organ": "cross_organ",
+      "kind": "workflow",
+      "lifecycle": "draft",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "工程/护理流程草案",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "阶段一四器官框架优先；召回率需教师标注分母，转人工率单独统计，不宣传零漏报保证。",
+      "source_verification": "design_basis",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§11、§13"
+        },
+        {
+          "source_id": "PLAN",
+          "locator": "当前用户要求"
+        }
+      ],
+      "review_question_ids": [
+        "Q18",
+        "Q19",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    },
+    {
+      "id": "K01",
+      "title": "肾脏/Bosniak不在本次范围",
+      "organ": "kidney",
+      "kind": "excluded",
+      "lifecycle": "excluded",
+      "enabled": false,
+      "clinical_review_status": "unreviewed",
+      "approval": null,
+      "rule_version": "0.1.0-review.20261124",
+      "scenario": "排除范围",
+      "condition": null,
+      "parameters": {},
+      "draft_handling": "附件肾病变条款只登记纠错，不导入四器官判断流程；不能默认未知肾囊肿为低风险。",
+      "source_verification": "clause_verified",
+      "source_refs": [
+        {
+          "source_id": "LOCAL-1",
+          "locator": "§7.2"
+        },
+        {
+          "source_id": "LOCAL-2",
+          "locator": "P116"
+        },
+        {
+          "source_id": "BOSNIAK-2019",
+          "locator": "原始论文囊性肿块定义"
+        }
+      ],
+      "review_question_ids": [
+        "Q18",
+        "Q20",
+        "Q22"
+      ],
+      "patient_publication": "forbidden"
+    }
+  ]
+}

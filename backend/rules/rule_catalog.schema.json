@@ -1,0 +1,508 @@
+{
+  "$defs": {
+    "GroupCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "all",
+            "any"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/GroupCondition",
+                "any": "#/$defs/GroupCondition",
+                "test": "#/$defs/TestCondition"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TestCondition"
+              },
+              {
+                "$ref": "#/$defs/GroupCondition"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "conditions"
+      ],
+      "title": "GroupCondition",
+      "type": "object"
+    },
+    "ReviewQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "topic": {
+          "title": "Topic",
+          "type": "string"
+        },
+        "conflict": {
+          "title": "Conflict",
+          "type": "string"
+        },
+        "proposed_handling": {
+          "title": "Proposed Handling",
+          "type": "string"
+        },
+        "teacher_question": {
+          "title": "Teacher Question",
+          "type": "string"
+        },
+        "required_evidence": {
+          "title": "Required Evidence",
+          "type": "string"
+        },
+        "owner_role": {
+          "enum": [
+            "medical_teacher",
+            "product_and_medical",
+            "engineering"
+          ],
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "status": {
+          "const": "pending",
+          "default": "pending",
+          "title": "Status",
+          "type": "string"
+        },
+        "decision": {
+          "default": null,
+          "title": "Decision",
+          "type": "null"
+        },
+        "reviewer": {
+          "default": null,
+          "title": "Reviewer",
+          "type": "null"
+        },
+        "reviewed_at": {
+          "default": null,
+          "title": "Reviewed At",
+          "type": "null"
+        }
+      },
+      "required": [
+        "id",
+        "priority",
+        "topic",
+        "conflict",
+        "proposed_handling",
+        "teacher_question",
+        "required_evidence",
+        "owner_role"
+      ],
+      "title": "ReviewQuestion",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "organ": {
+          "enum": [
+            "lung",
+            "thyroid",
+            "breast",
+            "liver",
+            "cross_organ",
+            "kidney"
+          ],
+          "title": "Organ",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "medical",
+            "quality",
+            "workflow",
+            "excluded"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lifecycle": {
+          "enum": [
+            "draft",
+            "blocked",
+            "excluded"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "enabled": {
+          "const": false,
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "clinical_review_status": {
+          "const": "unreviewed",
+          "default": "unreviewed",
+          "title": "Clinical Review Status",
+          "type": "string"
+        },
+        "approval": {
+          "default": null,
+          "title": "Approval",
+          "type": "null"
+        },
+        "rule_version": {
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "scenario": {
+          "title": "Scenario",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/$defs/GroupCondition",
+                  "any": "#/$defs/GroupCondition",
+                  "test": "#/$defs/TestCondition"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/TestCondition"
+                },
+                {
+                  "$ref": "#/$defs/GroupCondition"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "draft_handling": {
+          "title": "Draft Handling",
+          "type": "string"
+        },
+        "source_verification": {
+          "enum": [
+            "clause_verified",
+            "partial",
+            "local_only",
+            "design_basis"
+          ],
+          "title": "Source Verification",
+          "type": "string"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "minItems": 1,
+          "title": "Source Refs",
+          "type": "array"
+        },
+        "review_question_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Review Question Ids",
+          "type": "array"
+        },
+        "patient_publication": {
+          "const": "forbidden",
+          "default": "forbidden",
+          "title": "Patient Publication",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "organ",
+        "kind",
+        "lifecycle",
+        "rule_version",
+        "scenario",
+        "draft_handling",
+        "source_verification",
+        "source_refs",
+        "review_question_ids"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "local_attachment",
+            "primary_web",
+            "project_requirement"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "checked_on": {
+          "title": "Checked On",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "clause_verified",
+            "metadata_verified",
+            "access_blocked",
+            "local_only",
+            "design_basis"
+          ],
+          "title": "Verification",
+          "type": "string"
+        },
+        "coverage": {
+          "title": "Coverage",
+          "type": "string"
+        },
+        "limitations": {
+          "title": "Limitations",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "source_type",
+        "checked_on",
+        "verification",
+        "coverage",
+        "limitations"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "locator": {
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "locator"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TestCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "test",
+          "default": "test",
+          "title": "Kind",
+          "type": "string"
+        },
+        "field": {
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "in",
+            "lt",
+            "lte",
+            "gt",
+            "gte"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "field",
+        "op",
+        "value"
+      ],
+      "title": "TestCondition",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "package_version": {
+      "title": "Package Version",
+      "type": "string"
+    },
+    "generated_on": {
+      "title": "Generated On",
+      "type": "string"
+    },
+    "purpose": {
+      "const": "offline_synthetic_review_only",
+      "title": "Purpose",
+      "type": "string"
+    },
+    "clinical_execution_enabled": {
+      "const": false,
+      "title": "Clinical Execution Enabled",
+      "type": "boolean"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "review_questions": {
+      "items": {
+        "$ref": "#/$defs/ReviewQuestion"
+      },
+      "title": "Review Questions",
+      "type": "array"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "package_version",
+    "generated_on",
+    "purpose",
+    "clinical_execution_enabled",
+    "sources",
+    "review_questions",
+    "rules"
+  ],
+  "title": "Catalog",
+  "type": "object"
+}

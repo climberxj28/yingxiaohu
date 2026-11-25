@@ -1,0 +1,98 @@
+{
+  "dataset": "synthetic",
+  "facts": {
+    "organ": "lung",
+    "context.selected_guideline": "Fleischner-2017",
+    "context.discovery": "incidental",
+    "context.age_years": 56,
+    "context.known_primary_cancer": false,
+    "context.immunocompromised": false,
+    "context.modality": "CT",
+    "context.nodule_count": 1,
+    "measurement.unit": "mm",
+    "measurement.rounding_verified": true,
+    "finding.density": "solid",
+    "measurement.mean_mm_rounded": 6,
+    "context.clinical_risk": "low"
+  },
+  "evidence": {
+    "organ": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/organ",
+      "source_text": "合成测试设定：organ=lung",
+      "verification_status": "information_checked"
+    },
+    "context.selected_guideline": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.selected_guideline",
+      "source_text": "合成测试设定：context.selected_guideline=Fleischner-2017",
+      "verification_status": "information_checked"
+    },
+    "context.discovery": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.discovery",
+      "source_text": "合成测试设定：context.discovery=incidental",
+      "verification_status": "information_checked"
+    },
+    "context.age_years": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.age_years",
+      "source_text": "合成测试设定：context.age_years=56",
+      "verification_status": "information_checked"
+    },
+    "context.known_primary_cancer": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.known_primary_cancer",
+      "source_text": "合成测试设定：context.known_primary_cancer=False",
+      "verification_status": "information_checked"
+    },
+    "context.immunocompromised": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.immunocompromised",
+      "source_text": "合成测试设定：context.immunocompromised=False",
+      "verification_status": "information_checked"
+    },
+    "context.modality": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.modality",
+      "source_text": "合成测试设定：context.modality=CT",
+      "verification_status": "information_checked"
+    },
+    "context.nodule_count": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.nodule_count",
+      "source_text": "合成测试设定：context.nodule_count=1",
+      "verification_status": "information_checked"
+    },
+    "measurement.unit": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/measurement.unit",
+      "source_text": "合成测试设定：measurement.unit=mm",
+      "verification_status": "information_checked"
+    },
+    "measurement.rounding_verified": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/measurement.rounding_verified",
+      "source_text": "合成测试设定：measurement.rounding_verified=True",
+      "verification_status": "information_checked"
+    },
+    "finding.density": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/finding.density",
+      "source_text": "合成测试设定：finding.density=solid",
+      "verification_status": "information_checked"
+    },
+    "measurement.mean_mm_rounded": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/measurement.mean_mm_rounded",
+      "source_text": "合成测试设定：measurement.mean_mm_rounded=6",
+      "verification_status": "information_checked"
+    },
+    "context.clinical_risk": {
+      "source_id": "SYNTHETIC-BOUNDARY-6MM",
+      "locator": "人工构造事实/context.clinical_risk",
+      "source_text": "合成测试设定：context.clinical_risk=low",
+      "verification_status": "information_checked"
+    }
+  }
+}

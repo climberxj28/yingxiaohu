@@ -1,0 +1,27 @@
+backend/.venv/
+backend/data/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+private_data/
+local_data/
+frontend/playwright-report/
+# Team assignments are shared in chat, not in the code repository.
+docs/next-stage/parallel-work.md
+work/
+outputs/

@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { Activity, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Database, FilePlus2, FileText, FlaskConical, Heart, HeartHandshake, House, Info, Layers, Link2, LoaderCircle, Menu, Plus, RefreshCw, Search, ShieldCheck, Sparkles, Stethoscope, Upload, Users, X } from 'lucide-react'
+import { api } from './api'
+import { RuleLibrary } from './RuleLibrary'
+import { ReportIntake } from './ReportIntake'
+import { AssociationWorkbench } from './AssociationWorkbench'
+import type { Authorization, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
+
+const roleNames:Record<Role,string> = {patient:'患者端', family:'子女端', nurse:'护士端'}
+const organNames:Record<string,string> = {all:'全部部位',lung:'肺部',liver:'肝脏',breast:'乳腺',thyroid:'甲状腺'}
+const statusNames:Record<string,string> = {pending:'待信息核对', information_checked:'信息已核对', needs_correction:'待修正', unreviewed:'未审核', queued:'已进入队列', association_confirmed:'关联信息已核对', manual_entered:'人工录入合成报告'}
+type Data = {health:Health; patient:Patient; reports:Report[]; timeline:Timeline; tasks:Task[]; authorization:Authorization; queue:Report[]}
+function Badge({children, tone='teal'}:{children:ReactNode; tone?:string}) {return <span className={`badge ${tone}`}>{children}</span>}
+
+function App() {
+  const [role,setRole] = useState<Role>('patient')
+  const [view,setView] = useState<View>('home')
+  const [data,setData] = useState<Data|null>(null)
+  const [error,setError] = useState('')
+  const [loading,setLoading] = useState(true)
+  const [selected,setSelected] = useState<Report|null>(null)
+  const [organ,setOrgan] = useState('all')
+  const [query,setQuery] = useState('')
+  const [mobileMenu,setMobileMenu] = useState(false)
+  const [info,setInfo] = useState('')
+  const [action,setAction] = useState('information_checked')
+  const [note,setNote] = useState('')
+  const [saving,setSaving] = useState(false)
+  const [saveError,setSaveError] = useState('')
+  const [notice,setNotice] = useState('')
+  const refresh = useCallback(async () => {
+    setLoading(true); setError('')
+    try {
+      const [health,patients] = await Promise.all([api.health(),api.patients()])
+      const patient = patients.find(p => p.patient_code === 'DEMO-001')
+      if (!patient) throw new Error('尚无合成患者，请先运行数据初始化脚本。')
+      const [reports,timeline,tasks,authorization,queue] = await Promise.all([api.reports(patient.id),api.timeline(patient.id),api.tasks(patient.id),api.authorizations(patient.id),api.reviewQueue()])
+      setData({health,patient,reports,timeline,tasks,authorization,queue})
+    } catch(e) {setError(e instanceof Error ? e.message : '无法连接后端，请检查服务是否启动。')}
+    finally {setLoading(false)}
+  },[])
+  useEffect(() => {void refresh()},[refresh])
+  useEffect(() => {if (!notice) return; const timer=setTimeout(()=>setNotice(''),5000); return ()=>clearTimeout(timer)},[notice])
+  const navigate = (target:View) => {setView(target);setQuery('');setOrgan('all');setMobileMenu(false)}
+  const switchRole = (next:Role) => {setRole(next);navigate('home');setSelected(null);setNotice(`已切换至${roleNames[next]}演示视图`)}
+  const openReport = (report:Report) => {setSelected(report);setNote('');setSaveError('');setAction('information_checked')}
+  const submitReview = async(e:FormEvent) => {
+    e.preventDefault()
+    if (!selected || saving) return
+    setSaving(true);setSaveError('')
+    try {
+      await api.review(selected.id,action,note.trim())
+      setSelected(null);setNotice('信息核对记录已保存；医学评估与随访计划仍未启用。')
+      await refresh()
+    } catch(e) {setSaveError(e instanceof Error ? e.message : '保存失败，请重试。')}
+    finally {setSaving(false)}
+  }
+  const commonNav = [{id:'home' as View,label:'健康总览',icon:House},{id:'reports' as View,label:'检查报告',icon:FileText},{id:'timeline' as View,label:'健康时间轴',icon:ChartNoAxesCombined},{id:'tasks' as View,label:'复查待办',icon:CalendarDays}]
+  const nav = role==='nurse' ? [{id:'home' as View,label:'工作台总览',icon:House},{id:'rules' as View,label:'规则资料库',icon:BookOpen},{id:'intake' as View,label:'报告录入',icon:FilePlus2},{id:'review' as View,label:'报告审核',icon:ClipboardCheck},{id:'associations' as View,label:'关联核对',icon:Link2},...commonNav.filter(n=>n.id==='timeline'||n.id==='reports')] : role==='family' ? [...commonNav,{id:'authorization' as View,label:'家庭授权',icon:Users}] : commonNav
+  const tracks = data?.timeline.tracks.filter(t=>organ==='all'||t.organ===organ) || []
+  const reports = data?.reports.filter(r=>(organ==='all'||r.findings.some(f=>f.organ===organ)) && `${r.title}${r.exam_date}${r.report_code}`.toLowerCase().includes(query.toLowerCase())) || []
+  const totalPoints = data?.timeline.tracks.reduce((sum,t)=>sum+t.points.length,0) || 0
+  const years = data?.reports.map(report=>report.exam_date.slice(0,4)).sort() || []
+  const heading = view==='home' ? role==='nurse' ? '让每一次核对，都有据可循。' : role==='family' ? '关心家人，从看懂变化开始。' : '每一份报告，都值得被好好记住。' : ({reports:'把历年报告，放在一起。',timeline:'看见时间里的每一次变化。',tasks:'让接下来的安排，清晰可见。',authorization:'有边界的共享，更安心的陪伴。',review:'从原文到记录，逐项核对。',rules:'看清每条规则，也看清依据。',intake:'从原文开始，把信息记准确。',associations:'沿着时间，核对每一条关联。'} as Partial<Record<View,string>>)[view]
+
+  return <div className="app-shell">
+    <aside className={`sidebar ${mobileMenu?'open':''}`}>
+      <a className="brand" href="#" onClick={e=>{e.preventDefault();navigate('home')}} aria-label="影小护首页"><span className="brand-symbol"><ShieldCheck size={27}/></span><span><strong>影小护<span className="brand-dot">.</span></strong><small>守护健康，连接家人</small></span></a>
+      <div className="workspace-label">家庭健康工作台 <span>DEMO</span></div>
+      <nav aria-label="主导航">{nav.map(n=><button key={n.id} className={`nav-item ${view===n.id?'active':''}`} onClick={()=>navigate(n.id)}><n.icon size={20}/><span>{n.label}</span>{n.id==='review'&&data&&data.queue.length>0&&<span className="nav-count">{data.queue.length}</span>}</button>)}</nav>
+      <div className="sidebar-note"><span className="small-icon"><HeartHandshake size={23}/></span><strong>陪伴，不止于一份报告</strong><p>串联历年记录，让家人的每一份关心都有迹可循。</p><button onClick={()=>setInfo('about')}>了解影小护 <ChevronRight size={15}/></button></div>
+      <div className="sidebar-bottom"><span className="status-light"/><span>本地演示环境</span><span className="version">v0.1.0</span></div>
+    </aside>
+    {mobileMenu&&<button className="menu-backdrop" aria-label="关闭菜单" onClick={()=>setMobileMenu(false)}/>}
+    <div className="main-shell">
+      <header className="topbar"><div className="breadcrumb"><button className="mobile-toggle icon-button" aria-label="展开菜单" onClick={()=>setMobileMenu(!mobileMenu)}><Menu size={21}/></button><span>我的工作台</span><ChevronRight size={14}/><strong>{nav.find(n=>n.id===view)?.label}</strong></div><div className="header-actions"><span className="demo-label"><FlaskConical size={14}/> 合成演示数据</span><button className="icon-button" aria-label="查看通知" onClick={()=>setInfo('notifications')}><Bell size={19}/><span className="notification-dot"/></button><div className="header-divider"/><span className="avatar small">{role==='nurse'?'护':'林'}</span><span className="account-name">{role==='nurse'?'演示护士':role==='family'?'林小禾':'林安宁'}<small>{roleNames[role]}演示</small></span></div></header>
+      <main>
+        <div className="page-eyebrow"><span className="eyebrow-line"/> YINGXIAOHU · {role==='nurse'?'CARE WORKSPACE':'FAMILY HEALTH'}</div>
+        <div className="page-heading"><div><h1>{heading}</h1><p>{role==='nurse'?'原文、病灶与审核记录一处查看，保留每一步信息来源。':'整理检查报告，连接历年记录，让健康管理从容一点。'}</p></div><button className="button secondary refresh-button" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={16} className={loading?'spin':''}/> 刷新数据</button></div>
+        <div className="role-toolbar"><div className="role-tabs" aria-label="演示角色">{(['patient','family','nurse'] as Role[]).map(r=><button key={r} aria-pressed={role===r} onClick={()=>switchRole(r)} className={role===r?'selected':''}>{r==='patient'?<Heart size={16}/>:r==='family'?<Users size={16}/>:<Stethoscope size={16}/>} {roleNames[r]}</button>)}</div><span className="role-hint"><Info size={14}/> 角色切换仅用于演示，尚未启用身份鉴权</span></div>
+        {error?<div className="error-panel" role="alert"><Database size={30}/><h2>暂时无法读取健康档案</h2><p>{error}</p><p>请确认 FastAPI 正在本机 8000 端口运行。</p><button className="button primary" onClick={()=>void refresh()}>重新连接</button></div>:!data?<div className="loading-panel" role="status"><LoaderCircle className="spin"/><p>正在从本地数据库读取健康档案…</p></div>:<>
+          <section className="patient-strip"><div className="patient-identity"><span className="avatar large">林<span className="avatar-heart"><Heart size={11} fill="currentColor"/></span></span><div><div className="patient-name"><h2>{data.patient.display_name}</h2><Badge tone="neutral">虚构患者</Badge></div><p>{data.patient.sex}<span>·</span>{data.patient.birth_year} 年出生<span>·</span>档案编号 {data.patient.patient_code}</p></div></div><div className="patient-meta"><span><ShieldCheck size={17}/> 合成健康档案</span><small>仅用于功能展示与路演</small></div><button className="text-button" onClick={()=>setInfo('patient')}>档案说明 <ChevronRight size={16}/></button></section>
+          {view==='home'&&<>
+            <section className="hero-card"><div className="hero-copy"><span className="hero-kicker"><span/> 连续记录 · 用心守护</span><h2>{role==='nurse'?'从一份报告，到一条完整的记录':role==='family'?'把家人的健康，放在心上':'报告有归处，健康有记录'}</h2><p>{role==='nurse'?`目前有 ${data.queue.length} 份报告等待信息核对。查看原文证据，记录核对意见。`:'一处保存历年检查，一眼看见尺寸变化。与家人一起，让每一次健康记录都不再零散。'}</p><button className="button hero-button" onClick={()=>navigate(role==='nurse'?'review':'reports')}>{role==='nurse'?<ClipboardCheck size={17}/>:<FileText size={17}/>} {role==='nurse'?'进入审核工作台':'查看我的报告'}</button><span className="hero-caption">报告管理与随访辅助 · 不代替医生诊疗</span></div><HealthIllustration/></section>
+            <section className="stat-grid" aria-label="档案概览">{[{label:'历年检查报告',value:data.reports.length,unit:'份',note:'记录每一次检查',icon:FileText,color:'teal'},{label:'观察记录轨迹',value:data.timeline.tracks.length,unit:'条',note:'合成预设关联 · 待核对',icon:Activity,color:'blue'},{label:'跨年观察时间点',value:totalPoints,unit:'个',note:years.length?`覆盖 ${years[0]} — ${years[years.length-1]} 年`:'等待观察记录',icon:Layers,color:'purple'},{label:role==='nurse'?'待核对报告':'待人工确认事项',value:role==='nurse'?data.queue.length:data.tasks.length,unit:'项',note:'等待人工确认后继续',icon:ClipboardList,color:'amber'}].map(s=><div className="stat-card" key={s.label}><div><span>{s.label}</span><strong>{s.value}<small>{s.unit}</small></strong><p>{s.note}</p></div><span className={`stat-icon ${s.color}`}><s.icon size={22}/></span></div>)}</section>
+          </>}
+          {role==='family'&&(view==='home'||view==='authorization')&&<AuthorizationCard authorization={data.authorization} expanded={view==='authorization'}/>}
+          {(view==='home'||view==='timeline')&&<div className="dashboard-grid"><section className="panel timeline-panel"><div className="panel-heading"><div><h2><span className="section-accent"/>健康时间轴</h2><p>把同一位置的记录，沿时间串联</p></div><Badge tone="neutral">尺寸记录 · 非诊断</Badge></div><div className="organ-tabs">{Object.entries(organNames).map(([id,label])=><button key={id} className={organ===id?'selected':''} onClick={()=>setOrgan(id)}>{label}</button>)}</div>{tracks.length?tracks.map(track=><TimelineChart key={track.id} track={track} onSelect={id=>{const r=data.reports.find(r=>r.id===id);if(r)openReport(r)}}/>):<EmptyState text="该部位暂无合成报告" detail="本阶段仅提供肺部三年样本，其他部位预留扩展。"/>}<div className="panel-footnote"><Info size={15}/>{data.timeline.disclaimer}</div></section><aside className="right-stack"><section className="panel risk-card"><div className="panel-heading"><h2>{role==='nurse'?'规则与审核状态':'风险提示卡片'}</h2><span className="small-icon amber"><ShieldCheck size={19}/></span></div><Badge tone="amber">医学规则 · 未审核</Badge><h3>等待专业审核</h3><p>目前仅展示报告中的尺寸变化，尚未生成风险等级、临床判断或复查建议。</p><div className="risk-divider"/><div className="mini-row"><span>规则状态</span><strong>未启用</strong></div><div className="mini-row"><span>人工核对</span><strong>{data.queue.length>0?'待处理':'信息已核对'}</strong></div><button className="text-button" onClick={()=>role==='nurse'?navigate('rules'):setInfo('rules')}>{role==='nurse'?'查看规则资料':'查看审核边界'} <ChevronRight size={15}/></button></section><section className="care-note"><HeartHandshake size={27}/><h3>多一份记录，多一份陪伴</h3><p>变化需要结合完整情况，由专业医护人员判断。</p></section></aside></div>}
+          {(view==='home'||view==='reports')&&<section className="panel report-panel"><div className="panel-heading"><div><h2><span className="section-accent"/>{view==='home'?'最近检查报告':'检查报告档案'}</h2><p>来源可追溯，历年可回看</p></div>{view==='home'?<button className="text-button" onClick={()=>navigate('reports')}>全部报告 <ChevronRight size={16}/></button>:<button className="button secondary" onClick={()=>role==='nurse'?navigate('intake'):setInfo('upload')}><Upload size={16}/> {role==='nurse'?'录入合成报告':'报告录入说明'}</button>}</div>{view==='reports'&&<div className="report-filters"><label className="search-field"><Search size={17}/><input aria-label="搜索报告" placeholder="搜索报告名称、年份或编号" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="select-wrapper"><select aria-label="筛选报告部位" value={organ} onChange={e=>setOrgan(e.target.value)}>{Object.entries(organNames).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><ChevronDown size={15}/></label><span>{reports.length} 份报告</span></div>}<div className="report-list">{reports.length?reports.map(r=><ReportRow key={r.id} report={r} onClick={()=>openReport(r)}/>):<EmptyState text="没有符合条件的报告" detail="试试其他年份、报告编号或部位。"/>}</div></section>}
+          {(view==='tasks'||view==='home'&&role!=='nurse')&&<section className="panel tasks-panel"><div className="panel-heading"><div><h2><span className="section-accent"/>复查待办</h2><p>人工确认后，再安排下一步</p></div><Badge tone="neutral">{data.tasks.length} 项待确认</Badge></div>{data.tasks.map(t=><div className="task-row" key={t.id}><span className="task-icon"><CalendarDays size={22}/></span><div><h3>{t.title}</h3><p>{t.description}</p></div><div className="task-status"><Badge tone="amber">等待人工确认</Badge><span>{t.due_date?`计划日期 ${t.due_date}`:'尚无复查日期'}</span></div></div>)}</section>}
+          {view==='review'&&<section className="panel"><div className="panel-heading"><div><h2><span className="section-accent"/>待审核报告</h2><p>核对报告原文与结构化字段，仅记录信息核对结果</p></div><Badge tone="amber">{data.queue.length} 份待处理</Badge></div><div className="notice-box"><Info size={17}/><p>本阶段“信息已核对”仅表示报告信息核对，不会批准病灶关联、医学规则或随访计划。</p></div>{data.queue.length?data.queue.map(r=><ReportRow key={r.id} report={r} onClick={()=>openReport(r)}/>):<EmptyState text="当前没有待核对报告" detail="可在检查报告中查看历史核对记录。"/>}</section>}
+          {view==='rules'&&role==='nurse'&&<RuleLibrary/>}
+          {view==='intake'&&role==='nurse'&&<ReportIntake patientId={data.patient.id} onCreated={report=>{navigate('review');openReport(report);setNotice('合成报告已保存，请核对原文与人工填写的字段。');void refresh()}}/>}
+          {view==='associations'&&role==='nurse'&&<AssociationWorkbench patientId={data.patient.id} refreshKey={data.reports.map(report=>`${report.id}:${report.review_status}:${report.reviews.length}`).join('|')} onConfirmed={()=>void refresh()} onOpenReport={id=>{const report=data.reports.find(item=>item.id===id);if(report)openReport(report)}}/>}
+          <footer className="page-footer"><span><ShieldCheck size={15}/> 影小护 · 让关怀有迹可循</span><span>合成演示数据 · 本地流程原型</span><span className="api-state"><span className="status-light"/> API 已连接 · SQLite</span></footer>
+        </>}
+      </main>
+    </div>
+    {notice&&<div className="toast" role="status"><Check size={18}/>{notice}</div>}
+    {selected&&<Dialog title="报告详情与来源证据" onClose={()=>setSelected(null)} wide><div className="detail-title"><div><Badge tone="neutral">合成演示数据</Badge><h2>{selected.title}</h2><p>{selected.exam_date} · {selected.institution} · {selected.report_code}</p></div><Badge tone={selected.review_status==='information_checked'?'teal':'amber'}>{statusNames[selected.review_status]}</Badge></div><h3 className="detail-label">报告原文</h3><blockquote>{selected.source_text}</blockquote><h3 className="detail-label">病灶观察字段</h3>{selected.findings.map(f=><div className="finding-detail" key={f.id}><div className="finding-data"><span>部位<strong>{organNames[f.organ]}</strong></span><span>位置<strong>{f.location}</strong></span><span>报告尺寸<strong>{f.size_mm} mm</strong></span><span>病灶审核<strong>{statusNames[f.review_status]}</strong></span></div><div className="evidence-quote"><Link2 size={16}/><span>原文证据：{String(f.evidence.quote || f.source_text)}</span></div><p className="muted">来源：本地合成文字 · {String(f.evidence.locator || `第 ${f.evidence.page || 1} 页`)} · {selected.parser_version}</p>{f.assessments.map(a=><div className="assessment-line" key={a.id}><Badge tone="amber">规则未审核</Badge><span>{a.summary}</span><small>{a.rule_version}</small></div>)}</div>)}<h3 className="detail-label">录入与核对记录 <span>({selected.reviews.length})</span></h3>{selected.reviews.length?selected.reviews.map(r=><div className="review-record" key={r.id}><ClipboardCheck size={17}/><div><strong>{statusNames[r.action] || r.action}</strong><p>{r.note}</p><small>{new Date(r.created_at.endsWith('Z')?r.created_at:`${r.created_at}Z`).toLocaleString('zh-CN')} · 演示护士</small></div></div>):<p className="muted">尚无人工信息核对记录。</p>}{role==='nurse'&&<form className="review-form" onSubmit={e=>void submitReview(e)}><h3>新增信息核对记录</h3><p>仅对合成报告信息进行核对，不生成医学结论。</p><div className="review-actions"><label><input type="radio" name="action" value="information_checked" checked={action==='information_checked'} onChange={e=>setAction(e.target.value)}/> 信息已核对</label><label><input type="radio" name="action" value="needs_correction" checked={action==='needs_correction'} onChange={e=>setAction(e.target.value)}/> 需要修正</label></div><label className="note-label" htmlFor="review-note">核对说明（5–1000 字）</label><textarea id="review-note" value={note} onChange={e=>setNote(e.target.value)} minLength={5} maxLength={1000} required placeholder="记录已核对的字段、原文依据或需修正的问题…"/>{saveError&&<p role="alert" className="form-error">{saveError}</p>}<button className="button primary" disabled={saving||note.trim().length<5}>{saving?<LoaderCircle className="spin" size={17}/>:<ClipboardCheck size={17}/>}保存核对记录</button></form>}</Dialog>}
+    {info&&<Dialog title={{about:'关于影小护',notifications:'工作台通知',patient:'合成健康档案',rules:'医学规则与审核边界',upload:'合成报告录入说明'}[info] || '说明'} onClose={()=>setInfo('')}><div className="info-content">{info==='about'?<><span className="info-symbol"><HeartHandshake size={36}/></span><h2>让每一次关怀，有迹可循</h2><p>影小护面向肺、肝、乳腺、甲状腺四类病灶，连接报告信息、跨年记录与家庭随访。</p><p>当前支持基础数据、三角色演示、规则草案查看，以及合成文字报告的人工录入与关联核对。OCR、模型提取、医学评估与正式随访尚未启用。</p></>:info==='notifications'?<><ClipboardList size={30}/><h2>待处理事项</h2><p>当前有 {data?.queue.length || 0} 份合成报告等待信息核对。医学规则均为未审核状态，尚未生成任何风险等级。</p><button className="button primary" onClick={()=>{setInfo('');switchRole('nurse');navigate('review')}}>查看护士演示队列</button></>:info==='patient'?<><Badge tone="neutral">合成演示数据</Badge><h2>林安宁 · DEMO-001</h2><p>姓名、出生年份、检查机构与全部报告内容均为虚构。初始三年报告尺寸分别为 6、11、18 mm，位置相同仅为预设演示关系；后续可人工录入其他合成观察。</p><p>所有展示数据来自本地 SQLite 数据库，不包含真实患者资料。</p></>:info==='rules'?<><Badge tone="amber">全部医学规则未审核</Badge><h2>当前只呈现观察记录</h2><p>尺寸变化是对报告字段的算术比较，不是诊断。没有启用任何风险阈值、风险分级或复查间隔。</p><p>护士的信息核对不会使医学规则通过审核。后续须保留规则版本、医学审核依据、审核人及生效时间，再接入人工确认后的随访流程。</p></>:<><Upload size={32}/><h2>合成报告由护士工作台录入</h2><p>护士演示视图支持读取UTF-8 TXT/MD或粘贴合成原文，人工填写字段后再进行信息核对。</p><p>PDF、图片的OCR和LLM尚未接入。未包含真实身份鉴权，请仅使用合成演示数据。</p><button className="button primary" onClick={()=>{setInfo('');navigate('reports')}}>查看合成报告</button></>}</div></Dialog>}
+  </div>
+}
+
+function ReportRow({report:r,onClick}:{report:Report;onClick:()=>void}) {return <button className="report-row" onClick={onClick}><span className="report-file"><FileText size={24}/><small>{r.modality}</small></span><div className="report-row-title"><h3>{r.title}<Badge tone="neutral">合成</Badge></h3><p>{r.institution}<span>·</span>{r.report_code}</p></div><span className="report-date">{r.exam_date}</span><span className="report-size">{r.findings.map(f=>`${f.size_mm} mm`).join(' / ')}<small>报告记录尺寸</small></span><Badge tone={r.review_status==='information_checked'?'teal':'amber'}>{statusNames[r.review_status]}</Badge><ChevronRight className="report-chevron" size={18}/></button>}
+
+function TimelineChart({track,onSelect}:{track:Track;onSelect:(id:number)=>void}) {
+  const [active,setActive] = useState<number|null>(null)
+  const points = track.points
+  const max = Math.max(20,...points.map(p=>p.size_mm))
+  const y = (size:number) => 168-size/max*126
+  const x = (i:number) => points.length===1?326:86+i*(480/(points.length-1))
+  const coords = points.map((p,i)=>`${x(i)},${y(p.size_mm)}`).join(' ')
+  return <div className="track"><div className="track-heading"><div className="track-title"><span className="lung-icon"><Activity size={22}/></span><div><h3>{track.location} <span>结节记录</span></h3><p>{track.label} · {points.some(point=>point.link_review_status==='association_confirmed')?'含人工核对关联；原有预设关联仍待核对':'合成预设关联，待人工核对'}</p></div></div><span className="chart-legend"><span/> 尺寸 (mm)</span></div><div className="chart-container"><svg viewBox="0 0 650 220" role="img" aria-label={`${points.length===3?'三年':'历次'}病灶尺寸：${points.map(p=>`${p.exam_date.slice(0,4)}年${p.size_mm}毫米`).join('，')}`}><defs><linearGradient id={`area-${track.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#20a7a0" stopOpacity=".18"/><stop offset="100%" stopColor="#20a7a0" stopOpacity="0"/></linearGradient></defs>{[0,max/2,max].map(t=><g key={t}><line x1="48" y1={y(t)} x2="618" y2={y(t)} stroke="#e7eeee" strokeDasharray="4 5"/><text x="34" y={y(t)+5} textAnchor="end" fill="#92a0a4" fontSize="12">{t}</text></g>)}<polygon points={`${x(0)},168 ${coords} ${x(points.length-1)},168`} fill={`url(#area-${track.id})`}/><polyline points={coords} fill="none" stroke="#159b95" strokeWidth="3" strokeLinejoin="round"/>{points.map((p,i)=><g key={p.finding_id}><line x1={x(i)} x2={x(i)} y1={y(p.size_mm)+8} y2="168" stroke="#bbdeda" strokeDasharray="3 5"/><circle cx={x(i)} cy={y(p.size_mm)} r="8" fill="#fff" stroke="#159b95" strokeWidth="3"/><text x={x(i)} y={y(p.size_mm)-19} textAnchor="middle" fill="#147a78" fontWeight="650" fontSize="17">{p.size_mm}<tspan fontSize="12" dx="4">mm</tspan></text><text x={x(i)} y="204" textAnchor="middle" fill="#64787c" fontSize="13">{p.exam_date.slice(0,4)} 年</text></g>)}</svg></div><div className="timepoint-grid">{points.map((p,i)=><button key={p.finding_id} className={`timepoint ${active===i?'active':''}`} onClick={()=>{setActive(i);onSelect(p.report_id)}}><span className="timepoint-date"><span/>{p.exam_date.replaceAll('-','.')}</span><strong>{p.size_mm} <small>mm</small></strong><span className="delta">{p.delta_mm===null?'首次观察记录':`较上次 ${p.delta_mm>=0?'+':''}${p.delta_mm} mm`}</span><span className={`timepoint-association ${p.link_review_status==='association_confirmed'?'confirmed':''}`}>{p.link_review_status==='association_confirmed'?'关联信息已核对':'预设关联待核对'}</span><span className="timepoint-link">查看原文 <ChevronRight size={12}/></span></button>)}</div></div>
+}
+
+function AuthorizationCard({authorization,expanded}:{authorization:Authorization;expanded:boolean}) {return <section className="authorization-card"><span className="authorization-icon"><Users size={27}/></span><div><h2>家人相伴，信息有界 <Badge tone="neutral">授权结构演示</Badge></h2><p>{authorization.notice}</p>{expanded&&authorization.items.map(a=><div key={a.id} className="authorization-details"><strong>{a.grantee_name} · {a.relation}</strong><p>预设查看范围：检查报告、健康时间轴、复查待办</p><p>状态：演示占位（未授予真实访问权限）；真实授权、有效期与撤销将在鉴权模块接入。</p></div>)}</div><ShieldCheck size={26}/></section>}
+function EmptyState({text,detail}:{text:string;detail:string}) {return <div className="empty-state"><FileText size={32}/><h3>{text}</h3><p>{detail}</p></div>}
+function Dialog({title,onClose,children,wide=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(()=>{const el=ref.current;el?.showModal();return()=>el?.close()},[])
+  return <dialog ref={ref} className={`dialog ${wide?'wide':''}`} onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose()}}><div className="dialog-header"><h2>{title}</h2><button className="icon-button" aria-label="关闭对话框" onClick={onClose}><X size={21}/></button></div><div className="dialog-body">{children}</div></dialog>
+}
+
+function HealthIllustration() {return <div className="health-art" aria-hidden="true"><div className="art-orbit one"/><div className="art-orbit two"/><span className="art-spark spark-one"><Plus size={20}/></span><span className="art-spark spark-two"><Plus size={12}/></span><div className="art-document"><div className="art-doc-header"><span><ShieldCheck size={21}/></span><div><i/><i/></div><Check size={17}/></div><div className="art-doc-line"/><div className="art-doc-line short"/><div className="art-graph"><svg viewBox="0 0 200 80"><path d="M0 63H200M0 36H200M0 10H200" stroke="#e2eeeb" strokeDasharray="3 4"/><path d="M10 60 70 46 132 36 190 14" stroke="#47aaa2" strokeWidth="3" fill="none"/>{[[10,60],[70,46],[132,36],[190,14]].map(([cx,cy])=><circle key={cx} cx={cx} cy={cy} r="5" fill="white" stroke="#47aaa2" strokeWidth="3"/>)}</svg></div><div className="art-doc-footer"><span/><i/><i/></div></div><div className="art-shield"><ShieldCheck size={61} strokeWidth={1.5}/></div><div className="art-pill"><span><Heart size={14} fill="currentColor"/></span><div><strong>用心记录</strong><small>让陪伴，看得见</small></div><Sparkles size={17}/></div></div>}
+
+export default App

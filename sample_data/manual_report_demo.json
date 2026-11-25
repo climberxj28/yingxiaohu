@@ -1,0 +1,21 @@
+{
+  "dataset": "synthetic",
+  "report_code": "SYN-2025-MANUAL-001",
+  "title": "胸部CT文字报告（合成）",
+  "exam_date": "2025-06-18",
+  "modality": "CT",
+  "institution": "虚构健康管理中心",
+  "source_text": "【合成演示数据】胸部CT文字报告：右肺上叶尖段见一结节，直径约19mm。本段仅为软件人工录入与关联功能的虚构示例，不含临床判断或复查建议。",
+  "findings": [
+    {
+      "organ": "lung",
+      "location": "右肺上叶尖段",
+      "finding_type": "结节",
+      "size_mm": 19,
+      "source_text": "右肺上叶尖段见一结节，直径约19mm",
+      "evidence_locator": "第1段",
+      "measurement_kind": "unspecified",
+      "source_unit": "mm"
+    }
+  ]
+}
