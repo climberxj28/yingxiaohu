@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0",
-  "package_version": "0.1.0-review.20261124",
-  "generated_on": "2026-11-24",
+  "schema_version": "1.1",
+  "package_version": "0.2.0-review.20261126",
+  "generated_on": "2026-11-26",
   "purpose": "offline_synthetic_review_only",
   "clinical_execution_enabled": false,
   "sources": [
@@ -180,6 +180,94 @@
       "verification": "clause_verified",
       "coverage": "囊性肿块定义涉及约25%以下的强化组织占比，并非囊性成分占比低于25%。",
       "limitations": "仅用于纠错记录；肾脏不在本次四器官范围，不建立Bosniak执行规则。"
+    },
+    {
+      "id": "THYROID-2025-FULL",
+      "title": "2025甲状腺FNAB共识原论文转载（癌症康复网）",
+      "source_type": "primary_reprint",
+      "url": "https://www.cancer361.com/cancer_type/thyroid%20cancer/Diagnosis/2025-03-01/11279.html",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "clause_verified",
+      "coverage": "2.1适应证：3类≥20、4A≥15、4B–5≥10mm；小于10mm八项例外；增长与另两项适应证。",
+      "limitations": "原刊入口502；此为原论文转载，与原刊题录DOI/题名/作者核对，非期刊官网。增长表述仍有语义歧义。"
+    },
+    {
+      "id": "ACG-2024-FULL",
+      "title": "ACG2024肝局灶病变指南原论文全文（ICUS转载）",
+      "source_type": "primary_reprint",
+      "url": "https://icus-society.org/wp-content/uploads/2024/10/acg_clinical_guideline__focal_liver_lesions.13.pdf",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "clause_verified",
+      "coverage": "DOI10.14309/ajg.0000000000002857；PDF第24页/期刊1258：Key concept41、推荐12/13。",
+      "limitations": "原论文转载，非ACG网站；Key concept未进行GRADE分级，不能改写为所有复杂囊肿自动排期。"
+    },
+    {
+      "id": "KTIRADS-2021",
+      "title": "2021 K-TIRADS原始共识",
+      "source_type": "primary_web",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8628155/",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "metadata_verified",
+      "coverage": "Follow-Up for Nodules that Do not Meet the Biopsy Criteria：低分类稳定五年的有条件影像随访调整。",
+      "limitations": "仅K-TIRADS；本轮入口间歇验证码，前轮原文核查记录须结合证据报告，不能直接套用C-TIRADS。"
+    },
+    {
+      "id": "CMA-2026-REPRINT",
+      "title": "中华医学会2026肺癌指南原文转载检索片段",
+      "source_type": "primary_reprint",
+      "url": "https://www.zhongliujie.com/index.php/news/show/id/1918.shtml",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "metadata_verified",
+      "coverage": "筛查结果管理：基线部分吸收3–6月；年度新发部分吸收6月。",
+      "limitations": "题录DOI10.3760/cma.j.cn112152-20260511-00228一致；页面打开超时，只核到转载检索片段，故维持partial，不声明完整原刊核实。"
+    },
+    {
+      "id": "CN2024-REPRINT",
+      "title": "2024肺结节共识原文转载",
+      "source_type": "primary_reprint",
+      "url": "https://www.huxijie.com/documents/学术/9078/",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "metadata_verified",
+      "coverage": "推荐10–13：实性结节按危险因素分层；pGGN≤5与5–10mm首次随访不同。",
+      "limitations": "前轮转载核查，本轮打开超时；不能据此声称取得原刊全文，具体边界待原页核对。"
+    },
+    {
+      "id": "TEACHER-RELAY",
+      "title": "用户转述老师的三项回复",
+      "source_type": "user_message",
+      "url": null,
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "design_basis",
+      "coverage": "结束随访由随访护士按临床决定；20%与2mm同时满足；资料客户端上传，AI生成内容均由护士复核。",
+      "limitations": "来源为本聊天用户转述，保留原意；不是身份验证的逐条医学审批，没有虚构审核人/签署时间。"
+    },
+    {
+      "id": "OFFICIAL-TASK-08",
+      "title": "用户提供正式选题8题面",
+      "source_type": "user_message",
+      "url": null,
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "design_basis",
+      "coverage": "涵盖肺、甲状腺、乳腺、肝肾囊肿；高危召回100%、漏报0例。",
+      "limitations": "指标计数单位、护士复核前后及验证集要求未说明；不将测试集零漏报当临床保证。"
+    },
+    {
+      "id": "BIRADS-2025-MG",
+      "title": "ACR v2025乳腺X线官方摘要",
+      "source_type": "primary_web",
+      "url": "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/RADS/BI-RADS/BI-RADS-Summary-Form-Mammography.pdf",
+      "sha256": null,
+      "checked_on": "2026-11-26",
+      "verification": "clause_verified",
+      "coverage": "第4页：4A>2且≤10%、4B>10且≤50%；4C不含95%，5类包含95%。",
+      "limitations": "摘要不能代替完整手册；4C下限文字抽取不完整，不将未视觉核验的符号编码。"
     }
   ],
   "review_questions": [
@@ -188,12 +276,19 @@
       "priority": "P0",
       "topic": "医学审批与护士核对分离",
       "conflict": "附件文字自称已定/已审批，但没有可验证签署。",
-      "proposed_handling": "全部规则未审核、禁用；护士信息核对不改变规则审批状态。",
+      "proposed_handling": "客户端上传，AI生成内容的最终复核均在护士端。此为工作流确认，不是所有医学规则已获批准。",
       "teacher_question": "谁有权批准哪一版规则？护士可发布的范围是什么？",
       "required_evidence": "审批人身份、执业/专业范围、逐条决定、日期、规则哈希与退回理由。",
       "owner_role": "product_and_medical",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "客户端上传，AI生成内容的最终复核均在护士端。此为工作流确认，不是所有医学规则已获批准。",
+      "resolution_refs": [
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复3"
+        }
+      ],
+      "remaining_issue": "规则逐条版本签署和护士实际账户权限尚未建立。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -208,6 +303,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -222,6 +319,8 @@
       "owner_role": "product_and_medical",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -236,6 +335,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -244,12 +345,23 @@
       "priority": "P0",
       "topic": "停止随访",
       "conflict": "把肺亚实性结节的五年条款移用于甲状腺。",
-      "proposed_handling": "删除甲状腺自动停随访；肺五年条款保留个体化决策条件，不能自动取消任务。",
-      "teacher_question": "肺条款中年龄/预期寿命/意愿如何确认？甲状腺停随访有何独立依据？",
+      "proposed_handling": "结束随访由护士结合临床决定，禁止自动结束。前轮“甲状腺五年全无依据/只误套肺”的定性过度，应区分ACR、K与C体系及影像随访与全部管理。",
+      "teacher_question": "已按老师回复设置护士临床决定，禁止五年自动终止；无需重复询问是否由护士决定。",
       "required_evidence": "分别提供器官专属原文和终止随访签署流程。",
       "owner_role": "medical_teacher",
-      "status": "pending",
-      "decision": null,
+      "status": "workflow_confirmed",
+      "decision": "结束随访由护士结合临床决定，禁止自动结束。前轮“甲状腺五年全无依据/只误套肺”的定性过度，应区分ACR、K与C体系及影像随访与全部管理。",
+      "resolution_refs": [
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复1"
+        },
+        {
+          "source_id": "KTIRADS-2021",
+          "locator": "随访章节"
+        }
+      ],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -258,12 +370,19 @@
       "priority": "P0",
       "topic": "甲状腺穿刺阈值原文",
       "conflict": "修订稿填补10–15mm空档，但一手全文本次502。",
-      "proposed_handling": "20/15/10mm及小结节例外均列为阻塞草案，不发布穿刺建议。",
-      "teacher_question": "2025共识是否确实使用≥20/≥15/≥10mm？八项例外适用于哪些类别？",
+      "proposed_handling": "2025共识2.1原文已核，20/15/10mm含等号和八项例外不是只凭附件；旧版阈值不能无版本标注直接认定笔误。",
+      "teacher_question": "不再要求老师重复核实已查得的20/15/10mm原文；版本适用性与逐条医学审批另行记录。",
       "required_evidence": "2025原文表格/页码、C-TIRADS体系版本、2023指南关系。",
       "owner_role": "medical_teacher",
-      "status": "pending",
-      "decision": null,
+      "status": "source_resolved",
+      "decision": "2025共识2.1原文已核，20/15/10mm含等号和八项例外不是只凭附件；旧版阈值不能无版本标注直接认定笔误。",
+      "resolution_refs": [
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1(1)–(4)"
+        }
+      ],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -272,12 +391,23 @@
       "priority": "P0",
       "topic": "甲状腺增长公式",
       "conflict": "“最大径>2mm”和“最大径增加>2mm”并不相同；实性体积与总体积混用。",
-      "proposed_handling": "两径线/体积规则阻塞；原始各轴值保留，缺轴不估算。",
-      "teacher_question": "两个径线各自需满足绝对差还是最大径满足？>还是≥？体积指什么？",
+      "proposed_handling": "老师已明确径线相对变化与2mm要求必须同时满足（AND）；没有据此改动独立体积支路。",
+      "teacher_question": "AND已确认；只剩每个径线/最大径的2mm适用方式和恰好边界，待最小补充解释。",
       "required_evidence": "原文逐字条款、轴对应方式及边界案例。",
       "owner_role": "medical_teacher",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "老师已明确径线相对变化与2mm要求必须同时满足（AND）；没有据此改动独立体积支路。",
+      "resolution_refs": [
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复2"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1(5)"
+        }
+      ],
+      "remaining_issue": "2mm适用每个径线还是最大径、恰好等于边界是否纳入；实性区域/总体积按版本分别保存。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -292,6 +422,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -306,6 +438,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -320,6 +454,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -334,6 +470,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -342,12 +480,19 @@
       "priority": "P1",
       "topic": "肝囊肿随访",
       "conflict": "无需常规监测与统一蓝色年检/焦虑复查并列；复杂囊肿统一6–12月。",
-      "proposed_handling": "无症状且报告明确单纯性才进入草案；不创建焦虑驱动统一日程或复杂囊肿通用间隔。",
-      "teacher_question": "症状、复杂特征与报告不明确的人工分流标准是什么？",
+      "proposed_handling": "H04撤回过度，ACG Key concept41确有无症状复杂囊肿先MDT、考虑6–12月监测；恢复有前提候选，保留个体决策。",
+      "teacher_question": "不再询问ACG是否存在该条款；个体安排根据护士/MDT确认记录。",
       "required_evidence": "ACG原文、症状采集和进一步评估责任；本地个体化决定另记。",
       "owner_role": "medical_teacher",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "H04撤回过度，ACG Key concept41确有无症状复杂囊肿先MDT、考虑6–12月监测；恢复有前提候选，保留个体决策。",
+      "resolution_refs": [
+        {
+          "source_id": "ACG-2024-FULL",
+          "locator": "Key concept41，PDF24/期刊1258"
+        }
+      ],
+      "remaining_issue": "具体患者的安排需护士结合临床/MDT意见复核，不自动排期。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -356,12 +501,19 @@
       "priority": "P0",
       "topic": "颜色和响应时限",
       "conflict": "红48小时电话/两周就诊、黄3–6月被误写成通用医学规则。",
-      "proposed_handling": "颜色映射、护理响应SLA、临床复查时点分别建模；均未审批。",
+      "proposed_handling": "护士承担AI结果复核；老师并未明确确认所有颜色映射和48小时/两周时限。",
       "teacher_question": "BI-RADS 4A等如何映射工作优先级？电话SLA与医生建议分别如何制定？",
       "required_evidence": "临床/护理/产品共同签署的映射表、可执行资源及例外。",
       "owner_role": "product_and_medical",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "护士承担AI结果复核；老师并未明确确认所有颜色映射和48小时/两周时限。",
+      "resolution_refs": [
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复3"
+        }
+      ],
+      "remaining_issue": "红黄蓝绿映射、联系时限与例外仍属本地护理流程，待确认。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -376,6 +528,8 @@
       "owner_role": "product_and_medical",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -390,6 +544,8 @@
       "owner_role": "product_and_medical",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -404,6 +560,8 @@
       "owner_role": "engineering",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -418,6 +576,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -426,12 +586,19 @@
       "priority": "P1",
       "topic": "当前阶段和路演范围",
       "conflict": "附件含48小时/三器官旧计划，当前用户为阶段一四器官框架。",
-      "proposed_handling": "本包仅离线审核；不接模型、真实临床判定与通知。",
-      "teacher_question": "规则审核后第二阶段先接哪个器官及病例范围？",
+      "proposed_handling": "正式题面包括肾囊肿，撤销永久范围外定性；本轮只修规则范围声明，不冒称数据库/病例/执行已支持肾脏。",
+      "teacher_question": "正式题面范围已明确，肾囊肿列入后续实现，不再要求重复确认是否属于题目。",
       "required_evidence": "负责人确认的范围、日期、真实鉴权与发布门槛。",
       "owner_role": "product_and_medical",
-      "status": "pending",
-      "decision": null,
+      "status": "source_resolved",
+      "decision": "正式题面包括肾囊肿，撤销永久范围外定性；本轮只修规则范围声明，不冒称数据库/病例/执行已支持肾脏。",
+      "resolution_refs": [
+        {
+          "source_id": "OFFICIAL-TASK-08",
+          "locator": "背景及评价指标"
+        }
+      ],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -440,12 +607,19 @@
       "priority": "P0",
       "topic": "效能与合规表述",
       "conflict": "把零漏报作为保证；认为不读DICOM即可自动排除监管要求。",
-      "proposed_handling": "删除保证性结论；指标需教师金标准，法律属性不由本规则库认定。",
+      "proposed_handling": "正式目标为高危召回100%、漏报0；必须有高危参考标签，不能把转人工或零阳性样本当100%召回。",
       "teacher_question": "路演指标按报告还是病灶计数？转人工与真正阳性召回怎样分别统计？",
       "required_evidence": "测试集、分母、金标准、假阴性/假阳性/转人工率；实际部署另由专业人员审查。",
       "owner_role": "product_and_medical",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "正式目标为高危召回100%、漏报0；必须有高危参考标签，不能把转人工或零阳性样本当100%召回。",
+      "resolution_refs": [
+        {
+          "source_id": "OFFICIAL-TASK-08",
+          "locator": "关键评价指标"
+        }
+      ],
+      "remaining_issue": "计数单位、AI初筛/护士终核、官方测试集及样本要求仍需赛事方口径。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -454,12 +628,23 @@
       "priority": "P1",
       "topic": "肾脏超出范围及Bosniak错写",
       "conflict": "囊性占比<25%写反，且“≥1cm才适用”未经核实。",
-      "proposed_handling": "登记纠错，不引入肾规则；未知肾囊肿不默认低风险。",
+      "proposed_handling": "Bosniak2019的25%指强化组织比例；肾囊肿纳入题面范围。",
       "teacher_question": "若未来加入肾脏，何时取得增强影像和放射科已给Bosniak分类？",
       "required_evidence": "独立范围审批与Bosniak原文，不复用当前四器官执行入口。",
       "owner_role": "medical_teacher",
-      "status": "pending",
-      "decision": null,
+      "status": "partially_resolved",
+      "decision": "Bosniak2019的25%指强化组织比例；肾囊肿纳入题面范围。",
+      "resolution_refs": [
+        {
+          "source_id": "BOSNIAK-2019",
+          "locator": "囊性肿块定义"
+        },
+        {
+          "source_id": "OFFICIAL-TASK-08",
+          "locator": "病种范围"
+        }
+      ],
+      "remaining_issue": "≥1cm限制未获支持；仅有超声肾囊肿描述不能自行分Bosniak。",
       "reviewer": null,
       "reviewed_at": null
     },
@@ -474,6 +659,8 @@
       "owner_role": "medical_teacher",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     },
@@ -488,6 +675,8 @@
       "owner_role": "product_and_medical",
       "status": "pending",
       "decision": null,
+      "resolution_refs": [],
+      "remaining_issue": null,
       "reviewer": null,
       "reviewed_at": null
     }
@@ -502,7 +691,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -619,7 +808,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -739,7 +928,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -869,7 +1058,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -999,7 +1188,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1115,7 +1304,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1227,7 +1416,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1343,7 +1532,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1455,7 +1644,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1577,7 +1766,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "成人单发偶发结节；Fleischner-2017",
       "condition": {
         "kind": "all",
@@ -1694,7 +1883,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "基线筛查；全文待核",
       "condition": {
         "kind": "all",
@@ -1820,7 +2009,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "基线筛查；全文待核",
       "condition": null,
       "parameters": {
@@ -1861,11 +2050,27 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "临床已处理、响应评估；全文待核",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "完全/部分/无吸收或增长不能由文本关键词自行判定；不自动给药或分配复查间隔。",
+      "parameters": {
+        "response_paths": {
+          "baseline_partial_absorption": {
+            "hrct_months": [
+              3,
+              6
+            ]
+          },
+          "annual_new_nodule_partial_absorption": {
+            "hrct_months": [
+              6,
+              6
+            ]
+          }
+        },
+        "source_completeness": "reprint_search_extract_only"
+      },
+      "draft_handling": "基线和年度新发的部分吸收不能写“后续同上”：转载检索段分别为3–6月与6月。仅记录经医生确认的响应状态；来源完整性有限，保持阻塞。",
       "source_verification": "partial",
       "source_refs": [
         {
@@ -1879,6 +2084,10 @@
         {
           "source_id": "CMA-LUNG-2026",
           "locator": "原文筛查结果管理表待取得"
+        },
+        {
+          "source_id": "CMA-2026-REPRINT",
+          "locator": "筛查结果管理（一）（二），检索片段"
         }
       ],
       "review_question_ids": [
@@ -1897,7 +2106,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "年度筛查新发；全文待核",
       "condition": {
         "kind": "all",
@@ -1980,7 +2189,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "年度筛查新发；全文待核",
       "condition": {
         "kind": "all",
@@ -2063,7 +2272,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "多发肺结节",
       "condition": {
         "kind": "all",
@@ -2111,7 +2320,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "专科已确认低风险背景",
       "condition": {
         "kind": "all",
@@ -2204,7 +2413,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026共识11主动监测过程中",
       "condition": {
         "kind": "all",
@@ -2283,7 +2492,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026共识11主动监测过程中",
       "condition": {
         "kind": "all",
@@ -2379,7 +2588,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026共识11主动监测过程中",
       "condition": {
         "kind": "all",
@@ -2446,7 +2655,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026共识9；连续稳定证据完整",
       "condition": {
         "kind": "all",
@@ -2569,7 +2778,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026共识9；连续稳定证据完整",
       "condition": {
         "kind": "all",
@@ -2692,7 +2901,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "仅2022版筛查增长定义",
       "condition": {
         "kind": "all",
@@ -2778,7 +2987,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "2026筛查版本",
       "condition": null,
       "parameters": {},
@@ -2810,7 +3019,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "偶发结节跨年比较",
       "condition": null,
       "parameters": {},
@@ -2832,18 +3041,21 @@
     },
     {
       "id": "L26",
-      "title": "中国2024小型纯GGO年度随访待核",
+      "title": "中国2024纯GGO须按尺寸和首次/后续复查分层",
       "organ": "lung",
       "kind": "medical",
       "lifecycle": "blocked",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "中国2024共识适用分支",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "附件≤10mm每年/至少五年等条款待原文；不与Fleischner分支按最高级混合。",
+      "parameters": {
+        "reject_blanket_annual_rule": true,
+        "source_completeness": "reprint_only"
+      },
+      "draft_handling": "撤回≤10mm一律年度的简写。转载推荐12/13显示≤5mm首次6月、5–10mm首次3月及随后6月等区别；准确边界、持续性及后续方案核对原页前不执行。",
       "source_verification": "partial",
       "source_refs": [
         {
@@ -2853,6 +3065,10 @@
         {
           "source_id": "CN-LUNG-2024",
           "locator": "原文条款待取得"
+        },
+        {
+          "source_id": "CN2024-REPRINT",
+          "locator": "推荐12–13"
         }
       ],
       "review_question_ids": [
@@ -2872,7 +3088,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "高危筛查人群，非偶发入口",
       "condition": null,
       "parameters": {
@@ -2907,7 +3123,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "含混且越界的历史表达",
       "condition": null,
       "parameters": {},
@@ -2935,7 +3151,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "其他规范不得作隐含默认值",
       "condition": null,
       "parameters": {},
@@ -2968,7 +3184,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "报告已有分类",
       "condition": {
         "kind": "all",
@@ -2999,7 +3215,12 @@
           }
         ]
       },
-      "parameters": {},
+      "parameters": {
+        "additional_2025_indications": {
+          "diffuse_scattered_microcalcifications": "2.1(6)，仅记录报告/医生已给背景",
+          "molecular_testing_need": "2.1(7)，需临床确认需求"
+        }
+      },
       "draft_handling": "不按超声特征计分重算分类；C-TIRADS、ACR TI-RADS、K-TIRADS等不可混写。",
       "source_verification": "design_basis",
       "source_refs": [
@@ -3010,6 +3231,10 @@
         {
           "source_id": "PLAN",
           "locator": "不进行原始影像诊断"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1(6)–(7)，补记原整理遗漏"
         }
       ],
       "review_question_ids": [
@@ -3029,8 +3254,8 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "报告分类且已确认原指南适用",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3076,8 +3301,8 @@
         "candidate_max_diameter_threshold_mm": 20,
         "operator": ">="
       },
-      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
-      "source_verification": "partial",
+      "draft_handling": "已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3090,6 +3315,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3108,8 +3337,8 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "报告分类且已确认原指南适用",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3155,8 +3384,8 @@
         "candidate_max_diameter_threshold_mm": 15,
         "operator": ">="
       },
-      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
-      "source_verification": "partial",
+      "draft_handling": "已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3169,6 +3398,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3180,15 +3413,15 @@
     },
     {
       "id": "T04",
-      "title": "C-TIRADS ['4B', '4C', '5']穿刺阈值候选",
+      "title": "C-TIRADS 4B–5穿刺尺寸候选",
       "organ": "thyroid",
       "kind": "medical",
       "lifecycle": "blocked",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "报告分类且已确认原指南适用",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3238,8 +3471,8 @@
         "candidate_max_diameter_threshold_mm": 10,
         "operator": ">="
       },
-      "draft_handling": "仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。",
-      "source_verification": "partial",
+      "draft_handling": "已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3252,6 +3485,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3270,8 +3507,8 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "小结节例外原文待核",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3324,7 +3561,7 @@
         ]
       },
       "parameters": {
-        "unverified_exception_list": [
+        "source_checked_exception_list": [
           "多灶/邻被膜气管喉返神经",
           "可疑颈淋巴结",
           "拟手术或消融",
@@ -3335,8 +3572,8 @@
           "对侧确诊癌需手术"
         ]
       },
-      "draft_handling": "附件八类情形逐项留证，不将缺失当不存在、不降低统一阈值。",
-      "source_verification": "partial",
+      "draft_handling": "已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3349,6 +3586,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3367,8 +3608,8 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "可比实测体积",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3417,8 +3658,8 @@
         ]
       },
       "parameters": {},
-      "draft_handling": "原文体积对象未核清；不由单径或假设球形替代体积。",
-      "source_verification": "partial",
+      "draft_handling": "2025原文为实性区域体积>50%；与其他版本总体积说法分开保留，不以单径估算体积，不以老师径线AND答复替代独立体积支路。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3431,6 +3672,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3443,19 +3688,25 @@
     },
     {
       "id": "T07",
-      "title": "甲状腺两径线增长与2mm待核",
+      "title": "甲状腺径线增长双条件：AND已确认，轴与边界待定",
       "organ": "thyroid",
       "kind": "medical",
       "lifecycle": "blocked",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "多轴可比测量",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "“两轴各>20%且最大径增加>2mm”只是附件写法，不编码成定论。",
-      "source_verification": "partial",
+      "parameters": {
+        "combination": "AND",
+        "relative_percent": 20,
+        "absolute_delta_mm": 2,
+        "axis_semantics": "pending",
+        "boundary_operators": "pending"
+      },
+      "draft_handling": "老师确认20%和2mm同时满足。尚未明确每轴/最大径及>与≥，不擅自补成可执行公式。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3468,6 +3719,14 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1(5)"
+        },
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复2"
         }
       ],
       "review_question_ids": [
@@ -3480,23 +3739,35 @@
     },
     {
       "id": "T08",
-      "title": "撤回甲状腺稳定五年自动停随访",
+      "title": "甲状腺随访结束须护士临床确认，禁止跨体系自动套用",
       "organ": "thyroid",
-      "kind": "excluded",
-      "lifecycle": "excluded",
+      "kind": "workflow",
+      "lifecycle": "draft",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "历史错误",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "缺乏该器官独立依据；修订稿明确撤回。",
-      "source_verification": "local_only",
+      "parameters": {
+        "automatic_stop": false,
+        "decision_owner": "followup_nurse",
+        "requires_clinical_context": true
+      },
+      "draft_handling": "保留不同TI-RADS体系的有条件影像随访建议；本项目结束随访由护士根据临床决定，记录理由，不自动按五年停止。",
+      "source_verification": "design_basis",
       "source_refs": [
         {
           "source_id": "LOCAL-2",
           "locator": "P133、P141、P158"
+        },
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复1"
+        },
+        {
+          "source_id": "KTIRADS-2021",
+          "locator": "随访章节；不可套C-TIRADS"
         }
       ],
       "review_question_ids": [
@@ -3514,8 +3785,8 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "报告类别6",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "采用2025 FNAB共识的对应分支；尚未临床启用",
       "condition": {
         "kind": "all",
         "conditions": [
@@ -3552,8 +3823,8 @@
         ]
       },
       "parameters": {},
-      "draft_handling": "核对病理/治疗背景并交既有负责团队；系统不根据类别重新下诊断。",
-      "source_verification": "partial",
+      "draft_handling": "已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
@@ -3566,6 +3837,10 @@
         {
           "source_id": "THYROID-FNA-2025",
           "locator": "穿刺指征/随访变化原文待取得"
+        },
+        {
+          "source_id": "THYROID-2025-FULL",
+          "locator": "§2.1"
         }
       ],
       "review_question_ids": [
@@ -3584,7 +3859,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -3659,7 +3934,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -3735,7 +4010,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -3816,7 +4091,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -3891,7 +4166,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -3966,7 +4241,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "v2025超声报告已给分类",
       "condition": {
         "kind": "all",
@@ -4043,7 +4318,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "同一病灶跨年变化",
       "condition": null,
       "parameters": {
@@ -4078,11 +4353,30 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "不同模态/版本",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "4A/B/C保留原文，细分概率与MRI更新待官方手册；不强制microlobulated映射成indistinct。",
+      "parameters": {
+        "category_likelihood_semantics_only": {
+          "4A": {
+            "gt": 2,
+            "lte": 10
+          },
+          "4B": {
+            "gt": 10,
+            "lte": 50
+          },
+          "4C_upper": {
+            "lt": 95
+          },
+          "5_lower": {
+            "gte": 95
+          }
+        },
+        "personal_risk_calculation": false,
+        "forced_terminology_replacement": false
+      },
+      "draft_handling": "已补MG官方摘要边界；不把类别人群概率当患者个人概率。US仍保留microlobulated，禁止全模态替换。MRI新增子类与v2025增长条款仍需完整手册，不据旧研究体积阈值推出直径升级。",
       "source_verification": "partial",
       "source_refs": [
         {
@@ -4096,6 +4390,10 @@
         {
           "source_id": "BIRADS-2025-RELEASE",
           "locator": "仅版本/日期已核"
+        },
+        {
+          "source_id": "BIRADS-2025-MG",
+          "locator": "第4页评估表；证据报告另列四模态"
         }
       ],
       "review_question_ids": [
@@ -4114,7 +4412,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "单纯囊肿限定范围",
       "condition": {
         "kind": "all",
@@ -4172,7 +4470,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "需医生确认症状归因",
       "condition": {
         "kind": "all",
@@ -4226,7 +4524,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "报告已给复杂特征",
       "condition": {
         "kind": "all",
@@ -4268,27 +4566,62 @@
     },
     {
       "id": "H04",
-      "title": "撤回复杂肝囊肿统一6–12月策略",
+      "title": "无症状复杂肝囊肿：MDT后考虑6–12月监测",
       "organ": "liver",
-      "kind": "excluded",
-      "lifecycle": "excluded",
+      "kind": "medical",
+      "lifecycle": "draft",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
-      "scenario": "历史未经支持的通用间隔",
-      "condition": null,
-      "parameters": {},
-      "draft_handling": "不同病因与特征不能共用随访间隔，待明确诊断后个体化决定。",
-      "source_verification": "local_only",
+      "rule_version": "0.2.0-review.20261126",
+      "scenario": "ACG2024 Key concept41；无症状复杂囊肿",
+      "condition": {
+        "kind": "all",
+        "conditions": [
+          {
+            "kind": "test",
+            "field": "organ",
+            "op": "eq",
+            "value": "liver"
+          },
+          {
+            "kind": "test",
+            "field": "finding.report_complex_features_confirmed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "kind": "test",
+            "field": "context.symptoms_status",
+            "op": "eq",
+            "value": "absent_confirmed"
+          },
+          {
+            "kind": "test",
+            "field": "context.mdt_recommendation_confirmed",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      },
+      "parameters": {
+        "consider_surveillance_months": [
+          6,
+          12
+        ],
+        "requires_mdt": true,
+        "automatic_schedule": false
+      },
+      "draft_handling": "纠正前版撤回过度：原文有此有条件建议。必须区分无症状、复杂特征、MDT讨论以及考虑监测，不能统一自动排期。",
+      "source_verification": "clause_verified",
       "source_refs": [
         {
           "source_id": "LOCAL-1",
-          "locator": "§7.1，L269–273"
+          "locator": "§7.1"
         },
         {
-          "source_id": "ACG-LIVER-2024",
-          "locator": "官方摘要 Simple Cyst行"
+          "source_id": "ACG-2024-FULL",
+          "locator": "Key concept41，PDF24/期刊1258"
         }
       ],
       "review_question_ids": [
@@ -4307,7 +4640,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "非囊肿/高危背景",
       "condition": null,
       "parameters": {},
@@ -4335,7 +4668,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "无症状单纯囊肿",
       "condition": null,
       "parameters": {},
@@ -4367,7 +4700,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "关键事实缺失",
       "condition": null,
       "parameters": {},
@@ -4396,7 +4729,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4429,7 +4762,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4461,7 +4794,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4494,7 +4827,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4526,7 +4859,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4557,10 +4890,13 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
-      "parameters": {},
+      "parameters": {
+        "ai_output_reviewer": "nurse",
+        "color_and_sla_approval": "pending"
+      },
       "draft_handling": "不把红48小时/两周、黄3–6月推广为所有器官的医疗处方。",
       "source_verification": "design_basis",
       "source_refs": [
@@ -4589,7 +4925,7 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
@@ -4621,11 +4957,11 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
-      "draft_handling": "规则审批、报告信息核对、病灶关联确认、个体任务发布分别记录版本和责任人。",
+      "draft_handling": "用户端上传基本资料；所有AI输出均由护士复核。信息核对、关联确认、个体评估和任务发布分别追加记录，不因其中一项通过就自动批准其他项。",
       "source_verification": "design_basis",
       "source_refs": [
         {
@@ -4635,6 +4971,10 @@
         {
           "source_id": "PLAN",
           "locator": "当前用户要求"
+        },
+        {
+          "source_id": "TEACHER-RELAY",
+          "locator": "回复3"
         }
       ],
       "review_question_ids": [
@@ -4653,11 +4993,11 @@
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "工程/护理流程草案",
       "condition": null,
       "parameters": {},
-      "draft_handling": "阶段一四器官框架优先；召回率需教师标注分母，转人工率单独统计，不宣传零漏报保证。",
+      "draft_handling": "正式题面包括肾囊肿，目标高危召回100%、漏报0；有限验证集结果不等于临床永不漏报，AI初稿和护士终核结果分别统计。",
       "source_verification": "design_basis",
       "source_refs": [
         {
@@ -4667,6 +5007,10 @@
         {
           "source_id": "PLAN",
           "locator": "当前用户要求"
+        },
+        {
+          "source_id": "OFFICIAL-TASK-08",
+          "locator": "病种和指标"
         }
       ],
       "review_question_ids": [
@@ -4678,18 +5022,29 @@
     },
     {
       "id": "K01",
-      "title": "肾脏/Bosniak不在本次范围",
+      "title": "肾囊肿属于正式题面范围；Bosniak候选待补证与接入",
       "organ": "kidney",
-      "kind": "excluded",
-      "lifecycle": "excluded",
+      "kind": "medical",
+      "lifecycle": "blocked",
       "enabled": false,
       "clinical_review_status": "unreviewed",
       "approval": null,
-      "rule_version": "0.1.0-review.20261124",
+      "rule_version": "0.2.0-review.20261126",
       "scenario": "排除范围",
       "condition": null,
-      "parameters": {},
-      "draft_handling": "附件肾病变条款只登记纠错，不导入四器官判断流程；不能默认未知肾囊肿为低风险。",
+      "parameters": {
+        "bosniak_2019_corrections": [
+          "约25%以下指强化组织，不是囊性比例",
+          "不设≥1cm统一分类门槛",
+          "出血不应一概排除",
+          "薄光滑I类囊壁可强化",
+          "旧II类3cm限制不直接延续",
+          "III/IV不由系统统一安排手术"
+        ],
+        "scope_in_formal_task": true,
+        "clinical_execution_implemented": false
+      },
+      "draft_handling": "纠正前版永久范围外表述。只保存报告已给分类，不从普通囊肿文字重分级；≥1cm限制不采纳为默认门槛。病灶存储/病例及执行尚未接入，禁止声称已覆盖。",
       "source_verification": "clause_verified",
       "source_refs": [
         {
@@ -4703,6 +5058,10 @@
         {
           "source_id": "BOSNIAK-2019",
           "locator": "原始论文囊性肿块定义"
+        },
+        {
+          "source_id": "OFFICIAL-TASK-08",
+          "locator": "肝肾囊肿"
         }
       ],
       "review_question_ids": [

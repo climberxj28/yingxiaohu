@@ -1,6 +1,6 @@
 # 逐条规则审核卡片
 
-版本：0.1.0-review.20261124；全部未审核、全部禁用；仅供离线合成条件核对。
+版本：0.2.0-review.20261126；全部未审核、全部禁用；仅供离线合成条件核对。
 
 数据源为backend/rules/medical_rules.v0.1.json。参数均为审核草案，不能解释为给患者的指令。
 
@@ -200,11 +200,13 @@
 
 场景：临床已处理、响应评估；全文待核。
 
-处理草案：完全/部分/无吸收或增长不能由文本关键词自行判定；不自动给药或分配复查间隔。
+处理草案：基线和年度新发的部分吸收不能写“后续同上”：转载检索段分别为3–6月与6月。仅记录经医生确认的响应状态；来源完整性有限，保持阻塞。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §4.3，L130–150；LOCAL-2 · P073–089；CMA-LUNG-2026 · 原文筛查结果管理表待取得。
+参数草案：`{"response_paths": {"baseline_partial_absorption": {"hrct_months": [3, 6]}, "annual_new_nodule_partial_absorption": {"hrct_months": [6, 6]}}, "source_completeness": "reprint_search_extract_only"}`
+
+来源：LOCAL-1 · §4.3，L130–150；LOCAL-2 · P073–089；CMA-LUNG-2026 · 原文筛查结果管理表待取得；CMA-2026-REPRINT · 筛查结果管理（一）（二），检索片段。
 
 待审：Q02, Q15, Q22；医学审批：unreviewed；启用：false。
 
@@ -382,17 +384,19 @@
 
 待审：Q03, Q04, Q17, Q22；医学审批：unreviewed；启用：false。
 
-## L26 · 中国2024小型纯GGO年度随访待核
+## L26 · 中国2024纯GGO须按尺寸和首次/后续复查分层
 
 器官/类型：lung / medical；生命周期：blocked；资料核查：partial。
 
 场景：中国2024共识适用分支。
 
-处理草案：附件≤10mm每年/至少五年等条款待原文；不与Fleischner分支按最高级混合。
+处理草案：撤回≤10mm一律年度的简写。转载推荐12/13显示≤5mm首次6月、5–10mm首次3月及随后6月等区别；准确边界、持续性及后续方案核对原页前不执行。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §4.2；CN-LUNG-2024 · 原文条款待取得。
+参数草案：`{"reject_blanket_annual_rule": true, "source_completeness": "reprint_only"}`
+
+来源：LOCAL-1 · §4.2；CN-LUNG-2024 · 原文条款待取得；CN2024-REPRINT · 推荐12–13。
 
 待审：Q02, Q03, Q05, Q22；医学审批：unreviewed；启用：false。
 
@@ -450,127 +454,133 @@
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm")`
 
-来源：LOCAL-1 · §5；PLAN · 不进行原始影像诊断。
+参数草案：`{"additional_2025_indications": {"diffuse_scattered_microcalcifications": "2.1(6)，仅记录报告/医生已给背景", "molecular_testing_need": "2.1(7)，需临床确认需求"}}`
+
+来源：LOCAL-1 · §5；PLAN · 不进行原始影像诊断；THYROID-2025-FULL · §2.1(6)–(7)，补记原整理遗漏。
 
 待审：Q01, Q03, Q08, Q22；医学审批：unreviewed；启用：false。
 
 ## T02 · C-TIRADS 3穿刺阈值候选
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：报告分类且已确认原指南适用。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。
+处理草案：已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 classification.category = "3" 且 measurement.max_mm ≥ 20)`
 
 参数草案：`{"candidate_max_diameter_threshold_mm": 20, "operator": ">="}`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q03, Q06, Q22；医学审批：unreviewed；启用：false。
 
 ## T03 · C-TIRADS 4A穿刺阈值候选
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：报告分类且已确认原指南适用。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。
+处理草案：已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 classification.category = "4A" 且 measurement.max_mm ≥ 15)`
 
 参数草案：`{"candidate_max_diameter_threshold_mm": 15, "operator": ">="}`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q03, Q06, Q22；医学审批：unreviewed；启用：false。
 
-## T04 · C-TIRADS ['4B', '4C', '5']穿刺阈值候选
+## T04 · C-TIRADS 4B–5穿刺尺寸候选
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：报告分类且已确认原指南适用。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：仅记录附件穿刺评估阈值；原文与适用条件未核实，禁止生成穿刺建议。
+处理草案：已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 classification.category 属于 ["4B", "4C", "5"] 且 measurement.max_mm ≥ 10)`
 
 参数草案：`{"candidate_max_diameter_threshold_mm": 10, "operator": ">="}`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q03, Q06, Q22；医学审批：unreviewed；启用：false。
 
 ## T05 · 4B–5且 <10mm特殊情形
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：小结节例外原文待核。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：附件八类情形逐项留证，不将缺失当不存在、不降低统一阈值。
+处理草案：已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 classification.category 属于 ["4B", "4C", "5"] 且 measurement.max_mm < 10 且 context.thyroid_exception_confirmed = true)`
 
-参数草案：`{"unverified_exception_list": ["多灶/邻被膜气管喉返神经", "可疑颈淋巴结", "拟手术或消融", "降钙素异常", "家族/遗传史", "童年颈部辐射", "FDG-PET阳性", "对侧确诊癌需手术"]}`
+参数草案：`{"source_checked_exception_list": ["多灶/邻被膜气管喉返神经", "可疑颈淋巴结", "拟手术或消融", "降钙素异常", "家族/遗传史", "童年颈部辐射", "FDG-PET阳性", "对侧确诊癌需手术"]}`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q06, Q16, Q22；医学审批：unreviewed；启用：false。
 
 ## T06 · 甲状腺实性区域体积增加 >50%待核
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：可比实测体积。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：原文体积对象未核清；不由单径或假设球形替代体积。
+处理草案：2025原文为实性区域体积>50%；与其他版本总体积说法分开保留，不以单径估算体积，不以老师径线AND答复替代独立体积支路。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 comparison.same_lesion_confirmed = true 且 comparison.solid_volume_measured = true 且 comparison.solid_volume_growth_percent > 50)`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q03, Q07, Q17, Q22；医学审批：unreviewed；启用：false。
 
-## T07 · 甲状腺两径线增长与2mm待核
+## T07 · 甲状腺径线增长双条件：AND已确认，轴与边界待定
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
 场景：多轴可比测量。
 
-处理草案：“两轴各>20%且最大径增加>2mm”只是附件写法，不编码成定论。
+处理草案：老师确认20%和2mm同时满足。尚未明确每轴/最大径及>与≥，不擅自补成可执行公式。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+参数草案：`{"combination": "AND", "relative_percent": 20, "absolute_delta_mm": 2, "axis_semantics": "pending", "boundary_operators": "pending"}`
+
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1(5)；TEACHER-RELAY · 回复2。
 
 待审：Q03, Q07, Q17, Q22；医学审批：unreviewed；启用：false。
 
-## T08 · 撤回甲状腺稳定五年自动停随访
+## T08 · 甲状腺随访结束须护士临床确认，禁止跨体系自动套用
 
-器官/类型：thyroid / excluded；生命周期：excluded；资料核查：local_only。
+器官/类型：thyroid / workflow；生命周期：draft；资料核查：design_basis。
 
 场景：历史错误。
 
-处理草案：缺乏该器官独立依据；修订稿明确撤回。
+处理草案：保留不同TI-RADS体系的有条件影像随访建议；本项目结束随访由护士根据临床决定，记录理由，不自动按五年停止。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-2 · P133、P141、P158。
+参数草案：`{"automatic_stop": false, "decision_owner": "followup_nurse", "requires_clinical_context": true}`
+
+来源：LOCAL-2 · P133、P141、P158；TEACHER-RELAY · 回复1；KTIRADS-2021 · 随访章节；不可套C-TIRADS。
 
 待审：Q05, Q22；医学审批：unreviewed；启用：false。
 
 ## T09 · C-TIRADS 6既往确诊背景核对
 
-器官/类型：thyroid / medical；生命周期：blocked；资料核查：partial。
+器官/类型：thyroid / medical；生命周期：blocked；资料核查：clause_verified。
 
-场景：报告类别6。
+场景：采用2025 FNAB共识的对应分支；尚未临床启用。
 
-处理草案：核对病理/治疗背景并交既有负责团队；系统不根据类别重新下诊断。
+处理草案：已核原文；保留候选供护士核对，仍因版本适用/医学审批未完成而阻塞，不生成个体穿刺建议。
 
 条件：`(organ = "thyroid" 且 classification.system = "C-TIRADS" 且 classification.from_report_confirmed = true 且 measurement.unit = "mm" 且 classification.category = "6")`
 
-来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得。
+来源：LOCAL-1 · §5，L175–211；LOCAL-2 · P056–072；THYROID-FNA-2025 · 穿刺指征/随访变化原文待取得；THYROID-2025-FULL · §2.1。
 
 待审：Q06, Q21, Q22；医学审批：unreviewed；启用：false。
 
@@ -682,11 +692,13 @@
 
 场景：不同模态/版本。
 
-处理草案：4A/B/C保留原文，细分概率与MRI更新待官方手册；不强制microlobulated映射成indistinct。
+处理草案：已补MG官方摘要边界；不把类别人群概率当患者个人概率。US仍保留microlobulated，禁止全模态替换。MRI新增子类与v2025增长条款仍需完整手册，不据旧研究体积阈值推出直径升级。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §6.1–6.2；LOCAL-2 · P048–055；BIRADS-2025-RELEASE · 仅版本/日期已核。
+参数草案：`{"category_likelihood_semantics_only": {"4A": {"gt": 2, "lte": 10}, "4B": {"gt": 10, "lte": 50}, "4C_upper": {"lt": 95}, "5_lower": {"gte": 95}}, "personal_risk_calculation": false, "forced_terminology_replacement": false}`
+
+来源：LOCAL-1 · §6.1–6.2；LOCAL-2 · P048–055；BIRADS-2025-RELEASE · 仅版本/日期已核；BIRADS-2025-MG · 第4页评估表；证据报告另列四模态。
 
 待审：Q08, Q13, Q22；医学审批：unreviewed；启用：false。
 
@@ -734,17 +746,19 @@
 
 待审：Q08, Q11, Q12, Q22；医学审批：unreviewed；启用：false。
 
-## H04 · 撤回复杂肝囊肿统一6–12月策略
+## H04 · 无症状复杂肝囊肿：MDT后考虑6–12月监测
 
-器官/类型：liver / excluded；生命周期：excluded；资料核查：local_only。
+器官/类型：liver / medical；生命周期：draft；资料核查：clause_verified。
 
-场景：历史未经支持的通用间隔。
+场景：ACG2024 Key concept41；无症状复杂囊肿。
 
-处理草案：不同病因与特征不能共用随访间隔，待明确诊断后个体化决定。
+处理草案：纠正前版撤回过度：原文有此有条件建议。必须区分无症状、复杂特征、MDT讨论以及考虑监测，不能统一自动排期。
 
-条件：未建立可核对表达式。
+条件：`(organ = "liver" 且 finding.report_complex_features_confirmed = true 且 context.symptoms_status = "absent_confirmed" 且 context.mdt_recommendation_confirmed = true)`
 
-来源：LOCAL-1 · §7.1，L269–273；ACG-LIVER-2024 · 官方摘要 Simple Cyst行。
+参数草案：`{"consider_surveillance_months": [6, 12], "requires_mdt": true, "automatic_schedule": false}`
+
+来源：LOCAL-1 · §7.1；ACG-2024-FULL · Key concept41，PDF24/期刊1258。
 
 待审：Q11, Q12, Q22；医学审批：unreviewed；启用：false。
 
@@ -870,6 +884,8 @@
 
 条件：未建立可核对表达式。
 
+参数草案：`{"ai_output_reviewer": "nurse", "color_and_sla_approval": "pending"}`
+
 来源：LOCAL-1 · §2、§11；PLAN · 当前用户要求。
 
 待审：Q01, Q13, Q22；医学审批：unreviewed；启用：false。
@@ -894,11 +910,11 @@
 
 场景：工程/护理流程草案。
 
-处理草案：规则审批、报告信息核对、病灶关联确认、个体任务发布分别记录版本和责任人。
+处理草案：用户端上传基本资料；所有AI输出均由护士复核。信息核对、关联确认、个体评估和任务发布分别追加记录，不因其中一项通过就自动批准其他项。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §1、§11；PLAN · 当前用户要求。
+来源：LOCAL-1 · §1、§11；PLAN · 当前用户要求；TEACHER-RELAY · 回复3。
 
 待审：Q01, Q17, Q22；医学审批：unreviewed；启用：false。
 
@@ -908,25 +924,27 @@
 
 场景：工程/护理流程草案。
 
-处理草案：阶段一四器官框架优先；召回率需教师标注分母，转人工率单独统计，不宣传零漏报保证。
+处理草案：正式题面包括肾囊肿，目标高危召回100%、漏报0；有限验证集结果不等于临床永不漏报，AI初稿和护士终核结果分别统计。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §11、§13；PLAN · 当前用户要求。
+来源：LOCAL-1 · §11、§13；PLAN · 当前用户要求；OFFICIAL-TASK-08 · 病种和指标。
 
 待审：Q18, Q19, Q22；医学审批：unreviewed；启用：false。
 
-## K01 · 肾脏/Bosniak不在本次范围
+## K01 · 肾囊肿属于正式题面范围；Bosniak候选待补证与接入
 
-器官/类型：kidney / excluded；生命周期：excluded；资料核查：clause_verified。
+器官/类型：kidney / medical；生命周期：blocked；资料核查：clause_verified。
 
 场景：排除范围。
 
-处理草案：附件肾病变条款只登记纠错，不导入四器官判断流程；不能默认未知肾囊肿为低风险。
+处理草案：纠正前版永久范围外表述。只保存报告已给分类，不从普通囊肿文字重分级；≥1cm限制不采纳为默认门槛。病灶存储/病例及执行尚未接入，禁止声称已覆盖。
 
 条件：未建立可核对表达式。
 
-来源：LOCAL-1 · §7.2；LOCAL-2 · P116；BOSNIAK-2019 · 原始论文囊性肿块定义。
+参数草案：`{"bosniak_2019_corrections": ["约25%以下指强化组织，不是囊性比例", "不设≥1cm统一分类门槛", "出血不应一概排除", "薄光滑I类囊壁可强化", "旧II类3cm限制不直接延续", "III/IV不由系统统一安排手术"], "scope_in_formal_task": true, "clinical_execution_implemented": false}`
+
+来源：LOCAL-1 · §7.2；LOCAL-2 · P116；BOSNIAK-2019 · 原始论文囊性肿块定义；OFFICIAL-TASK-08 · 肝肾囊肿。
 
 待审：Q18, Q20, Q22；医学审批：unreviewed；启用：false。
 

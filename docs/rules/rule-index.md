@@ -1,6 +1,6 @@
 # 规则条目索引
 
-版本：0.1.0-review.20261124；全部未审核、全部禁用；仅供离线合成条件核对。
+版本：0.2.0-review.20261126；全部未审核、全部禁用；仅供离线合成条件核对。
 
 draft为可核对草案；blocked待核原文/条件；excluded为撤回或范围外。所有状态均不允许临床执行。
 
@@ -31,19 +31,19 @@ draft为可核对草案；blocked待核原文/条件；excluded为撤回或范�
 | L23 | lung | Lung-RADS v2022增长严格 >1.5mm | draft | clause_verified | Q02, Q03, Q04, Q17, Q22 |
 | L24 | lung | Lung-RADS v2026完整管理表待核 | blocked | partial | Q02, Q04, Q22 |
 | L25 | lung | Fleischner增长阈值与测量白皮书待核 | blocked | local_only | Q03, Q04, Q17, Q22 |
-| L26 | lung | 中国2024小型纯GGO年度随访待核 | blocked | partial | Q02, Q03, Q05, Q22 |
+| L26 | lung | 中国2024纯GGO须按尺寸和首次/后续复查分层 | blocked | partial | Q02, Q03, Q05, Q22 |
 | L27 | lung | 国家卫健委筛查15mm分支待核 | blocked | partial | Q02, Q03, Q15, Q22 |
 | L28 | lung | 撤回“增大>10mm即恶性提示”通用规则 | excluded | local_only | Q03, Q04, Q22 |
 | L29 | lung | NCCN及中国2024其他增长/尺寸分支待核 | blocked | partial | Q02, Q03, Q04, Q22 |
 | T01 | thyroid | 甲状腺报告已给分类原样留存 | draft | design_basis | Q01, Q03, Q08, Q22 |
-| T02 | thyroid | C-TIRADS 3穿刺阈值候选 | blocked | partial | Q03, Q06, Q22 |
-| T03 | thyroid | C-TIRADS 4A穿刺阈值候选 | blocked | partial | Q03, Q06, Q22 |
-| T04 | thyroid | C-TIRADS ['4B', '4C', '5']穿刺阈值候选 | blocked | partial | Q03, Q06, Q22 |
-| T05 | thyroid | 4B–5且 <10mm特殊情形 | blocked | partial | Q06, Q16, Q22 |
-| T06 | thyroid | 甲状腺实性区域体积增加 >50%待核 | blocked | partial | Q03, Q07, Q17, Q22 |
-| T07 | thyroid | 甲状腺两径线增长与2mm待核 | blocked | partial | Q03, Q07, Q17, Q22 |
-| T08 | thyroid | 撤回甲状腺稳定五年自动停随访 | excluded | local_only | Q05, Q22 |
-| T09 | thyroid | C-TIRADS 6既往确诊背景核对 | blocked | partial | Q06, Q21, Q22 |
+| T02 | thyroid | C-TIRADS 3穿刺阈值候选 | blocked | clause_verified | Q03, Q06, Q22 |
+| T03 | thyroid | C-TIRADS 4A穿刺阈值候选 | blocked | clause_verified | Q03, Q06, Q22 |
+| T04 | thyroid | C-TIRADS 4B–5穿刺尺寸候选 | blocked | clause_verified | Q03, Q06, Q22 |
+| T05 | thyroid | 4B–5且 <10mm特殊情形 | blocked | clause_verified | Q06, Q16, Q22 |
+| T06 | thyroid | 甲状腺实性区域体积增加 >50%待核 | blocked | clause_verified | Q03, Q07, Q17, Q22 |
+| T07 | thyroid | 甲状腺径线增长双条件：AND已确认，轴与边界待定 | blocked | clause_verified | Q03, Q07, Q17, Q22 |
+| T08 | thyroid | 甲状腺随访结束须护士临床确认，禁止跨体系自动套用 | draft | design_basis | Q05, Q22 |
+| T09 | thyroid | C-TIRADS 6既往确诊背景核对 | blocked | clause_verified | Q06, Q21, Q22 |
 | B01 | breast | BI-RADS 0为评估未完成 | draft | clause_verified | Q01, Q08, Q13, Q22 |
 | B02 | breast | BI-RADS 1/2保留原报告含义 | draft | clause_verified | Q01, Q08, Q13, Q22 |
 | B03 | breast | BI-RADS 3短期或继续监测 | draft | clause_verified | Q01, Q08, Q09, Q13, Q21, Q22 |
@@ -55,7 +55,7 @@ draft为可核对草案；blocked待核原文/条件；excluded为撤回或范�
 | H01 | liver | 明确单纯肝囊肿且确认无症状 | draft | clause_verified | Q01, Q11, Q12, Q22 |
 | H02 | liver | 单纯肝囊肿伴症状需临床评估 | draft | clause_verified | Q11, Q12, Q22 |
 | H03 | liver | 肝囊性病变复杂特征待进一步核对 | draft | clause_verified | Q08, Q11, Q12, Q22 |
-| H04 | liver | 撤回复杂肝囊肿统一6–12月策略 | excluded | local_only | Q11, Q12, Q22 |
+| H04 | liver | 无症状复杂肝囊肿：MDT后考虑6–12月监测 | draft | clause_verified | Q11, Q12, Q22 |
 | H05 | liver | 肝实性占位和高危慢性肝病尚未覆盖 | blocked | local_only | Q02, Q11, Q22 |
 | H06 | liver | 撤回焦虑驱动的统一复查时间表 | excluded | local_only | Q12, Q13, Q22 |
 | H07 | liver | 肝占位类型或症状不明先补核 | draft | local_only | Q11, Q12, Q16, Q22 |
@@ -68,4 +68,4 @@ draft为可核对草案；blocked待核原文/条件；excluded为撤回或范�
 | X07 | cross_organ | 家属端发布需真实授权 | draft | design_basis | Q14, Q18, Q22 |
 | X08 | cross_organ | 审核是追加记录 | draft | design_basis | Q01, Q17, Q22 |
 | X09 | cross_organ | 阶段范围与验收指标 | draft | design_basis | Q18, Q19, Q22 |
-| K01 | kidney | 肾脏/Bosniak不在本次范围 | excluded | clause_verified | Q18, Q20, Q22 |
+| K01 | kidney | 肾囊肿属于正式题面范围；Bosniak候选待补证与接入 | blocked | clause_verified | Q18, Q20, Q22 |

@@ -54,7 +54,7 @@ class SourceRef(StrictModel):
 class Source(StrictModel):
     id: str
     title: str
-    source_type: Literal["local_attachment", "primary_web", "project_requirement"]
+    source_type: Literal["local_attachment", "primary_web", "primary_reprint", "project_requirement", "user_message"]
     url: str | None = None
     sha256: str | None = None
     checked_on: str
@@ -72,8 +72,10 @@ class ReviewQuestion(StrictModel):
     teacher_question: str
     required_evidence: str
     owner_role: Literal["medical_teacher", "product_and_medical", "engineering"]
-    status: Literal["pending"] = "pending"
-    decision: None = None
+    status: Literal["pending", "source_resolved", "partially_resolved", "workflow_confirmed"] = "pending"
+    decision: str | None = None
+    resolution_refs: list[SourceRef] = Field(default_factory=list)
+    remaining_issue: str | None = None
     reviewer: None = None
     reviewed_at: None = None
 
@@ -105,7 +107,7 @@ class Rule(StrictModel):
 
 
 class Catalog(StrictModel):
-    schema_version: Literal["1.0"]
+    schema_version: Literal["1.0", "1.1"]
     package_version: str
     generated_on: str
     purpose: Literal["offline_synthetic_review_only"]
@@ -131,12 +133,17 @@ class Catalog(StrictModel):
                 raise ValueError(f"{rule.id}: version mismatch")
             if rule.source_verification == "clause_verified" and not any(
                 source.id in {ref.source_id for ref in rule.source_refs}
-                and source.source_type == "primary_web" and source.verification == "clause_verified"
+                and source.source_type in {"primary_web", "primary_reprint"} and source.verification == "clause_verified"
                 for source in self.sources
             ):
                 raise ValueError(f"{rule.id}: no verified primary source")
         if questions != {q for rule in self.rules for q in rule.review_question_ids}:
             raise ValueError("unlinked review question")
+        for question in self.review_questions:
+            if any(ref.source_id not in sources for ref in question.resolution_refs):
+                raise ValueError(f"{question.id}: unknown resolution source")
+            if question.status != "pending" and (not question.decision or not question.resolution_refs):
+                raise ValueError(f"{question.id}: resolution requires decision and evidence")
         return self
 
 

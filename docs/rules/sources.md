@@ -1,6 +1,6 @@
 # 来源与核查覆盖
 
-版本：0.1.0-review.20261124；全部未审核、全部禁用；仅供离线合成条件核对。
+版本：0.2.0-review.20261126；全部未审核、全部禁用；仅供离线合成条件核对。
 
 MD行号为原文件splitlines；DOCX段号为word/document.xml正文/表格顺序，非页码；PDF按原页码。
 资料查证与医学审批独立，附件的审批自述不视为已签署审批。
@@ -164,4 +164,80 @@ MD行号为原文件splitlines；DOCX段号为word/document.xml正文/表格顺�
 限制：仅用于纠错记录；肾脏不在本次四器官范围，不建立Bosniak执行规则。
 
 一手/原始入口：[查看来源](https://pmc.ncbi.nlm.nih.gov/articles/6677285/)
+
+## THYROID-2025-FULL · 2025甲状腺FNAB共识原论文转载（癌症康复网）
+
+查证：clause_verified；核查日期：2026-11-26。
+
+覆盖：2.1适应证：3类≥20、4A≥15、4B–5≥10mm；小于10mm八项例外；增长与另两项适应证。
+
+限制：原刊入口502；此为原论文转载，与原刊题录DOI/题名/作者核对，非期刊官网。增长表述仍有语义歧义。
+
+一手/原始入口：[查看来源](https://www.cancer361.com/cancer_type/thyroid%20cancer/Diagnosis/2025-03-01/11279.html)
+
+## ACG-2024-FULL · ACG2024肝局灶病变指南原论文全文（ICUS转载）
+
+查证：clause_verified；核查日期：2026-11-26。
+
+覆盖：DOI10.14309/ajg.0000000000002857；PDF第24页/期刊1258：Key concept41、推荐12/13。
+
+限制：原论文转载，非ACG网站；Key concept未进行GRADE分级，不能改写为所有复杂囊肿自动排期。
+
+一手/原始入口：[查看来源](https://icus-society.org/wp-content/uploads/2024/10/acg_clinical_guideline__focal_liver_lesions.13.pdf)
+
+## KTIRADS-2021 · 2021 K-TIRADS原始共识
+
+查证：metadata_verified；核查日期：2026-11-26。
+
+覆盖：Follow-Up for Nodules that Do not Meet the Biopsy Criteria：低分类稳定五年的有条件影像随访调整。
+
+限制：仅K-TIRADS；本轮入口间歇验证码，前轮原文核查记录须结合证据报告，不能直接套用C-TIRADS。
+
+一手/原始入口：[查看来源](https://pmc.ncbi.nlm.nih.gov/articles/PMC8628155/)
+
+## CMA-2026-REPRINT · 中华医学会2026肺癌指南原文转载检索片段
+
+查证：metadata_verified；核查日期：2026-11-26。
+
+覆盖：筛查结果管理：基线部分吸收3–6月；年度新发部分吸收6月。
+
+限制：题录DOI10.3760/cma.j.cn112152-20260511-00228一致；页面打开超时，只核到转载检索片段，故维持partial，不声明完整原刊核实。
+
+一手/原始入口：[查看来源](https://www.zhongliujie.com/index.php/news/show/id/1918.shtml)
+
+## CN2024-REPRINT · 2024肺结节共识原文转载
+
+查证：metadata_verified；核查日期：2026-11-26。
+
+覆盖：推荐10–13：实性结节按危险因素分层；pGGN≤5与5–10mm首次随访不同。
+
+限制：前轮转载核查，本轮打开超时；不能据此声称取得原刊全文，具体边界待原页核对。
+
+一手/原始入口：[查看来源](https://www.huxijie.com/documents/学术/9078/)
+
+## TEACHER-RELAY · 用户转述老师的三项回复
+
+查证：design_basis；核查日期：2026-11-26。
+
+覆盖：结束随访由随访护士按临床决定；20%与2mm同时满足；资料客户端上传，AI生成内容均由护士复核。
+
+限制：来源为本聊天用户转述，保留原意；不是身份验证的逐条医学审批，没有虚构审核人/签署时间。
+
+## OFFICIAL-TASK-08 · 用户提供正式选题8题面
+
+查证：design_basis；核查日期：2026-11-26。
+
+覆盖：涵盖肺、甲状腺、乳腺、肝肾囊肿；高危召回100%、漏报0例。
+
+限制：指标计数单位、护士复核前后及验证集要求未说明；不将测试集零漏报当临床保证。
+
+## BIRADS-2025-MG · ACR v2025乳腺X线官方摘要
+
+查证：clause_verified；核查日期：2026-11-26。
+
+覆盖：第4页：4A>2且≤10%、4B>10且≤50%；4C不含95%，5类包含95%。
+
+限制：摘要不能代替完整手册；4C下限文字抽取不完整，不将未视觉核验的符号编码。
+
+一手/原始入口：[查看来源](https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/RADS/BI-RADS/BI-RADS-Summary-Form-Mammography.pdf)
 

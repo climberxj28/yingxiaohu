@@ -40,14 +40,15 @@ def documents(catalog):
               '决定可选：同意草案 / 修改后重审 / 暂缓 / 不纳入；需同时给出依据和签署信息。','']
     csv_stream = io.StringIO(newline='')
     writer = csv.writer(csv_stream)
-    writer.writerow(['问题ID','优先级','主题','冲突','当前处理','请老师确认','所需依据','关联规则','审核决定（待填）','原文页码/修改要求（待填）','审核人（待填）','日期（待填）'])
+    writer.writerow(['问题ID','优先级','主题','冲突','当前处理','请老师确认','所需依据','关联规则','审核决定（待填）','原文页码/修改要求（待填）','审核人（待填）','日期（待填）','核查状态','核查结论（非医学批准）','剩余问题'])
     for q in catalog.review_questions:
         affected = ', '.join(r.id for r in catalog.rules if q.id in r.review_question_ids)
         review.extend([f'## {q.id} · {q.priority} · {q.topic}','',f'冲突：{q.conflict}','',f'本包处理：{q.proposed_handling}','',
                        f'请确认：{q.teacher_question}','',f'所需依据：{q.required_evidence}','',
                        f'关联条目：{affected}。责任角色：{q.owner_role}。','',
                        '决定：________　原文页码/修改要求：________　审核人：________　日期：________',''])
-        writer.writerow([q.id,q.priority,q.topic,q.conflict,q.proposed_handling,q.teacher_question,q.required_evidence,affected,'','','',''])
+        review.extend([f'核查状态：{q.status}。','',f'已记录结论：{q.decision or "未解决"}','',f'剩余问题：{q.remaining_issue or ("见上方待核问题" if q.status == "pending" else "无新增文献事实问题；医学审批独立")}', ''])
+        writer.writerow([q.id,q.priority,q.topic,q.conflict,q.proposed_handling,q.teacher_question,q.required_evidence,affected,'','','','',q.status,q.decision or '',q.remaining_issue or ''])
     sources = ['# 来源与核查覆盖','',header,'',
                'MD行号为原文件splitlines；DOCX段号为word/document.xml正文/表格顺序，非页码；PDF按原页码。',
                '资料查证与医学审批独立，附件的审批自述不视为已签署审批。','']

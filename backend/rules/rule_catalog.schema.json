@@ -88,15 +88,46 @@
           "type": "string"
         },
         "status": {
-          "const": "pending",
           "default": "pending",
+          "enum": [
+            "pending",
+            "source_resolved",
+            "partially_resolved",
+            "workflow_confirmed"
+          ],
           "title": "Status",
           "type": "string"
         },
         "decision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": null,
-          "title": "Decision",
-          "type": "null"
+          "title": "Decision"
+        },
+        "resolution_refs": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Resolution Refs",
+          "type": "array"
+        },
+        "remaining_issue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remaining Issue"
         },
         "reviewer": {
           "default": null,
@@ -289,7 +320,9 @@
           "enum": [
             "local_attachment",
             "primary_web",
-            "project_requirement"
+            "primary_reprint",
+            "project_requirement",
+            "user_message"
           ],
           "title": "Source Type",
           "type": "string"
@@ -449,7 +482,10 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.0",
+      "enum": [
+        "1.0",
+        "1.1"
+      ],
       "title": "Schema Version",
       "type": "string"
     },

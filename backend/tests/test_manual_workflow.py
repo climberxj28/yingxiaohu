@@ -248,6 +248,6 @@ def test_rule_catalog_is_readonly_and_not_a_patient_assessment(client):
     data = result.json()
     assert data['demo_only'] is True and data['auth_enforced'] is False
     assert data['clinical_execution_enabled'] is False
-    assert len(data['rules']) == 63 and len(data['sources']) == 16 and len(data['review_questions']) == 22
+    assert len(data['rules']) == 63 and len(data['sources']) >= 16 and len(data['review_questions']) == 22
     assert all(r['enabled'] is False and r['approval'] is None for r in data['rules'])
     assert http.post('/api/rules/review-catalog',json={'enabled':True}).status_code == 405

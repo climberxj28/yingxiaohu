@@ -167,7 +167,7 @@ npm.cmd run test:e2e
 - 真实登录、RBAC、家属授权校验/撤销、生产审计与数据保护。
 - PDF/图片上传、OCR/LLM、自动结构化提取、已有报告字段修正；当前仅支持合成文本人工录入。
 - 近似候选匹配、旧年份回填、新轨迹创建、关联撤销；当前只支持严格文字条件的晚日期追加候选与人工确认。
-- 医学规则执行与真实审批；已整理离线审核包 `0.1.0-review.20261124`，全部禁用，患者评估仍保留 `draft-unreviewed-v0` 且风险等级为空。
+- 医学规则执行与真实审批；已修订离线审核包 `0.2.0-review.20261126`，全部禁用，患者评估仍保留 `draft-unreviewed-v0` 且风险等级为空。
 - 经人工确认的随访任务生成、任务完成/复查回传、通知。
 - Alembic 迁移、分页、真实业务数据验证、生产部署。
 
@@ -184,3 +184,7 @@ npm.cmd run test:e2e
 项目默认仅绑定 `127.0.0.1`，不接入模型 API、不加载外部统计脚本、不上传资料。当前无需 API Key、服务器或 GPU。请仅用合成数据完成第一阶段演示。
 
 技术参考：[Vite 官方文档](https://vite.dev/guide/)、[FastAPI 数据库文档](https://fastapi.tiangolo.com/tutorial/sql-databases/)、[Tailwind Vite 插件文档](https://tailwindcss.com/docs/installation/using-vite)。
+
+## 2026-11-26规则修订收尾
+
+现行规则草案已更新v0.2，保留旧版。已修正争议和记录老师回复，全部医学规则仍未审核、禁用。详见[收尾对照表](docs/rules/revision-closeout-20261126.md)。本轮后端120项通过（1项既有依赖弃用警告），前端类型检查/构建通过；没有重跑浏览器端到端，也没有做临床准确性验证。

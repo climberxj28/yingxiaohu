@@ -41,7 +41,8 @@ def test_catalog_is_disabled_and_all_references_are_reviewable(catalog):
     assert {r.organ for r in catalog.rules} >= {"lung", "liver", "breast", "thyroid"}
     assert not catalog.clinical_execution_enabled
     assert all(r.enabled is False and r.approval is None and r.clinical_review_status == "unreviewed" for r in catalog.rules)
-    assert all(q.status == "pending" and q.decision is None for q in catalog.review_questions)
+    assert all(q.reviewer is None and q.reviewed_at is None for q in catalog.review_questions)
+    assert all(q.decision and q.resolution_refs for q in catalog.review_questions if q.status != "pending")
 
 
 @pytest.mark.parametrize("mutate", [
@@ -228,3 +229,39 @@ def test_generated_schema_has_no_drift():
     assert stored == Catalog.model_json_schema()
     stored_case = json.loads((ROOT/"backend/rules/synthetic_case.schema.json").read_text(encoding="utf-8"))
     assert stored_case == SyntheticCase.model_json_schema()
+
+
+def test_resolved_sources_do_not_fake_medical_approval(catalog):
+    questions = {q.id:q for q in catalog.review_questions}
+    assert questions['Q06'].status == 'source_resolved'
+    assert questions['Q05'].status == 'workflow_confirmed'
+    assert questions['Q07'].status == 'partially_resolved'
+    assert all(r.approval is None and r.enabled is False for r in catalog.rules)
+    growth = next(r for r in catalog.rules if r.id == 'T07')
+    assert growth.parameters['combination'] == 'AND' and growth.condition is None
+
+
+@pytest.mark.parametrize('symptoms,mdt,expected', [('absent_confirmed',True,True),('present_confirmed',True,False),('absent_confirmed',False,False)])
+def test_complex_liver_cyst_restored_with_prerequisites(catalog,symptoms,mdt,expected):
+    sample = case({'organ':'liver','finding.report_complex_features_confirmed':True,
+                   'context.symptoms_status':symptoms,'context.mdt_recommendation_confirmed':mdt})
+    result = preview_catalog(catalog,sample)
+    assert ('H04' in result['matched_draft_rule_ids']) is expected
+    assert result['publishable'] is False
+
+
+def test_versions_scope_and_phase_response_are_preserved(catalog):
+    rules={r.id:r for r in catalog.rules}
+    paths=rules['L13'].parameters['response_paths']
+    assert paths['baseline_partial_absorption']['hrct_months'] == [3,6]
+    assert paths['annual_new_nodule_partial_absorption']['hrct_months'] == [6,6]
+    assert rules['K01'].lifecycle == 'blocked' and rules['K01'].kind == 'medical'
+    assert rules['T08'].parameters['automatic_stop'] is False
+
+
+def test_resolved_question_requires_traceable_evidence(catalog):
+    data=catalog.model_dump()
+    item=next(q for q in data['review_questions'] if q['id']=='Q06')
+    item['resolution_refs']=[]
+    with pytest.raises(ValidationError):
+        Catalog.model_validate(data)
