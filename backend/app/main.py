@@ -1,18 +1,21 @@
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
+from .config import get_settings
 from .database import Base, SessionLocal, engine, get_db
 from .models import FamilyAuthorization, FindingLink, FollowUpTask, LesionTrack, Patient, Report, Review, UserAccount
 from .schemas import AssociationCreate, AssociationOut, ManualReportCreate, PatientOut, ReportOut, ReviewCreate, ReviewOut, TaskOut
 from .seed import seed_demo
 from .services.manual_workflow import MATCHER_VERSION, NOTICE, association_candidates, confirm_association, create_manual_report
+from .services.ocr_service import OcrInputError, extract_document_text
+from .services.report_parser import OcrScanDraft, build_ocr_scan_draft
 from .services.rule_catalog import load_catalog
 
 
@@ -47,7 +50,32 @@ def require_patient(patient_id: int, db: Session) -> Patient:
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
-    return {"status": "ok", "database": "connected", "stage": 1, "auth_mode": "demo_role_switch", "medical_rules": "unreviewed", "model_api_enabled": False}
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "database": "connected",
+        "stage": 1,
+        "auth_mode": "demo_role_switch",
+        "medical_rules": "unreviewed",
+        "model_api_enabled": settings.model_api_enabled,
+        "llm_provider": settings.llm_provider,
+        "vlm_enabled": settings.vlm_enabled,
+        "ocr_enabled": True,
+    }
+
+
+@app.post("/api/reports/ocr-scan", response_model=OcrScanDraft)
+async def ocr_scan_report(file: UploadFile = File(...)):
+    """扫描 PDF/图片报告，返回 OCR 原文与经防幻觉校验的预填草稿（不直接写入数据库）。"""
+    settings = get_settings()
+    content = await file.read(settings.max_upload_bytes + 1)
+    if len(content) > settings.max_upload_bytes:
+        raise HTTPException(413, f"上传文件超过 {settings.max_upload_bytes // (1024 * 1024)} MB 限制")
+    try:
+        ocr_result = extract_document_text(file.filename or "upload", content, settings=settings)
+    except OcrInputError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return build_ocr_scan_draft(ocr_result, settings=settings)
 
 
 @app.get("/api/patients", response_model=list[PatientOut])

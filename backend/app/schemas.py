@@ -67,7 +67,6 @@ class ReportOut(OrmSchema):
     parser_version: str
     source_text: str
     evidence: dict
-    evidence: dict
     review_status: str
     findings: list[FindingOut]
     reviews: list[ReviewOut]
@@ -120,6 +119,17 @@ class ManualFindingCreate(BaseModel):
         return self
 
 
+class OcrIntakeMetadata(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    filename: str = Field(min_length=1, max_length=200)
+    source_kind: Literal["native_pdf_text", "ocr_text", "mixed_pdf_ocr"]
+    ocr_engine: str = Field(min_length=1, max_length=60)
+    parser_version: str = Field(min_length=1, max_length=60)
+    llm_executed: bool = False
+    min_confidence: float = Field(ge=0.0, le=1.0)
+    page_count: int = Field(ge=1, le=20)
+
+
 class ManualReportCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dataset: Literal["synthetic"]
@@ -130,6 +140,8 @@ class ManualReportCreate(BaseModel):
     institution: str = Field(min_length=2, max_length=120)
     source_text: str = Field(min_length=20, max_length=50000)
     findings: list[ManualFindingCreate] = Field(min_length=1, max_length=20)
+    entry_method: Literal["manual_entry", "ocr_assisted"] = "manual_entry"
+    ocr_metadata: OcrIntakeMetadata | None = None
 
     @field_validator("report_code", "title", "institution", mode="before")
     @classmethod

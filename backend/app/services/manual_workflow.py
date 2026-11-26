@@ -35,12 +35,38 @@ def create_manual_report(db: Session, patient_id: int, payload: ManualReportCrea
     if db.scalar(select(Report.id).where(Report.report_code == payload.report_code)) is not None:
         raise HTTPException(409, "报告编号已存在；未覆盖原报告")
     reviewer = demo_reviewer(db)
-    report = Report(patient_id=patient_id, report_code=payload.report_code, title=payload.title,
-                    exam_date=payload.exam_date, modality=payload.modality, institution=payload.institution,
-                    parser_version="manual-entry-v1", source_text=payload.source_text, review_status="pending",
-                    evidence={"dataset":"synthetic", "source_kind":"synthetic_manual_text",
-                              "entry_method":"manual_entry", "ocr_executed":False, "llm_executed":False,
-                              "medical_assessment_executed":False})
+    is_ocr = payload.entry_method == "ocr_assisted" and payload.ocr_metadata is not None
+    ocr_meta = payload.ocr_metadata
+    parser_version = ocr_meta.parser_version if is_ocr and ocr_meta else "manual-entry-v1"
+    report_evidence = {
+        "dataset": "synthetic",
+        "source_kind": ocr_meta.source_kind if is_ocr and ocr_meta else "synthetic_manual_text",
+        "entry_method": "ocr_assisted" if is_ocr else "manual_entry",
+        "ocr_executed": is_ocr,
+        "llm_executed": bool(ocr_meta.llm_executed) if is_ocr and ocr_meta else False,
+        "medical_assessment_executed": False,
+    }
+    if is_ocr and ocr_meta:
+        report_evidence.update(
+            {
+                "ocr_engine": ocr_meta.ocr_engine,
+                "ocr_filename": ocr_meta.filename,
+                "ocr_min_confidence": ocr_meta.min_confidence,
+                "ocr_page_count": ocr_meta.page_count,
+            }
+        )
+    report = Report(
+        patient_id=patient_id,
+        report_code=payload.report_code,
+        title=payload.title,
+        exam_date=payload.exam_date,
+        modality=payload.modality,
+        institution=payload.institution,
+        parser_version=parser_version,
+        source_text=payload.source_text,
+        review_status="pending",
+        evidence=report_evidence,
+    )
     db.add(report)
     try:
         db.flush()
@@ -52,13 +78,19 @@ def create_manual_report(db: Session, patient_id: int, payload: ManualReportCrea
                        finding_type=item.finding_type, size_mm=item.size_mm, source_text=item.source_text,
                        review_status="pending", evidence={"report_code":payload.report_code,
                            "quote":item.source_text,"locator":item.evidence_locator,
-                           "source_kind":"synthetic_manual_text","extraction":"manual_entry",
+                           "source_kind":ocr_meta.source_kind if is_ocr and ocr_meta else "synthetic_manual_text",
+                           "extraction":"ocr_assisted_human_verified" if is_ocr else "manual_entry",
                            "measurement_kind":item.measurement_kind,"source_unit":item.source_unit,
                            "measurement_value_mm":item.size_mm,"verification_status":"pending"}))
+    intake_note = (
+        "合成报告经本地 OCR 扫描与人工核对转录后已保存，原文及病灶信息等待独立核对。"
+        if is_ocr
+        else "合成报告人工转录已保存，原文及病灶信息等待独立核对。"
+    )
     db.add(Review(report_id=report.id, reviewer_id=reviewer.id, action="manual_entered",
-                  note="合成报告人工转录已保存，原文及病灶信息等待独立核对。",
+                  note=intake_note,
                   source_text=payload.source_text, review_status="pending",
-                  evidence={"scope":"report_intake_only","synthetic":True,"medical_approval":False}))
+                  evidence={"scope":"report_intake_only","synthetic":True,"medical_approval":False,"ocr_assisted":is_ocr}))
     try:
         db.commit()
     except IntegrityError:
