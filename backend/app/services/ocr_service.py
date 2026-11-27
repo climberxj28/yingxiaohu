@@ -1,19 +1,25 @@
-"""本地双通道文档识别服务：原生电子 PDF 无损提取 + RapidOCR 扫描件识别 + 可选纯影像图分诊。"""
+"""本地双通道文档识别服务：原生电子 PDF 无损提取 + RapidOCR 扫描件识别 + 报告附图自动截取与可选分诊。"""
 from functools import lru_cache
 import io
 from pathlib import Path
 import re
 from typing import Literal
+import uuid
 
 from pydantic import BaseModel, Field
 
 from ..config import Settings, get_settings
+from ..database import DATA_DIR
 from .llm_client import LLMClient, LLMClientError, VisionTriageResult
 
 SUPPORTED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 SUPPORTED_PDF_EXTS = {".pdf"}
 SUPPORTED_EXTS = SUPPORTED_IMAGE_EXTS | SUPPORTED_PDF_EXTS
+FIGURE_FILENAME_RE = re.compile(r"^fig_[a-f0-9]{12}\.png$")
 _MEANINGFUL_CHAR_RE = re.compile(r"[\u4e00-\u9fffA-Za-z0-9]")
+
+FIGURES_DIR = DATA_DIR / "report_figures"
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class OcrTextBlock(BaseModel):
@@ -25,6 +31,20 @@ class OcrTextBlock(BaseModel):
     source: Literal["native_pdf_text", "rapidocr"]
 
 
+class ExtractedFigure(BaseModel):
+    figure_id: str
+    filename: str
+    image_url: str
+    page: int = Field(ge=1)
+    bbox: list[float] = Field(default_factory=list)
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+    source: Literal["pdf_embedded_image", "photo_region_crop"]
+    caption: str = "已自动截取报告附图（仅供参考，不构成 AI 影像诊断，请以书面文字报告为准）"
+    ruler_note: str = ""
+    diagnostic_claim: Literal[False] = False
+
+
 class OcrExtractionResult(BaseModel):
     filename: str
     source_kind: Literal["native_pdf_text", "ocr_text", "mixed_pdf_ocr", "low_text_image"]
@@ -33,6 +53,7 @@ class OcrExtractionResult(BaseModel):
     raw_text: str
     blocks: list[OcrTextBlock] = Field(default_factory=list)
     low_confidence_blocks: list[OcrTextBlock] = Field(default_factory=list)
+    extracted_figures: list[ExtractedFigure] = Field(default_factory=list)
     min_confidence: float = Field(ge=0.0, le=1.0)
     avg_confidence: float = Field(ge=0.0, le=1.0)
     image_triage: VisionTriageResult | None = None
@@ -67,13 +88,56 @@ def _flatten_bbox(raw_box) -> list[float]:
         return []
 
 
+def _sort_blocks_reading_order(blocks: list[OcrTextBlock]) -> list[OcrTextBlock]:
+    """按文本行高自适应归行排序，缓解手机斜拍屏幕导致同行尾段轻微错行。"""
+    if not blocks:
+        return []
+    heights = sorted((b.bbox[3] - b.bbox[1]) for b in blocks if len(b.bbox) == 4 and b.bbox[3] > b.bbox[1])
+    median_h = heights[len(heights) // 2] if heights else 24.0
+    row_tol = max(14.0, median_h * 0.65)
+
+    # 先按垂直中心排序，再用贪心行聚类把同一行内的碎片按左到右归组。
+    def _center_y(b: OcrTextBlock) -> float:
+        return (b.bbox[1] + b.bbox[3]) / 2.0 if len(b.bbox) == 4 else 0.0
+
+    def _left_x(b: OcrTextBlock) -> float:
+        return b.bbox[0] if len(b.bbox) == 4 else 0.0
+
+    ordered_by_y = sorted(blocks, key=lambda b: (_center_y(b), _left_x(b)))
+    rows: list[list[OcrTextBlock]] = []
+    row_centers: list[float] = []
+    for block in ordered_by_y:
+        cy = _center_y(block)
+        placed = False
+        for idx in range(len(rows) - 1, -1, -1):
+            if abs(cy - row_centers[idx]) <= row_tol:
+                rows[idx].append(block)
+                row_centers[idx] = sum(_center_y(item) for item in rows[idx]) / len(rows[idx])
+                placed = True
+                break
+            if cy - row_centers[idx] > row_tol * 2:
+                break
+        if not placed:
+            rows.append([block])
+            row_centers.append(cy)
+
+    result: list[OcrTextBlock] = []
+    line_num = 1
+    for row in rows:
+        row.sort(key=_left_x)
+        for item in row:
+            result.append(item.model_copy(update={"line_index": line_num}))
+            line_num += 1
+    return result
+
+
 def _run_rapidocr_on_image_bytes(image_bytes: bytes, page_num: int) -> list[OcrTextBlock]:
     engine = _get_rapidocr_engine()
     result, _elapsed = engine(image_bytes)
     if not result:
         return []
 
-    parsed: list[tuple[float, float, OcrTextBlock]] = []
+    raw_blocks: list[OcrTextBlock] = []
     for item in result:
         if not item or len(item) < 3:
             continue
@@ -81,33 +145,235 @@ def _run_rapidocr_on_image_bytes(image_bytes: bytes, page_num: int) -> list[OcrT
         if not text:
             continue
         bbox = _flatten_bbox(raw_box)
-        top_y = bbox[1] if len(bbox) >= 2 else 0.0
-        left_x = bbox[0] if len(bbox) >= 1 else 0.0
         clamped_score = round(min(max(score, 0.0), 1.0), 4)
-        parsed.append(
-            (
-                top_y,
-                left_x,
-                OcrTextBlock(
-                    page=page_num,
-                    line_index=1,
-                    text=text,
-                    confidence=clamped_score,
-                    bbox=bbox,
-                    source="rapidocr",
-                ),
+        raw_blocks.append(
+            OcrTextBlock(
+                page=page_num,
+                line_index=1,
+                text=text,
+                confidence=clamped_score,
+                bbox=bbox,
+                source="rapidocr",
             )
         )
-
-    # 按自上而下、自左向右阅读顺序排序（同一行 12px 容差归组）。
-    parsed.sort(key=lambda row: (round(row[0] / 12.0), row[1]))
-    blocks: list[OcrTextBlock] = []
-    for idx, (_, _, block) in enumerate(parsed, start=1):
-        blocks.append(block.model_copy(update={"line_index": idx}))
-    return blocks
+    return _sort_blocks_reading_order(raw_blocks)
 
 
-def _extract_from_pdf(file_bytes: bytes, settings: Settings) -> tuple[int, list[OcrTextBlock], bytes | None]:
+def _save_figure_png(png_bytes: bytes, figures_dir: Path | None = None) -> tuple[str, str, int, int]:
+    from PIL import Image
+
+    target_dir = figures_dir or FIGURES_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    with Image.open(io.BytesIO(png_bytes)) as img:
+        rgb = img.convert("RGB")
+        width, height = rgb.size
+        buf = io.BytesIO()
+        rgb.save(buf, format="PNG")
+        normalized_bytes = buf.getvalue()
+
+    fig_id = f"fig_{uuid.uuid4().hex[:12]}"
+    filename = f"{fig_id}.png"
+    (target_dir / filename).write_bytes(normalized_bytes)
+    return fig_id, filename, width, height
+
+
+def _bbox_overlap_ratio(box_a: list[float], box_b: list[float]) -> float:
+    if len(box_a) != 4 or len(box_b) != 4:
+        return 0.0
+    ix1, iy1 = max(box_a[0], box_b[0]), max(box_a[1], box_b[1])
+    ix2, iy2 = min(box_a[2], box_b[2]), min(box_a[3], box_b[3])
+    if ix2 <= ix1 or iy2 <= iy1:
+        return 0.0
+    inter = (ix2 - ix1) * (iy2 - iy1)
+    area_a = max((box_a[2] - box_a[0]) * (box_a[3] - box_a[1]), 1.0)
+    return inter / area_a
+
+
+def _extract_figures_from_photo(
+    png_bytes: bytes,
+    page_num: int,
+    text_blocks: list[OcrTextBlock],
+    figures_dir: Path | None = None,
+    max_figures: int = 4,
+) -> list[tuple[ExtractedFigure, bytes]]:
+    """使用 OpenCV 从翻拍/扫描报告单中自动裁出深色医学影像附图区域（如 CT/超声/MRI 缩略图）。"""
+    import cv2
+    import numpy as np
+
+    arr = np.frombuffer(png_bytes, dtype=np.uint8)
+    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if bgr is None:
+        return []
+    img_h, img_w = bgr.shape[:2]
+    total_area = float(img_h * img_w)
+    if total_area <= 0:
+        return []
+
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    # 估算纸面背景亮度：医学报告白底通常明显亮于黑底 CT/超声影像框。
+    bg_bright = float(np.percentile(gray, 75))
+    dark_thresh = min(130, max(70, int(bg_bright * 0.68)))
+
+    mask = (gray < dark_thresh).astype(np.uint8) * 255
+    # 先用温和开运算消除细横分割线与小字笔画，避免 CT 缩略图与下方横线粘连；再闭运算填补内部高亮结构/白箭头。
+    strip_line_k = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
+    close_k = cv2.getStructuringElement(cv2.MORPH_RECT, (23, 23))
+    open_k = cv2.getStructuringElement(cv2.MORPH_RECT, (21, 21))
+    no_lines = cv2.morphologyEx(mask, cv2.MORPH_OPEN, strip_line_k)
+    closed = cv2.morphologyEx(no_lines, cv2.MORPH_CLOSE, close_k)
+    cleaned = cv2.morphologyEx(closed, cv2.MORPH_OPEN, open_k)
+
+    contours, _ = cv2.findContours(cleaned, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    candidates: list[tuple[float, list[int]]] = []
+    margin_x = max(6, int(img_w * 0.006))
+    margin_y = max(6, int(img_h * 0.006))
+
+    for cnt in contours:
+        x, y, w, h = cv2.boundingRect(cnt)
+        # 按暗像素行/列密度紧缩边界，去掉可能附带的大片白纸空白边。
+        sub_dark = (gray[y : y + h, x : x + w] < dark_thresh)
+        row_dense = np.where(sub_dark.mean(axis=1) >= 0.12)[0]
+        col_dense = np.where(sub_dark.mean(axis=0) >= 0.12)[0]
+        if len(row_dense) == 0 or len(col_dense) == 0:
+            continue
+        x, y = int(x + col_dense[0]), int(y + row_dense[0])
+        w, h = int(col_dense[-1] - col_dense[0] + 1), int(row_dense[-1] - row_dense[0] + 1)
+
+        area = float(w * h)
+        area_ratio = area / total_area
+        # 过滤过小噪点与整页暗背景（例如拍到显示器黑边框）
+        if w < 100 or h < 100 or area_ratio < 0.012 or area_ratio > 0.45:
+            continue
+        aspect = w / float(h)
+        if aspect < 0.4 or aspect > 2.6:
+            continue
+        # 跳过紧贴照片最外侧边缘且细长的显示器边框/桌面阴影
+        touches_edge = (x <= 4) or (y <= 4) or (x + w >= img_w - 4) or (y + h >= img_h - 4)
+        if touches_edge and (aspect > 1.8 or aspect < 0.55 or y + h >= img_h - 6):
+            continue
+
+        roi = gray[y : y + h, x : x + w]
+        # 医学影像缩略图既包含明显深色背景，也包含内部灰度层次变化（排除纯黑条/纯黑边）。
+        dark_fraction = float(np.mean(roi < dark_thresh))
+        std_dev = float(np.std(roi))
+        if dark_fraction < 0.30 or std_dev < 18.0:
+            continue
+
+        box_f = [float(x), float(y), float(x + w), float(y + h)]
+        # 若该区域与大量 OCR 文字行重叠，则不是独立影像附图。
+        text_overlap = sum(
+            _bbox_overlap_ratio(box_f, blk.bbox)
+            for blk in text_blocks
+            if blk.page == page_num and len(blk.bbox) == 4
+        )
+        if text_overlap > 0.20:
+            continue
+
+        x1 = max(0, x - margin_x)
+        y1 = max(0, y - margin_y)
+        x2 = min(img_w, x + w + margin_x)
+        y2 = min(img_h, y + h + margin_y)
+        candidates.append((area, [x1, y1, x2, y2]))
+
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    saved_items: list[tuple[ExtractedFigure, bytes]] = []
+    for _, box in candidates[:max_figures]:
+        x1, y1, x2, y2 = box
+        crop = bgr[y1:y2, x1:x2]
+        ok, encoded = cv2.imencode(".png", crop)
+        if not ok:
+            continue
+        crop_bytes = encoded.tobytes()
+        fig_id, fname, cw, ch = _save_figure_png(crop_bytes, figures_dir=figures_dir)
+        saved_items.append(
+            (
+                ExtractedFigure(
+                    figure_id=fig_id,
+                    filename=fname,
+                    image_url=f"/api/report-figures/{fname}",
+                    page=page_num,
+                    bbox=[float(x1), float(y1), float(x2), float(y2)],
+                    width=cw,
+                    height=ch,
+                    source="photo_region_crop",
+                ),
+                crop_bytes,
+            )
+        )
+    return saved_items
+
+
+def _extract_embedded_images_from_pdf_page(
+    doc,
+    page,
+    page_num: int,
+    seen_xrefs: set[int],
+    figures_dir: Path | None = None,
+    max_remaining: int = 4,
+) -> list[tuple[ExtractedFigure, bytes]]:
+    saved_items: list[tuple[ExtractedFigure, bytes]] = []
+    for img_info in page.get_images(full=True):
+        if len(saved_items) >= max_remaining:
+            break
+        xref = int(img_info[0])
+        if xref in seen_xrefs:
+            continue
+        seen_xrefs.add(xref)
+        try:
+            base_img = doc.extract_image(xref)
+        except Exception:
+            continue
+        width = int(base_img.get("width", 0))
+        height = int(base_img.get("height", 0))
+        img_bytes = base_img.get("image")
+        if not img_bytes or width < 100 or height < 100:
+            continue
+        aspect = width / float(height)
+        if aspect < 0.35 or aspect > 3.2:
+            continue
+
+        # 跳过纯白/极低对比度的无意义装饰图
+        try:
+            import numpy as np
+            from PIL import Image
+
+            with Image.open(io.BytesIO(img_bytes)) as pil_img:
+                gray = np.asarray(pil_img.convert("L"))
+                if float(np.std(gray)) < 12.0:
+                    continue
+        except Exception:
+            continue
+
+        rects = page.get_image_rects(xref)
+        bbox = (
+            [round(rects[0].x0, 1), round(rects[0].y0, 1), round(rects[0].x1, 1), round(rects[0].y1, 1)]
+            if rects
+            else []
+        )
+        fig_id, fname, cw, ch = _save_figure_png(img_bytes, figures_dir=figures_dir)
+        saved_items.append(
+            (
+                ExtractedFigure(
+                    figure_id=fig_id,
+                    filename=fname,
+                    image_url=f"/api/report-figures/{fname}",
+                    page=page_num,
+                    bbox=bbox,
+                    width=cw,
+                    height=ch,
+                    source="pdf_embedded_image",
+                ),
+                (figures_dir or FIGURES_DIR).joinpath(fname).read_bytes(),
+            )
+        )
+    return saved_items
+
+
+def _extract_from_pdf(
+    file_bytes: bytes,
+    settings: Settings,
+    figures_dir: Path | None = None,
+) -> tuple[int, list[OcrTextBlock], list[tuple[ExtractedFigure, bytes]], bytes | None]:
     try:
         import fitz
     except ImportError as exc:  # pragma: no cover
@@ -126,6 +392,8 @@ def _extract_from_pdf(file_bytes: bytes, settings: Settings) -> tuple[int, list[
             raise OcrInputError(f"单次扫描最多支持 {settings.max_pdf_pages} 页 PDF，当前共 {page_count} 页")
 
         all_blocks: list[OcrTextBlock] = []
+        all_figures: list[tuple[ExtractedFigure, bytes]] = []
+        seen_xrefs: set[int] = set()
         first_rendered_png: bytes | None = None
 
         for page_idx in range(page_count):
@@ -162,6 +430,17 @@ def _extract_from_pdf(file_bytes: bytes, settings: Settings) -> tuple[int, list[
             page_text = "\n".join(item.text for item in native_lines)
             if _meaningful_char_count(page_text) >= 15:
                 all_blocks.extend(native_lines)
+                if len(all_figures) < 4:
+                    all_figures.extend(
+                        _extract_embedded_images_from_pdf_page(
+                            doc,
+                            page,
+                            page_num,
+                            seen_xrefs,
+                            figures_dir=figures_dir,
+                            max_remaining=4 - len(all_figures),
+                        )
+                    )
             else:
                 pix = page.get_pixmap(dpi=200)
                 png_bytes = pix.tobytes("png")
@@ -169,13 +448,26 @@ def _extract_from_pdf(file_bytes: bytes, settings: Settings) -> tuple[int, list[
                     first_rendered_png = png_bytes
                 ocr_blocks = _run_rapidocr_on_image_bytes(png_bytes, page_num)
                 all_blocks.extend(ocr_blocks)
+                if len(all_figures) < 4 and _meaningful_char_count(" ".join(b.text for b in ocr_blocks)) >= 15:
+                    all_figures.extend(
+                        _extract_figures_from_photo(
+                            png_bytes,
+                            page_num,
+                            ocr_blocks,
+                            figures_dir=figures_dir,
+                            max_figures=4 - len(all_figures),
+                        )
+                    )
 
-        return page_count, all_blocks, first_rendered_png
+        return page_count, all_blocks, all_figures, first_rendered_png
     finally:
         doc.close()
 
 
-def _extract_from_image(file_bytes: bytes) -> tuple[int, list[OcrTextBlock], bytes, str]:
+def _extract_from_image(
+    file_bytes: bytes,
+    figures_dir: Path | None = None,
+) -> tuple[int, list[OcrTextBlock], list[tuple[ExtractedFigure, bytes]], bytes, str]:
     try:
         from PIL import Image
     except ImportError as exc:  # pragma: no cover
@@ -191,7 +483,10 @@ def _extract_from_image(file_bytes: bytes) -> tuple[int, list[OcrTextBlock], byt
         raise OcrInputError(f"无法读取图片文件，请上传有效的 PNG/JPG 报告图片：{exc}") from exc
 
     blocks = _run_rapidocr_on_image_bytes(png_bytes, page_num=1)
-    return 1, blocks, png_bytes, "image/png"
+    figures: list[tuple[ExtractedFigure, bytes]] = []
+    if _meaningful_char_count(" ".join(b.text for b in blocks)) >= 15:
+        figures = _extract_figures_from_photo(png_bytes, page_num=1, text_blocks=blocks, figures_dir=figures_dir)
+    return 1, blocks, figures, png_bytes, "image/png"
 
 
 def extract_document_text(
@@ -199,8 +494,9 @@ def extract_document_text(
     file_bytes: bytes,
     settings: Settings | None = None,
     llm_client: LLMClient | None = None,
+    figures_dir: Path | None = None,
 ) -> OcrExtractionResult:
-    """对 PDF 或图片执行本地文字提取/OCR；仅在文字极少且启用视觉分诊时按需调用 VLM。"""
+    """对 PDF 或图片执行本地文字提取/OCR 与附图自动截取；可选按需调用 VLM 生成非诊断图注或纯影像分诊。"""
     cfg = settings or get_settings()
     if not file_bytes:
         raise OcrInputError("上传文件为空")
@@ -213,9 +509,9 @@ def extract_document_text(
 
     mime_type = "image/png"
     if ext in SUPPORTED_PDF_EXTS:
-        page_count, blocks, preview_png = _extract_from_pdf(file_bytes, cfg)
+        page_count, blocks, figure_pairs, preview_png = _extract_from_pdf(file_bytes, cfg, figures_dir=figures_dir)
     else:
-        page_count, blocks, preview_png, mime_type = _extract_from_image(file_bytes)
+        page_count, blocks, figure_pairs, preview_png, mime_type = _extract_from_image(file_bytes, figures_dir=figures_dir)
 
     raw_text = "\n".join(block.text for block in blocks).strip()
     sources = {block.source for block in blocks}
@@ -225,11 +521,29 @@ def extract_document_text(
 
     warnings: list[str] = []
     image_triage: VisionTriageResult | None = None
+    client = llm_client or LLMClient(cfg)
+
+    extracted_figures: list[ExtractedFigure] = []
+    # 仅在视觉模型名看起来支持视觉（含 vl/omni/vision）时才对至多前 2 张主附图生成可选图注，防止误填纯文本模型拖慢请求。
+    vlm_model_lower = (cfg.vlm_model or "").lower()
+    vlm_supports_image = client.vlm_enabled and any(tag in vlm_model_lower for tag in ("vl", "omni", "vision", "gpt-4o", "gemini"))
+    for idx, (fig, fig_bytes) in enumerate(figure_pairs):
+        if vlm_supports_image and idx < 2:
+            try:
+                cap = client.caption_embedded_figure(fig_bytes, mime_type="image/png")
+                fig = fig.model_copy(
+                    update={
+                        "caption": f"{cap.modality_hint}：{cap.caption}",
+                        "ruler_note": cap.ruler_note,
+                    }
+                )
+            except LLMClientError:
+                pass
+        extracted_figures.append(fig)
 
     if _meaningful_char_count(raw_text) < 15:
         source_kind: Literal["native_pdf_text", "ocr_text", "mixed_pdf_ocr", "low_text_image"] = "low_text_image"
         ocr_engine = "rapidocr-onnxruntime" if ext not in SUPPORTED_PDF_EXTS else "pymupdf+rapidocr"
-        client = llm_client or LLMClient(cfg)
         if preview_png is not None and client.vlm_enabled:
             try:
                 image_triage = client.vision_triage(preview_png, mime_type=mime_type)
@@ -266,6 +580,7 @@ def extract_document_text(
         raw_text=raw_text,
         blocks=blocks,
         low_confidence_blocks=low_conf,
+        extracted_figures=extracted_figures,
         min_confidence=round(min_conf, 4),
         avg_confidence=avg_conf,
         image_triage=image_triage,

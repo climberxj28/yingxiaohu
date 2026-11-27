@@ -47,6 +47,7 @@ class Settings:
     embedding_model: str
     ocr_confidence_threshold: float
     enable_pii_scrub: bool
+    llm_force_stream: bool = False
     llm_timeout_seconds: float = 45.0
     max_upload_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 10
@@ -110,5 +111,6 @@ def get_settings() -> Settings:
         embedding_model=embedding_model,
         ocr_confidence_threshold=threshold,
         enable_pii_scrub=_parse_bool(os.getenv("YXH_ENABLE_PII_SCRUB"), True),
+        llm_force_stream=_parse_bool(os.getenv("YXH_LLM_FORCE_STREAM"), False),
         llm_timeout_seconds=_parse_float(os.getenv("YXH_LLM_TIMEOUT_SECONDS"), 45.0),
     )

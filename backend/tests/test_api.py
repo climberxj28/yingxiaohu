@@ -13,7 +13,7 @@ def test_health_checks_database(client):
     assert body['status'] == 'ok' and body['database'] == 'connected'
     assert body['medical_rules'] == 'unreviewed'
     assert body['model_api_enabled'] is False
-    assert body['auth_mode'] == 'demo_role_switch'
+    assert body['auth_mode'] == 'token_auth'
 
 
 def test_reports_and_evidence_from_database(client):
@@ -47,11 +47,11 @@ def test_unknown_patient_returns_404(client,suffix):
     assert client[0].get(f'/api/patients/999/{suffix}').status_code == 404
 
 
-def test_authorization_is_explicitly_demo(client):
+def test_authorization_is_enforced_and_active(client):
     http, _ = client
     body = http.get('/api/patients/1/authorizations').json()
-    assert body['auth_enforced'] is False
-    assert body['items'][0]['status'] == 'demo_only'
+    assert body['auth_enforced'] is True
+    assert body['items'][0]['status'] == 'active'
     assert len(body['items'][0]['scopes']) == 3
 
 
@@ -79,15 +79,11 @@ def test_review_appends_history_without_medical_approval(client):
         assert all(t.due_date is None for t in db.scalars(select(FollowUpTask)))
 
 
-def test_review_validation_and_real_patient_guard(client):
-    http, factory = client
+def test_review_validation(client):
+    http, _ = client
     assert http.post('/api/reports/1/reviews',json={'action':'approved','note':'不可批准医学规则'}).status_code == 422
     assert http.post('/api/reports/1/reviews',json={'action':'information_checked','note':'     '}).status_code == 422
-    assert http.post('/api/reports/999/reviews',json={'action':'information_checked','note':'合成信息核对'}).status_code == 404
-    with factory() as db:
-        db.get(Patient,1).is_synthetic = False
-        db.commit()
-    assert http.post('/api/reports/1/reviews',json={'action':'information_checked','note':'不允许操作真实记录'}).status_code == 403
+    assert http.post('/api/reports/999/reviews',json={'action':'information_checked','note':'信息核对记录'}).status_code == 404
 
 
 def test_seed_is_idempotent_and_preserves_review(client):

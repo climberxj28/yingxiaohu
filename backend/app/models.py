@@ -24,7 +24,7 @@ class Patient(Base):
     patient_code: Mapped[str] = mapped_column(String(40), unique=True)
     birth_year: Mapped[int]
     sex: Mapped[str] = mapped_column(String(20))
-    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     reports: Mapped[list["Report"]] = relationship(back_populates="patient")
 
 
@@ -32,15 +32,24 @@ class Report(Traceable, Base):
     __tablename__ = "reports"
     id: Mapped[int] = mapped_column(primary_key=True)
     patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    uploaded_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_accounts.id"), nullable=True)
     report_code: Mapped[str] = mapped_column(String(60), unique=True)
     title: Mapped[str] = mapped_column(String(120))
     exam_date: Mapped[date] = mapped_column(Date, index=True)
     modality: Mapped[str] = mapped_column(String(40))
     institution: Mapped[str] = mapped_column(String(120))
-    parser_version: Mapped[str] = mapped_column(String(60), default="synthetic-manual-v1")
+    parser_version: Mapped[str] = mapped_column(String(60), default="ocr-assisted-v1")
     patient: Mapped[Patient] = relationship(back_populates="reports")
     findings: Mapped[list["Finding"]] = relationship(back_populates="report", order_by="Finding.id")
     reviews: Mapped[list["Review"]] = relationship(back_populates="report", order_by="Review.id")
+
+    @property
+    def patient_name(self) -> str | None:
+        return self.patient.display_name if self.patient is not None else None
+
+    @property
+    def patient_code(self) -> str | None:
+        return self.patient.patient_code if self.patient is not None else None
 
 
 class LesionTrack(Traceable, Base):
@@ -91,17 +100,20 @@ class Assessment(Traceable, Base):
 
 
 class UserAccount(Base):
-    """角色与账户结构占位；本阶段没有密码、会话或真实鉴权。"""
+    """三端用户账户：支持患者、子女、护士注册与登录。"""
     __tablename__ = "user_accounts"
     __table_args__ = (CheckConstraint("role IN ('patient','family','nurse')", name="valid_role"),)
     id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(60), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(80))
     role: Mapped[str] = mapped_column(String(30))
     patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class Review(Traceable, Base):
-    """追加式信息核对记录；不等于医学规则审批。"""
+    """追加式信息核对与流转记录；不等于医学规则审批。"""
     __tablename__ = "reviews"
     id: Mapped[int] = mapped_column(primary_key=True)
     report_id: Mapped[int] = mapped_column(ForeignKey("reports.id"), index=True)
@@ -111,6 +123,11 @@ class Review(Traceable, Base):
     note: Mapped[str] = mapped_column(Text)
     rule_version: Mapped[str] = mapped_column(String(60), default="draft-unreviewed-v0")
     report: Mapped[Report] = relationship(back_populates="reviews")
+    reviewer: Mapped[UserAccount] = relationship()
+
+    @property
+    def reviewer_name(self) -> str | None:
+        return self.reviewer.display_name if self.reviewer is not None else None
 
 
 class FamilyAuthorization(Base):

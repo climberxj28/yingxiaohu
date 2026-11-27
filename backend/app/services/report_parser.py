@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from ..config import Settings, get_settings
 from .llm_client import LLMClient, LLMClientError, VisionTriageResult
-from .ocr_service import OcrExtractionResult, OcrTextBlock
+from .ocr_service import ExtractedFigure, OcrExtractionResult, OcrTextBlock
 
 PARSER_VERSION = "ocr-llm-verified-v1"
 FALLBACK_PARSER_VERSION = "ocr-rule-fallback-v1"
@@ -88,6 +88,7 @@ class OcrScanDraft(BaseModel):
     min_confidence: float
     avg_confidence: float
     low_confidence_blocks: list[OcrTextBlock] = Field(default_factory=list)
+    extracted_figures: list[ExtractedFigure] = Field(default_factory=list)
     image_triage: VisionTriageResult | None = None
     suggested_meta: ReportDraftMeta
     findings: list[DraftFinding] = Field(default_factory=list)
@@ -256,6 +257,26 @@ def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
     return results
 
 
+def _dedupe_redundant_generic_candidates(candidates: list[_LLMFindingCandidate]) -> list[_LLMFindingCandidate]:
+    """如果模型把同一句“双肺散在…大者位于右肺中叶内侧段，长径约4mm”拆成了无尺寸笼统条目+有尺寸具体条目，自动剔除冗余无尺寸笼统条。"""
+    generic_locations = {"双肺", "两肺", "肺", "肺部", "双侧乳腺", "乳腺", "肝脏", "肝", "甲状腺", "双侧甲状腺"}
+    quotes_with_sized_specific = {
+        _normalize_compact(c.source_text)
+        for c in candidates
+        if c.size_mm is not None and c.location.strip() not in generic_locations
+    }
+    filtered: list[_LLMFindingCandidate] = []
+    for c in candidates:
+        if (
+            c.size_mm is None
+            and c.location.strip() in generic_locations
+            and _normalize_compact(c.source_text) in quotes_with_sized_specific
+        ):
+            continue
+        filtered.append(c)
+    return filtered
+
+
 def verify_extracted_findings(
     raw_text: str,
     candidates: list[_LLMFindingCandidate],
@@ -264,7 +285,7 @@ def verify_extracted_findings(
 ) -> list[DraftFinding]:
     """确定性防幻觉校验器：逐条核验原文引文、数值单位一致性、否定语境和 OCR 置信度。"""
     verified: list[DraftFinding] = []
-    for cand in candidates:
+    for cand in _dedupe_redundant_generic_candidates(candidates):
         item_warnings: list[str] = []
         needs_confirm = False
 
@@ -277,11 +298,31 @@ def verify_extracted_findings(
         unit: Literal["mm", "cm", "unknown"] = cand.source_unit
         size_mm = cand.size_mm
         raw_measurement = cand.raw_measurement or (raw_matches[0] if raw_matches else "")
+        measurement_kind = cand.measurement_kind
+        if measurement_kind == "unspecified" and any(k in aligned_quote for k in ("长径", "最长径", "最大径")):
+            measurement_kind = "max_diameter"
 
         if size_mm is None:
-            item_warnings.append("未识别到明确数值尺寸或单位缺失，请护士核对原文补填。")
-            unit = "unknown"
-            needs_confirm = True
+            # 若模型漏填 size_mm，但逐字引文中存在明确测量值，由确定性代码自动回填并提示核对。
+            if direct_mm:
+                size_mm = float(max(direct_mm))
+                unit = "mm"
+                if len(direct_mm) > 1:
+                    item_warnings.append(
+                        f"引文包含多径线测量（{raw_measurement}），已按原文暂填最大数值 {size_mm:g} mm，请核对测量口径。"
+                    )
+                    needs_confirm = True
+            elif converted_cm:
+                size_mm = float(max(converted_cm))
+                unit = "cm"
+                item_warnings.append(
+                    f"原文测量单位为 cm（{raw_measurement or 'cm'}），已自动换算为 {size_mm:g} mm，请护士核对小数点与原文。"
+                )
+                needs_confirm = True
+            else:
+                item_warnings.append("未识别到明确数值尺寸或单位缺失，请护士核对原文补填。")
+                unit = "unknown"
+                needs_confirm = True
         else:
             size_dec = Decimal(str(size_mm))
             if size_dec in direct_mm:
@@ -319,7 +360,7 @@ def verify_extracted_findings(
                 size_mm=size_mm,
                 raw_measurement=raw_measurement,
                 source_unit=unit,
-                measurement_kind=cand.measurement_kind,
+                measurement_kind=measurement_kind,
                 source_text=aligned_quote,
                 evidence_locator=locator,
                 ocr_confidence=round(min_line_conf, 4) if min_line_conf is not None else None,
@@ -352,6 +393,7 @@ def build_ocr_scan_draft(
             min_confidence=ocr_result.min_confidence,
             avg_confidence=ocr_result.avg_confidence,
             low_confidence_blocks=ocr_result.low_confidence_blocks,
+            extracted_figures=ocr_result.extracted_figures,
             image_triage=ocr_result.image_triage,
             suggested_meta=ReportDraftMeta(),
             findings=[],
@@ -367,12 +409,14 @@ def build_ocr_scan_draft(
     if client.is_enabled:
         system_prompt = (
             "你是严谨的医疗影像报告结构化提取助手。只提取报告原文中【明确写出】的肺(lung)、肝(liver)、"
-            "乳腺(breast)、甲状腺(thyroid)病灶观察。\n"
+            "乳腺(breast)、甲状腺(thyroid)病灶观察（忽略脾门/副脾、胆囊结石、胸椎骨质增生等非四器官描述）。\n"
             "严格规则：\n"
             "1. source_text 必须从报告原文中【一字不差】复制，绝不改写或脑补。\n"
-            "2. 如果原文尺寸单位为 cm，请在 size_mm 填换算后的毫米值，同时 source_unit 填 'cm'、raw_measurement 保留原文写法。\n"
-            "3. 如果原文未明确说明最大径/平均径/实性成分，measurement_kind 必须填 'unspecified'。\n"
-            "4. 严禁生成临床诊断、风险分级或复查间隔建议；找不到病灶时 findings 返回空数组。"
+            "2. 当同一句话描述散在/多发病灶并给出代表/大者的具体解剖位置与尺寸时（例如“双肺散在实性小结节灶，大者位于右肺中叶内侧段，长径约4mm”），"
+            "请以具体位置（右肺中叶内侧段）与明确尺寸（4）合并提取为 1 条记录，不要再额外拆出一条无尺寸的笼统“双肺”记录。\n"
+            "3. 如果原文尺寸单位为 cm，请在 size_mm 填换算后的毫米值，同时 source_unit 填 'cm'、raw_measurement 保留原文写法。\n"
+            "4. 若原文写明长径/最长径/最大径，measurement_kind 填 'max_diameter'；平均径填 'mean_diameter'；实性成分填 'solid_component'；未明确填 'unspecified'。\n"
+            "5. 严禁生成临床诊断、风险分级或复查间隔建议；找不到病灶时 findings 返回空数组。"
         )
         user_prompt = f"以下是本地 OCR/PDF 提取的报告原文，请提取元数据与病灶观察：\n\n{ocr_result.raw_text[:18000]}"
         try:
@@ -399,10 +443,7 @@ def build_ocr_scan_draft(
         confidence_threshold=cfg.ocr_confidence_threshold,
     )
     if not verified_findings:
-        warnings.append("未能自动识别出符合四器官范围的明确病灶尺寸，请人工核对原文后补充填写。")
-
-    if "合成演示数据" not in ocr_result.raw_text:
-        warnings.append("原文中未检测到“合成演示数据”标记；当前演示入库接口仅接受合成样本，保存前请核对。")
+        warnings.append("未能自动识别出符合四器官范围的明确病灶尺寸，请核对原文后补充填写。")
 
     needs_confirm = bool(
         warnings
@@ -422,6 +463,7 @@ def build_ocr_scan_draft(
         min_confidence=ocr_result.min_confidence,
         avg_confidence=ocr_result.avg_confidence,
         low_confidence_blocks=ocr_result.low_confidence_blocks,
+        extracted_figures=ocr_result.extracted_figures,
         image_triage=ocr_result.image_triage,
         suggested_meta=suggested_meta,
         findings=verified_findings,

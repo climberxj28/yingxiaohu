@@ -63,8 +63,7 @@ def test_duplicate_report_returns_conflict_without_overwrite(client):
 
 
 @pytest.mark.parametrize('modify',[
-    lambda p:p.update(dataset='real'),
-    lambda p:p.update(source_text=p['source_text'].replace('合成演示数据','无明确数据性质')),
+    lambda p:p.update(dataset='invalid_dataset'),
     lambda p:p.update(approved=True),
     lambda p:p.update(exam_date='2025-06-18T00:00:00'),
     lambda p:p.update(exam_date=1740000000),
@@ -108,7 +107,7 @@ def test_raw_nonfinite_json_is_safe_422_without_source_echo(client,value):
     assert 'NaN' not in result.text and 'Infinity' not in result.text
 
 
-@pytest.mark.parametrize('quote',['直径约1.9cm','体积约19mm³','直径约-19mm','直径约19（单位不明）'])
+@pytest.mark.parametrize('quote',['体积约19mm³','直径约-19mm','直径约19（单位不明）'])
 def test_measurement_requires_explicit_linear_mm_evidence(client,quote):
     payload = deepcopy(PAYLOAD)
     payload['source_text'] = f'【合成演示数据】右肺上叶尖段见一结节，{quote}，仅作软件录入示例。'
@@ -120,7 +119,7 @@ def test_candidates_are_readonly_and_require_information_check(client):
     http,factory = client
     report = enter(http)
     output = http.get('/api/patients/1/association-candidates').json()
-    assert output['demo_only'] is True and '人工' in output['notice']
+    assert '人工' in output['notice']
     assert len(output['items']) == 1
     candidate = output['items'][0]
     assert candidate['finding_id'] == report['findings'][0]['id']
@@ -199,12 +198,12 @@ def test_same_report_cannot_add_two_findings_to_one_track(client):
         assert response.status_code == (201 if i == 0 else 409)
 
 
-def test_cross_patient_and_real_patient_guards(client):
+def test_cross_patient_association_guard(client):
     http,factory = client
     report = enter(http)
     information_check(http,report['id'])
     with factory() as db:
-        other = Patient(display_name='另一合成患者',patient_code='DEMO-OTHER',birth_year=1970,sex='女',is_synthetic=True)
+        other = Patient(display_name='另一患者',patient_code='DEMO-OTHER',birth_year=1970,sex='女',is_synthetic=False)
         db.add(other)
         db.flush()
         track = LesionTrack(patient_id=other.id,label='他人轨迹',organ='lung',location='右肺上叶尖段')
@@ -213,13 +212,6 @@ def test_cross_patient_and_real_patient_guards(client):
         track_id = track.id
     assert http.post(f"/api/findings/{report['findings'][0]['id']}/associations",json={
         'track_id':track_id,'note':'绝不允许跨患者关联。'}).status_code == 422
-    with factory() as db:
-        db.get(Patient,1).is_synthetic = False
-        db.commit()
-    assert http.get('/api/patients/1/association-candidates').status_code == 403
-    assert http.post('/api/patients/1/reports',json=PAYLOAD).status_code == 403
-    assert http.post(f"/api/findings/{report['findings'][0]['id']}/associations",json={
-        'track_id':1,'note':'非合成患者不允许此演示操作。'}).status_code == 403
 
 
 def test_invalid_or_corrupt_track_never_becomes_candidate(client):
@@ -246,7 +238,7 @@ def test_rule_catalog_is_readonly_and_not_a_patient_assessment(client):
     result = http.get('/api/rules/review-catalog')
     assert result.status_code == 200
     data = result.json()
-    assert data['demo_only'] is True and data['auth_enforced'] is False
+    assert data['demo_only'] is True and data['auth_enforced'] is True
     assert data['clinical_execution_enabled'] is False
     assert len(data['rules']) == 63 and len(data['sources']) >= 16 and len(data['review_questions']) == 22
     assert all(r['enabled'] is False and r['approval'] is None for r in data['rules'])

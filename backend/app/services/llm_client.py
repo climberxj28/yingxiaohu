@@ -42,6 +42,13 @@ class VisionTriageResult(BaseModel):
     diagnostic_claim: Literal[False] = False
 
 
+class FigureCaptionResult(BaseModel):
+    modality_hint: str = Field(default="医学检查附图", max_length=60)
+    caption: str = Field(min_length=4, max_length=300)
+    ruler_note: str = Field(default="", max_length=200)
+    diagnostic_claim: Literal[False] = False
+
+
 class LLMClientError(RuntimeError):
     """外部或本地模型调用失败时抛出，由上层安全降级处理。"""
 
@@ -58,7 +65,7 @@ class LLMClient:
     def vlm_enabled(self) -> bool:
         return self.settings.vlm_enabled
 
-    def _build_openai_client(self, base_url: str, api_key: str):
+    def _build_openai_client(self, base_url: str, api_key: str, timeout: float | None = None):
         try:
             from openai import OpenAI
         except ImportError as exc:  # pragma: no cover
@@ -66,13 +73,56 @@ class LLMClient:
         return OpenAI(
             base_url=base_url,
             api_key=api_key,
-            timeout=self.settings.llm_timeout_seconds,
+            timeout=timeout if timeout is not None else self.settings.llm_timeout_seconds,
+            max_retries=0,
         )
 
     def _maybe_scrub(self, text: str) -> str:
         if self.settings.llm_provider == "cloud_api" and self.settings.enable_pii_scrub:
             return scrub_pii(text)
         return text
+
+    def _should_stream(self, model_name: str) -> bool:
+        return self.settings.llm_force_stream or ("omni" in (model_name or "").lower())
+
+    def _is_dashscope_endpoint(self) -> bool:
+        return "aliyuncs.com" in (self.settings.llm_base_url or "").lower()
+
+    def _complete_text(
+        self,
+        client,
+        *,
+        model: str,
+        messages: list[dict],
+        temperature: float,
+        json_mode: bool = False,
+        disable_thinking: bool = False,
+    ) -> str:
+        kwargs: dict = {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+        if disable_thinking and self._is_dashscope_endpoint() and "omni" not in (model or "").lower():
+            kwargs["extra_body"] = {"enable_thinking": False}
+
+        if self._should_stream(model):
+            kwargs["stream"] = True
+            stream = client.chat.completions.create(**kwargs)
+            parts: list[str] = []
+            for chunk in stream:
+                if not getattr(chunk, "choices", None):
+                    continue
+                delta = chunk.choices[0].delta
+                piece = getattr(delta, "content", None)
+                if piece:
+                    parts.append(piece)
+            return "".join(parts)
+
+        response = client.chat.completions.create(**kwargs)
+        return response.choices[0].message.content or ""
 
     def chat_json(
         self,
@@ -97,13 +147,14 @@ class LLMClient:
         last_error: Exception | None = None
         for attempt in range(2):
             try:
-                response = client.chat.completions.create(
+                content = self._complete_text(
+                    client,
                     model=self.settings.llm_model,
                     messages=messages,
                     temperature=temperature,
-                    response_format={"type": "json_object"},
+                    json_mode=True,
+                    disable_thinking=True,
                 )
-                content = response.choices[0].message.content or ""
                 return schema_model.model_validate_json(_extract_json_block(content))
             except (ValidationError, json.JSONDecodeError) as exc:
                 last_error = exc
@@ -129,12 +180,13 @@ class LLMClient:
             for item in messages
         ]
         try:
-            response = client.chat.completions.create(
+            return self._complete_text(
+                client,
                 model=self.settings.llm_model,
                 messages=safe_messages,
                 temperature=temperature,
-            )
-            return (response.choices[0].message.content or "").strip()
+                json_mode=False,
+            ).strip()
         except Exception as exc:
             raise LLMClientError(f"模型对话调用失败：{exc}") from exc
 
@@ -159,7 +211,8 @@ class LLMClient:
             f"请严格仅输出符合以下 JSON Schema 的合法 JSON：\n{schema_hint}"
         )
         try:
-            response = client.chat.completions.create(
+            content = self._complete_text(
+                client,
                 model=self.settings.vlm_model,
                 messages=[
                     {
@@ -171,11 +224,50 @@ class LLMClient:
                     }
                 ],
                 temperature=0.0,
+                json_mode=False,
             )
-            content = response.choices[0].message.content or ""
             return VisionTriageResult.model_validate_json(_extract_json_block(content))
         except Exception as exc:
             raise LLMClientError(f"视觉分诊调用失败：{exc}") from exc
+
+    def caption_embedded_figure(self, image_bytes: bytes, mime_type: str = "image/png") -> FigureCaptionResult:
+        """为报告单中截取的局部医学附图生成非诊断性导览图注，并检查是否存在标尺数字。"""
+        if not self.vlm_enabled:
+            raise LLMClientError("视觉模型未配置（YXH_VLM_MODEL 为空）")
+        # 可选图注使用较短超时，绝不阻塞主 OCR 扫描流程。
+        client = self._build_openai_client(self.settings.llm_base_url, self.settings.llm_api_key, timeout=15.0)
+        encoded = base64.b64encode(image_bytes).decode("ascii")
+        data_url = f"data:{mime_type};base64,{encoded}"
+        schema_hint = json.dumps(FigureCaptionResult.model_json_schema(), ensure_ascii=False)
+        prompt = (
+            "你是医疗报告整理助手。这是一张从检查报告单中截取的局部附图（如 CT/超声/MRI 缩略图）。\n"
+            "严格规则：\n"
+            "1. 严禁自行读片诊断、严禁猜测病灶良恶性或自己估算病灶大小。\n"
+            "2. 在 modality_hint 写明图像形态（如胸部CT肺窗缩略图、超声截图）。\n"
+            "3. 在 caption 用一句通俗中文说明附图外观特征（例如是否包含医生白色箭头/虚线标记），并提醒以文字报告为准。\n"
+            "4. 若图像角落清晰印有医生测量标尺文字（如 D1: 11.2mm），原样记录到 ruler_note；若没有则留空字符串。\n"
+            "5. diagnostic_claim 必须为 false。\n"
+            f"请严格仅输出符合以下 JSON Schema 的合法 JSON：\n{schema_hint}"
+        )
+        try:
+            content = self._complete_text(
+                client,
+                model=self.settings.vlm_model,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {"type": "image_url", "image_url": {"url": data_url}},
+                        ],
+                    }
+                ],
+                temperature=0.0,
+                json_mode=False,
+            )
+            return FigureCaptionResult.model_validate_json(_extract_json_block(content))
+        except Exception as exc:
+            raise LLMClientError(f"附图图注生成失败：{exc}") from exc
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         if not self.settings.embedding_enabled:

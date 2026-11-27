@@ -1,5 +1,6 @@
-"""仅合成报告的人工作业和保守关联候选；与未启用的AI/医学服务分离。"""
+"""报告上传、护士审核修正、保守关联候选与新建观察轨迹服务。"""
 import re
+import secrets
 import unicodedata
 
 from fastapi import HTTPException
@@ -8,43 +9,42 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Finding, FindingLink, LesionTrack, Patient, Report, Review, UserAccount
-from ..schemas import AssociationCreate, ManualReportCreate
+from ..schemas import AssociationCreate, FindingUpdate, ManualReportCreate, TrackCreate
 
 MATCHER_VERSION = "text-exact-candidate-v1"
-NOTICE = "仅为合成报告的信息关联候选；需先核对报告再人工确认，不代表医学判断。仅支持按晚于轨迹最新检查日期追加。"
+NOTICE = "以下为跨年信息关联候选及未归轨观察；需先由护士完成报告信息核对，再人工确认关联或新建观察轨迹，不代表医学诊断。"
+ORGAN_LABELS = {"lung": "肺部", "liver": "肝脏", "breast": "乳腺", "thyroid": "甲状腺"}
 
 
-def synthetic_patient(db: Session, patient_id: int) -> Patient:
+def require_patient_record(db: Session, patient_id: int) -> Patient:
     patient = db.get(Patient, patient_id)
     if patient is None:
         raise HTTPException(404, "未找到患者")
-    if not patient.is_synthetic:
-        raise HTTPException(403, "此接口仅支持合成演示数据")
     return patient
 
 
-def demo_reviewer(db: Session) -> UserAccount:
-    reviewer = db.scalar(select(UserAccount).where(UserAccount.role == "nurse").order_by(UserAccount.id))
-    if reviewer is None:
-        raise HTTPException(409, "缺少演示护士账户，请初始化演示数据")
-    return reviewer
-
-
-def create_manual_report(db: Session, patient_id: int, payload: ManualReportCreate) -> Report:
-    synthetic_patient(db, patient_id)
-    if db.scalar(select(Report.id).where(Report.report_code == payload.report_code)) is not None:
+def create_manual_report(
+    db: Session,
+    patient_id: int,
+    payload: ManualReportCreate,
+    submitter: UserAccount,
+) -> Report:
+    require_patient_record(db, patient_id)
+    report_code = payload.report_code or f"RPT-{payload.exam_date.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+    if db.scalar(select(Report.id).where(Report.report_code == report_code)) is not None:
         raise HTTPException(409, "报告编号已存在；未覆盖原报告")
-    reviewer = demo_reviewer(db)
+
     is_ocr = payload.entry_method == "ocr_assisted" and payload.ocr_metadata is not None
     ocr_meta = payload.ocr_metadata
     parser_version = ocr_meta.parser_version if is_ocr and ocr_meta else "manual-entry-v1"
     report_evidence = {
-        "dataset": "synthetic",
-        "source_kind": ocr_meta.source_kind if is_ocr and ocr_meta else "synthetic_manual_text",
+        "dataset": payload.dataset,
+        "source_kind": ocr_meta.source_kind if is_ocr and ocr_meta else "patient_manual_text",
         "entry_method": "ocr_assisted" if is_ocr else "manual_entry",
         "ocr_executed": is_ocr,
         "llm_executed": bool(ocr_meta.llm_executed) if is_ocr and ocr_meta else False,
         "medical_assessment_executed": False,
+        "submitted_by_role": submitter.role,
     }
     if is_ocr and ocr_meta:
         report_evidence.update(
@@ -53,11 +53,14 @@ def create_manual_report(db: Session, patient_id: int, payload: ManualReportCrea
                 "ocr_filename": ocr_meta.filename,
                 "ocr_min_confidence": ocr_meta.min_confidence,
                 "ocr_page_count": ocr_meta.page_count,
+                "figures": [fig.model_dump() for fig in ocr_meta.figures],
             }
         )
+
     report = Report(
         patient_id=patient_id,
-        report_code=payload.report_code,
+        uploaded_by_id=submitter.id,
+        report_code=report_code,
         title=payload.title,
         exam_date=payload.exam_date,
         modality=payload.modality,
@@ -73,31 +76,135 @@ def create_manual_report(db: Session, patient_id: int, payload: ManualReportCrea
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "报告编号冲突，未保存或覆盖任何报告")
+
     for item in payload.findings:
-        db.add(Finding(report_id=report.id, organ=item.organ, location=item.location,
-                       finding_type=item.finding_type, size_mm=item.size_mm, source_text=item.source_text,
-                       review_status="pending", evidence={"report_code":payload.report_code,
-                           "quote":item.source_text,"locator":item.evidence_locator,
-                           "source_kind":ocr_meta.source_kind if is_ocr and ocr_meta else "synthetic_manual_text",
-                           "extraction":"ocr_assisted_human_verified" if is_ocr else "manual_entry",
-                           "measurement_kind":item.measurement_kind,"source_unit":item.source_unit,
-                           "measurement_value_mm":item.size_mm,"verification_status":"pending"}))
+        db.add(
+            Finding(
+                report_id=report.id,
+                organ=item.organ,
+                location=item.location,
+                finding_type=item.finding_type,
+                size_mm=item.size_mm,
+                source_text=item.source_text,
+                review_status="pending",
+                evidence={
+                    "report_code": report_code,
+                    "quote": item.source_text,
+                    "locator": item.evidence_locator,
+                    "source_kind": ocr_meta.source_kind if is_ocr and ocr_meta else "patient_manual_text",
+                    "extraction": "ocr_assisted_human_verified" if is_ocr else "manual_entry",
+                    "measurement_kind": item.measurement_kind,
+                    "source_unit": item.source_unit,
+                    "measurement_value_mm": item.size_mm,
+                    "verification_status": "pending",
+                },
+            )
+        )
+
+    action = "patient_submitted" if submitter.role == "patient" else "manual_entered"
     intake_note = (
-        "合成报告经本地 OCR 扫描与人工核对转录后已保存，原文及病灶信息等待独立核对。"
+        "患者已通过 OCR 扫描上传报告，等待护士核对原文与病灶字段。"
+        if submitter.role == "patient" and is_ocr
+        else "患者已上传文字报告，等待护士核对原文与病灶字段。"
+        if submitter.role == "patient"
+        else "报告经 OCR 扫描与人工核对录入，等待独立信息核对。"
         if is_ocr
-        else "合成报告人工转录已保存，原文及病灶信息等待独立核对。"
+        else "报告已录入，等待独立信息核对。"
     )
-    db.add(Review(report_id=report.id, reviewer_id=reviewer.id, action="manual_entered",
-                  note=intake_note,
-                  source_text=payload.source_text, review_status="pending",
-                  evidence={"scope":"report_intake_only","synthetic":True,"medical_approval":False,"ocr_assisted":is_ocr}))
+    db.add(
+        Review(
+            report_id=report.id,
+            reviewer_id=submitter.id,
+            action=action,
+            note=intake_note,
+            source_text=payload.source_text,
+            review_status="pending",
+            evidence={
+                "scope": "report_intake_only",
+                "medical_approval": False,
+                "ocr_assisted": is_ocr,
+                "submitted_by_role": submitter.role,
+            },
+        )
+    )
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "报告编号冲突，未保存或覆盖任何报告")
-    db.refresh(report)
-    return report
+
+    return db.scalar(
+        select(Report)
+        .where(Report.id == report.id)
+        .options(
+            selectinload(Report.patient),
+            selectinload(Report.findings).selectinload(Finding.assessments),
+            selectinload(Report.reviews).selectinload(Review.reviewer),
+        )
+    )  # type: ignore[return-value]
+
+
+def update_finding_by_nurse(
+    db: Session,
+    finding_id: int,
+    payload: FindingUpdate,
+    nurse: UserAccount,
+) -> Finding:
+    finding = db.scalar(
+        select(Finding)
+        .where(Finding.id == finding_id)
+        .options(selectinload(Finding.report), selectinload(Finding.assessments))
+    )
+    if finding is None:
+        raise HTTPException(404, "未找到病灶观察")
+    report = finding.report
+    if payload.source_text not in report.source_text:
+        raise HTTPException(422, "修正后的病灶引文必须逐字出现在报告原文中")
+
+    before = {
+        "organ": finding.organ,
+        "location": finding.location,
+        "finding_type": finding.finding_type,
+        "size_mm": finding.size_mm,
+        "source_text": finding.source_text,
+    }
+    finding.organ = payload.organ
+    finding.location = payload.location
+    finding.finding_type = payload.finding_type
+    finding.size_mm = payload.size_mm
+    finding.source_text = payload.source_text
+    finding.evidence = {
+        **(finding.evidence or {}),
+        "quote": payload.source_text,
+        "measurement_value_mm": payload.size_mm,
+        "corrected_by_nurse_id": nurse.id,
+    }
+    db.add(
+        Review(
+            report_id=report.id,
+            finding_id=finding.id,
+            reviewer_id=nurse.id,
+            action="finding_corrected",
+            note=payload.note,
+            source_text=payload.source_text,
+            review_status=report.review_status,
+            evidence={
+                "scope": "finding_correction",
+                "medical_approval": False,
+                "before": before,
+                "after": {
+                    "organ": finding.organ,
+                    "location": finding.location,
+                    "finding_type": finding.finding_type,
+                    "size_mm": finding.size_mm,
+                    "source_text": finding.source_text,
+                },
+            },
+        )
+    )
+    db.commit()
+    db.refresh(finding)
+    return finding
 
 
 def normalized(value: str) -> str:
@@ -107,32 +214,44 @@ def normalized(value: str) -> str:
 
 def finding_kind(value: str) -> str:
     value = unicodedata.normalize("NFKC", value)
-    # 仅去除已有样本的合成标签，不去除医学描述、密度或类型词。
     value = value.removesuffix("(合成文字描述)")
     return normalized(value)
 
 
-def association_candidates(db: Session, patient_id: int) -> list[dict]:
-    synthetic_patient(db, patient_id)
-    observations = db.scalars(select(Finding).join(Report).where(Report.patient_id == patient_id)
-                              .options(selectinload(Finding.report))
-                              .order_by(Finding.report_id, Finding.id)).all()
+def association_candidates(db: Session, patient_id: int) -> tuple[list[dict], list[dict]]:
+    require_patient_record(db, patient_id)
+    observations = db.scalars(
+        select(Finding)
+        .join(Report)
+        .where(Report.patient_id == patient_id)
+        .options(selectinload(Finding.report))
+        .order_by(Finding.report_id, Finding.id)
+    ).all()
     linked_ids = set(db.scalars(select(FindingLink.finding_id)))
-    tracks = db.scalars(select(LesionTrack).where(LesionTrack.patient_id == patient_id)
-                        .options(selectinload(LesionTrack.links).selectinload(FindingLink.finding)
-                                 .selectinload(Finding.report)).order_by(LesionTrack.id)).all()
-    items = []
+    tracks = db.scalars(
+        select(LesionTrack)
+        .where(LesionTrack.patient_id == patient_id)
+        .options(selectinload(LesionTrack.links).selectinload(FindingLink.finding).selectinload(Finding.report))
+        .order_by(LesionTrack.id)
+    ).all()
+
+    items: list[dict] = []
+    unlinked: list[dict] = []
     for finding in observations:
         if finding.id in linked_ids:
             continue
         report = finding.report
+        matched_any = False
         for track in tracks:
             if track.organ != finding.organ or normalized(track.location) != normalized(finding.location):
                 continue
             linked = [link.finding for link in track.links]
-            # 破损/跨患者/跨器官轨迹不参与，不能用其中部分“正常”点掩盖污染。
-            if not linked or any(point.report.patient_id != patient_id or point.organ != track.organ
-                                 or normalized(point.location) != normalized(track.location) for point in linked):
+            if not linked or any(
+                point.report.patient_id != patient_id
+                or point.organ != track.organ
+                or normalized(point.location) != normalized(track.location)
+                for point in linked
+            ):
                 continue
             if len({point.report_id for point in linked}) != len(linked):
                 continue
@@ -145,26 +264,57 @@ def association_candidates(db: Session, patient_id: int) -> list[dict]:
                 continue
             if report.modality != reference.report.modality:
                 continue
-            items.append({"finding_id":finding.id,"report_id":report.id,"report_code":report.report_code,
-                          "exam_date":report.exam_date.isoformat(),"organ":finding.organ,
-                          "location":finding.location,"finding_type":finding.finding_type,"size_mm":finding.size_mm,
-                          "track_id":track.id,"track_label":track.label,"reference_finding_id":reference.id,
-                          "reference_exam_date":reference.report.exam_date.isoformat(),
-                          "reference_size_mm":reference.size_mm,
-                          "reasons":["同一合成患者", "器官、规范化位置及观察类型一致", "检查模态一致", "检查日期晚于轨迹最新记录"],
-                          "requires_information_check":report.review_status != "information_checked"})
-    return items
+            matched_any = True
+            items.append(
+                {
+                    "finding_id": finding.id,
+                    "report_id": report.id,
+                    "report_code": report.report_code,
+                    "exam_date": report.exam_date.isoformat(),
+                    "organ": finding.organ,
+                    "location": finding.location,
+                    "finding_type": finding.finding_type,
+                    "size_mm": finding.size_mm,
+                    "track_id": track.id,
+                    "track_label": track.label,
+                    "reference_finding_id": reference.id,
+                    "reference_exam_date": reference.report.exam_date.isoformat(),
+                    "reference_size_mm": reference.size_mm,
+                    "reasons": ["同一患者", "器官、规范化位置及观察类型一致", "检查模态一致", "检查日期晚于轨迹最新记录"],
+                    "requires_information_check": report.review_status != "information_checked",
+                }
+            )
+        unlinked.append(
+            {
+                "finding_id": finding.id,
+                "report_id": report.id,
+                "report_code": report.report_code,
+                "exam_date": report.exam_date.isoformat(),
+                "modality": report.modality,
+                "organ": finding.organ,
+                "location": finding.location,
+                "finding_type": finding.finding_type,
+                "size_mm": finding.size_mm,
+                "has_candidate_track": matched_any,
+                "requires_information_check": report.review_status != "information_checked",
+            }
+        )
+    return items, unlinked
 
 
-def confirm_association(db: Session, finding_id: int, payload: AssociationCreate) -> dict:
-    # SQLite写事务先串行化检查与插入，避免两个请求将同报告多个观察并入同一轨迹。
+def confirm_association(
+    db: Session,
+    finding_id: int,
+    payload: AssociationCreate,
+    nurse: UserAccount,
+) -> dict:
     if db.get_bind().dialect.name == "sqlite":
         db.execute(text("BEGIN IMMEDIATE"))
     finding = db.get(Finding, finding_id)
     if finding is None:
         raise HTTPException(404, "未找到病灶观察")
     report = finding.report
-    synthetic_patient(db, report.patient_id)
+    require_patient_record(db, report.patient_id)
     if db.scalar(select(FindingLink.id).where(FindingLink.finding_id == finding_id)) is not None:
         raise HTTPException(409, "该观察已有轨迹关联，不能重复关联或重定向")
     track = db.get(LesionTrack, payload.track_id)
@@ -174,26 +324,53 @@ def confirm_association(db: Session, finding_id: int, payload: AssociationCreate
         raise HTTPException(422, "禁止跨患者关联")
     if report.review_status != "information_checked":
         raise HTTPException(409, "请先完成报告信息核对，再确认关联")
-    if db.scalar(select(FindingLink.id).join(Finding).where(
-        FindingLink.track_id == track.id, Finding.report_id == report.id)) is not None:
+    if (
+        db.scalar(
+            select(FindingLink.id)
+            .join(Finding)
+            .where(FindingLink.track_id == track.id, Finding.report_id == report.id)
+        )
+        is not None
+    ):
         raise HTTPException(409, "同一报告已有观察属于此轨迹，请人工核对病灶归属")
-    candidate = next((item for item in association_candidates(db, report.patient_id)
-                      if item["finding_id"] == finding_id and item["track_id"] == track.id), None)
+    candidates, _ = association_candidates(db, report.patient_id)
+    candidate = next(
+        (item for item in candidates if item["finding_id"] == finding_id and item["track_id"] == track.id),
+        None,
+    )
     if candidate is None:
         raise HTTPException(422, "该观察不符合当前保守候选条件；请核对日期、位置、类型、模态及轨迹信息")
-    reviewer = demo_reviewer(db)
-    evidence = {"scope":"association_information_only","synthetic":True,"medical_approval":False,
-                "basis":"human_confirmed_text_candidate","matcher_version":MATCHER_VERSION,
-                "reference_finding_id":candidate["reference_finding_id"],
-                "reference_exam_date":candidate["reference_exam_date"],"reasons":candidate["reasons"],
-                "reviewer_id":reviewer.id,"note":payload.note}
-    link = FindingLink(track_id=track.id, finding_id=finding.id, match_method="manual_confirmed_candidate",
-                       matcher_version=MATCHER_VERSION, source_text=finding.source_text,
-                       evidence=evidence, review_status="association_confirmed")
-    record = Review(report_id=report.id,finding_id=finding.id,reviewer_id=reviewer.id,
-                    action="association_confirmed",note=payload.note,source_text=finding.source_text,
-                    evidence={**evidence,"track_id":track.id},review_status="association_confirmed")
-    db.add_all([link,record])
+    evidence = {
+        "scope": "association_information_only",
+        "medical_approval": False,
+        "basis": "human_confirmed_text_candidate",
+        "matcher_version": MATCHER_VERSION,
+        "reference_finding_id": candidate["reference_finding_id"],
+        "reference_exam_date": candidate["reference_exam_date"],
+        "reasons": candidate["reasons"],
+        "reviewer_id": nurse.id,
+        "note": payload.note,
+    }
+    link = FindingLink(
+        track_id=track.id,
+        finding_id=finding.id,
+        match_method="manual_confirmed_candidate",
+        matcher_version=MATCHER_VERSION,
+        source_text=finding.source_text,
+        evidence=evidence,
+        review_status="association_confirmed",
+    )
+    record = Review(
+        report_id=report.id,
+        finding_id=finding.id,
+        reviewer_id=nurse.id,
+        action="association_confirmed",
+        note=payload.note,
+        source_text=finding.source_text,
+        evidence={**evidence, "track_id": track.id},
+        review_status="association_confirmed",
+    )
+    db.add_all([link, record])
     try:
         db.commit()
     except IntegrityError:
@@ -201,6 +378,86 @@ def confirm_association(db: Session, finding_id: int, payload: AssociationCreate
         raise HTTPException(409, "关联发生并发冲突，未覆盖已有记录，请刷新后核对")
     db.refresh(link)
     db.refresh(record)
-    return {"finding_id":finding.id,"track_id":track.id,"link_id":link.id,"review_id":record.id,
-            "review_status":"association_confirmed",
-            "notice":"合成报告关联信息已人工确认；报告原文、医学规则和随访安排均未因此获批。"}
+    return {
+        "finding_id": finding.id,
+        "track_id": track.id,
+        "link_id": link.id,
+        "review_id": record.id,
+        "review_status": "association_confirmed",
+        "notice": "关联信息已人工确认并加入观察轨迹；医学规则与随访安排仍未因此获批。",
+    }
+
+
+def create_track_for_finding(
+    db: Session,
+    finding_id: int,
+    payload: TrackCreate,
+    nurse: UserAccount,
+) -> dict:
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))
+    finding = db.get(Finding, finding_id)
+    if finding is None:
+        raise HTTPException(404, "未找到病灶观察")
+    report = finding.report
+    require_patient_record(db, report.patient_id)
+    if report.review_status != "information_checked":
+        raise HTTPException(409, "请先完成报告信息核对，再新建观察轨迹")
+    if db.scalar(select(FindingLink.id).where(FindingLink.finding_id == finding_id)) is not None:
+        raise HTTPException(409, "该观察已归属观察轨迹，不能重复建轨")
+
+    organ_cn = ORGAN_LABELS.get(finding.organ, finding.organ)
+    label = payload.label or f"{organ_cn}观察记录 · {finding.location}"
+    evidence = {
+        "scope": "track_creation_only",
+        "medical_approval": False,
+        "basis": "nurse_created_track",
+        "reviewer_id": nurse.id,
+        "note": payload.note,
+    }
+    track = LesionTrack(
+        patient_id=report.patient_id,
+        label=label[:100],
+        organ=finding.organ,
+        location=finding.location,
+        source_text=finding.source_text,
+        evidence=evidence,
+        review_status="association_confirmed",
+    )
+    db.add(track)
+    db.flush()
+    link = FindingLink(
+        track_id=track.id,
+        finding_id=finding.id,
+        match_method="nurse_created_track",
+        matcher_version=MATCHER_VERSION,
+        source_text=finding.source_text,
+        evidence=evidence,
+        review_status="association_confirmed",
+    )
+    record = Review(
+        report_id=report.id,
+        finding_id=finding.id,
+        reviewer_id=nurse.id,
+        action="track_created",
+        note=payload.note,
+        source_text=finding.source_text,
+        evidence={**evidence, "track_id": track.id, "track_label": track.label},
+        review_status="association_confirmed",
+    )
+    db.add_all([link, record])
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "新建观察轨迹发生并发冲突，请刷新后重试")
+    db.refresh(link)
+    db.refresh(record)
+    return {
+        "finding_id": finding.id,
+        "track_id": track.id,
+        "link_id": link.id,
+        "review_id": record.id,
+        "review_status": "association_confirmed",
+        "notice": f"已为该观察新建轨迹“{track.label}”，后续跨年报告可继续关联。",
+    }
