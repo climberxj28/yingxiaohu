@@ -42,12 +42,24 @@ import { ReportMediaPanel } from './ReportMediaPanel'
 import { AssociationWorkbench } from './AssociationWorkbench'
 import { AgentChatDrawer } from './AgentChatDrawer'
 import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
-import { HandDrawnBodyMap } from './HandDrawnBodyMap'
+import { HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
 import { PatientReportReader } from './PatientReportReader'
 import type { AuthUser, Authorization, Finding, FollowUpAssessment, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
 const roleNames: Record<Role, string> = { patient: '患者端', family: '子女端', nurse: '护士端' }
-const organNames: Record<string, string> = { all: '全部部位', lung: '肺部', liver: '肝脏', breast: '乳腺', thyroid: '甲状腺' }
+const organNames: Record<string, string> = {
+  all: '全部部位',
+  lung: '肺部',
+  liver: '肝脏',
+  breast: '乳腺',
+  thyroid: '甲状腺',
+  heart: '心脏',
+  stomach: '胃',
+  kidney: '肾脏',
+  small_intestine: '小肠',
+  large_intestine: '大肠',
+  bladder: '膀胱',
+}
 const statusNames: Record<string, string> = {
   pending: '待护士核对',
   information_checked: '信息已核对',
@@ -420,7 +432,7 @@ function App() {
   const reports =
     data?.reports.filter(
       r =>
-        (organ === 'all' || r.findings.some(f => f.organ === organ)) &&
+        reportMatchesOrgan(r, organ) &&
         `${r.title}${r.exam_date}${r.report_code}`.toLowerCase().includes(query.toLowerCase())
     ) || []
   const totalPoints = data?.timeline?.tracks.reduce((sum, t) => sum + t.points.length, 0) || 0
@@ -818,9 +830,7 @@ function App() {
                       selectedOrgan={organ}
                       onSelectOrgan={nextOrgan => {
                         setOrgan(nextOrgan)
-                        const nextList = data.reports.filter(
-                          r => nextOrgan === 'all' || r.findings.some(f => f.organ === nextOrgan)
-                        )
+                        const nextList = data.reports.filter(r => reportMatchesOrgan(r, nextOrgan))
                         setActiveReaderReportId(nextList[0]?.id ?? null)
                       }}
                       organStatuses={data.followupAssessment?.organ_statuses}

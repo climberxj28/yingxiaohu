@@ -231,14 +231,28 @@
 .bodymap-header h3{font-size:15px;font-weight:650;color:#234247;line-height:1.4}
 .bodymap-reset{font-size:11px;padding:5px 10px;border-radius:999px;border:1px solid #d5e4df!important;background:#f5faf8!important;color:#3d6b64;white-space:nowrap}
 .bodymap-reset.active,.bodymap-reset:hover{background:#0c8581!important;color:#fff;border-color:#0c8581!important}
-.bodymap-canvas{flex:1;display:flex;align-items:center;justify-content:center}
-.bodymap-svg{width:100%;max-width:348px;height:auto;display:block}
-.organ-node,.organ-tag-group{cursor:pointer;transition:transform .16s ease,opacity .16s ease}
-.organ-node:hover,.organ-tag-group:hover{opacity:.92}
-.organ-node.is-selected{filter:drop-shadow(0 3px 8px rgba(12,133,129,.28))}
-.bodymap-legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:11px;color:#6c827e;padding-top:6px;border-top:1px dashed #e5eeeb}
-.bodymap-legend span{display:inline-flex;align-items:center;gap:5px}
-.bodymap-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.bodymap-canvas{flex:1;display:flex;align-items:center;justify-content:center;padding:4px 0}
+.bodymap-stage{position:relative;width:100%;max-width:270px;aspect-ratio:642/1038;border-radius:12px;background:#ffffff;border:0;overflow:hidden;user-select:none}
+.bodymap-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;transition:opacity .22s ease,filter .22s ease,transform .22s ease}
+.bodymap-body{z-index:1;opacity:.96}
+.bodymap-context-organ{opacity:.58}
+.bodymap-context-organ.dimmed{opacity:.22}
+.bodymap-organ-img{opacity:.92}
+.bodymap-organ-img.has-reports{filter:drop-shadow(0 2px 5px rgba(70,126,79,.22))}
+.bodymap-organ-img.is-muted{opacity:.28;filter:saturate(.55)}
+.bodymap-organ-img.is-selected{opacity:1;filter:drop-shadow(0 0 8px rgba(184,86,90,.45)) contrast(1.06);transform:scale(1.025)}
+.bodymap-hotspot{position:absolute;background:transparent!important;border:0!important;outline:none;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.bodymap-hotspot:focus-visible{outline:none}
+.organ-dot-marker{width:10px;height:10px;border-radius:50%;background:#ffffff;border:1.8px solid rgba(110,126,122,.55);box-shadow:0 0 0 3px rgba(255,255,255,.75),0 2px 5px rgba(45,65,60,.16);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.bodymap-hotspot:hover .organ-dot-marker{transform:scale(1.22);border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px rgba(255,255,255,.88),0 2px 7px rgba(45,65,60,.22)}
+.organ-dot-marker.active{transform:scale(1.28);background:#ffffff;border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px color-mix(in srgb,var(--role-main,#cae3c8) 70%,transparent),0 2px 8px rgba(45,65,60,.22)}
+.bodymap-organ-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:8px;border-top:1px dashed #e5eeeb}
+.bodymap-pill{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:8px;border:1px solid #e1eae6!important;background:#fafcfb!important;color:#314a46;font-size:11.5px;transition:all .16s ease}
+.bodymap-pill:hover{border-color:var(--role-strong,#467e4f)!important;background:var(--role-soft,#f1f8f0)!important}
+.bodymap-pill.active{border-color:var(--role-strong,#467e4f)!important;background:var(--role-soft,#f1f8f0)!important;color:var(--role-deep,#2d5734)}
+.bodymap-pill i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.bodymap-pill strong{font-weight:600}
+.bodymap-pill span{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:999px;background:#fff;border:1px solid #dce6e2;color:#667c78}
 
 .bodymap-reports-panel{display:flex;flex-direction:column}
 .bodymap-report-cards{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow-y:auto;padding-right:4px}

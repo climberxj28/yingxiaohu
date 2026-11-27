@@ -135,7 +135,14 @@ def fetch_patient_canonical_facts(
                 select(FollowUpTask).where(FollowUpTask.patient_id == patient_id).order_by(FollowUpTask.id)
             ).all()
         )
+        has_reports = len(reports_out) > 0
         for task in tasks:
+            # 患者已上传过报告后，不再向 Agent 暴露“上传首份检查报告”的新手引导占位待办，避免误报。
+            if has_reports and (
+                (isinstance(task.evidence, dict) and task.evidence.get("onboarding") is True)
+                or task.title == "上传首份检查报告"
+            ):
+                continue
             tasks_out.append(
                 {
                     "id": task.id,
