@@ -492,3 +492,55 @@ class MemoryLinkOut(OrmSchema):
     target_id: str
     evidence: dict
     created_at: datetime
+
+
+class SideBySideItemOut(BaseModel):
+    organ: str
+    organ_cn: str
+    location: str = ""
+    original_excerpt: str
+    plain_explanation: str
+    size_note: str = ""
+    cited_knowledge_titles: list[str] = Field(default_factory=list)
+    needs_nurse_confirm: bool = False
+
+
+class ReportExplanationOut(OrmSchema):
+    id: int
+    report_id: int
+    patient_id: int
+    plain_summary: str
+    side_by_side_items: list[dict]
+    key_takeaways: list[str]
+    knowledge_citations: list[dict]
+    memory_citations: list[dict]
+    uncertain_terms: list[str]
+    ticket_ids: list[int]
+    llm_executed: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class ReportAskNurseRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    question: str = Field(min_length=2, max_length=500)
+    organ: Literal["lung", "liver", "breast", "thyroid", "general"] = "general"
+    excerpt: str = Field(default="", max_length=400)
+
+
+class FollowUpAssessmentOut(OrmSchema):
+    id: int
+    patient_id: int
+    trigger_report_id: int | None = None
+    needs_followup: str
+    risk_tier: str
+    headline: str
+    summary: str
+    recommended_action: str
+    matched_rules: list[dict]
+    organ_statuses: dict
+    unknown_gaps: list[dict]
+    ticket_ids: list[int]
+    rule_version: str
+    llm_executed: bool
+    created_at: datetime

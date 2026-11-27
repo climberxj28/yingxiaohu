@@ -54,6 +54,7 @@ from .schemas import (
     EscalateMessageRequest,
     FindingOut,
     FindingUpdate,
+    FollowUpAssessmentOut,
     KnowledgeEntryCreate,
     KnowledgeEntryOut,
     KnowledgeEntryUpdate,
@@ -64,6 +65,8 @@ from .schemas import (
     PatientMemoryUpdate,
     PatientOut,
     RegisterRequest,
+    ReportAskNurseRequest,
+    ReportExplanationOut,
     ReportMetaUpdate,
     ReportOut,
     ReviewCreate,
@@ -103,6 +106,14 @@ from .services.ocr_service import (
     extract_document_text,
 )
 from .services.report_parser import OcrScanDraft, build_ocr_scan_draft
+from .services.report_explainer_service import (
+    create_report_nurse_question,
+    get_or_create_report_explanation,
+)
+from .services.followup_triage_service import (
+    evaluate_patient_followup,
+    get_latest_followup_assessment,
+)
 from .services.rule_catalog import load_catalog
 
 
@@ -407,7 +418,13 @@ def enter_report(
     db: Session = Depends(get_db),
 ):
     ensure_patient_access(db, user, patient_id, allow_family=False)
-    return create_manual_report(db, patient_id, payload, submitter=user)
+    report = create_manual_report(db, patient_id, payload, submitter=user)
+    try:
+        # 每次有新报告入库，自动基于规则库危险程度准则更新一次患者复查判定快照（遇未知知识自动转护士核实）。
+        evaluate_patient_followup(db, patient_id=patient_id, trigger_report_id=report.id)
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("[FollowUpTriage] 新报告自动评估失败 report_id=%s", report.id)
+    return report
 
 
 @app.patch("/api/findings/{finding_id}", response_model=FindingOut)
@@ -962,3 +979,89 @@ def get_memory_graph(
         and item.source_type != "chat_message"
     ]
     return [MemoryLinkOut.model_validate(item) for item in filtered]
+
+
+@app.get("/api/reports/{report_id}/patient-explanation", response_model=ReportExplanationOut)
+async def get_report_patient_explanation(
+    report_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """获取患者观看版通俗报告解读（对照原报告，医学知识来源于 Agent 记忆，盲区自动转护士核实）。"""
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(404, "未找到报告")
+    ensure_patient_access(db, user, report.patient_id)
+    record = await run_in_threadpool(get_or_create_report_explanation, db, report_id=report_id, force_regenerate=False)
+    return ReportExplanationOut.model_validate(record)
+
+
+@app.post("/api/reports/{report_id}/patient-explanation/regenerate", response_model=ReportExplanationOut)
+async def regenerate_report_patient_explanation(
+    report_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """基于最新 Agent 记忆（含护士新沉淀的知识卡片）重新生成患者观看版通俗解读。"""
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(404, "未找到报告")
+    ensure_patient_access(db, user, report.patient_id)
+    record = await run_in_threadpool(get_or_create_report_explanation, db, report_id=report_id, force_regenerate=True)
+    return ReportExplanationOut.model_validate(record)
+
+
+@app.post("/api/reports/{report_id}/ask-nurse", response_model=TicketBriefOut, status_code=201)
+def ask_nurse_about_report(
+    report_id: int,
+    payload: ReportAskNurseRequest,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """患者/家属在阅读通俗版报告时，遇到不明白的词句一键发起护士核实工单。"""
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(404, "未找到报告")
+    ensure_patient_access(db, user, report.patient_id)
+    ticket = create_report_nurse_question(
+        db,
+        report_id=report_id,
+        user=user,
+        question=payload.question,
+        organ=payload.organ,
+        excerpt=payload.excerpt,
+    )
+    return TicketBriefOut(
+        id=ticket.id,
+        ticket_type=ticket.ticket_type,
+        priority=ticket.priority,
+        status=ticket.status,
+        is_new=True,
+        question_for_nurse=ticket.question_for_nurse,
+    )
+
+
+@app.get("/api/patients/{patient_id}/followup-assessment", response_model=FollowUpAssessmentOut)
+async def get_patient_followup_assessment(
+    patient_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """加载患者首页面板的 Agent 规则库复查判定快照（若暂无快照则自动评估一次）。"""
+    ensure_patient_access(db, user, patient_id)
+    snap = await run_in_threadpool(get_latest_followup_assessment, db, patient_id=patient_id, auto_compute=True)
+    if snap is None:
+        raise HTTPException(404, "暂无复查评估记录")
+    return FollowUpAssessmentOut.model_validate(snap)
+
+
+@app.post("/api/patients/{patient_id}/followup-assessment/refresh", response_model=FollowUpAssessmentOut)
+async def refresh_patient_followup_assessment(
+    patient_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """手动触发基于规则库危险程度准则的复查评估刷新（新报告入库也会自动触发）。"""
+    ensure_patient_access(db, user, patient_id)
+    snap = await run_in_threadpool(evaluate_patient_followup, db, patient_id=patient_id)
+    return FollowUpAssessmentOut.model_validate(snap)

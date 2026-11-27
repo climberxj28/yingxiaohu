@@ -286,3 +286,41 @@ class MemoryLink(Base):
     target_id: Mapped[str] = mapped_column(String(60), index=True)
     evidence: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ReportExplanation(Base):
+    """患者观看版通俗报告解读：对照原报告生成简易明了的文字说明，医学知识来源于 Agent 记忆（L3 知识库 + L2 患者记忆）。"""
+    __tablename__ = "report_explanations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id"), unique=True, index=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    plain_summary: Mapped[str] = mapped_column(Text, default="")
+    side_by_side_items: Mapped[list] = mapped_column(JSON, default=list)
+    key_takeaways: Mapped[list] = mapped_column(JSON, default=list)
+    knowledge_citations: Mapped[list] = mapped_column(JSON, default=list)
+    memory_citations: Mapped[list] = mapped_column(JSON, default=list)
+    uncertain_terms: Mapped[list] = mapped_column(JSON, default=list)
+    ticket_ids: Mapped[list] = mapped_column(JSON, default=list)
+    llm_executed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class FollowUpAssessmentSnapshot(Base):
+    """Agent 基于规则库危险程度准则生成的患者复查判定快照，每次新报告入库自动更新并加载至患者首页面板。"""
+    __tablename__ = "followup_assessment_snapshots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    trigger_report_id: Mapped[int | None] = mapped_column(ForeignKey("reports.id"), nullable=True)
+    needs_followup: Mapped[str] = mapped_column(String(40), default="monitor_or_nurse_confirm")
+    risk_tier: Mapped[str] = mapped_column(String(30), default="uncertain")
+    headline: Mapped[str] = mapped_column(String(180), default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    recommended_action: Mapped[str] = mapped_column(Text, default="")
+    matched_rules: Mapped[list] = mapped_column(JSON, default=list)
+    organ_statuses: Mapped[dict] = mapped_column(JSON, default=dict)
+    unknown_gaps: Mapped[list] = mapped_column(JSON, default=list)
+    ticket_ids: Mapped[list] = mapped_column(JSON, default=list)
+    rule_version: Mapped[str] = mapped_column(String(60), default="0.2.0-review.20261126")
+    llm_executed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

@@ -42,7 +42,9 @@ import { ReportMediaPanel } from './ReportMediaPanel'
 import { AssociationWorkbench } from './AssociationWorkbench'
 import { AgentChatDrawer } from './AgentChatDrawer'
 import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
-import type { AuthUser, Authorization, Finding, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
+import { HandDrawnBodyMap } from './HandDrawnBodyMap'
+import { PatientReportReader } from './PatientReportReader'
+import type { AuthUser, Authorization, Finding, FollowUpAssessment, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
 const roleNames: Record<Role, string> = { patient: '患者端', family: '子女端', nurse: '护士端' }
 const organNames: Record<string, string> = { all: '全部部位', lung: '肺部', liver: '肝脏', breast: '乳腺', thyroid: '甲状腺' }
@@ -68,6 +70,7 @@ type Data = {
   timeline: Timeline | null
   tasks: Task[]
   authorization: Authorization | null
+  followupAssessment: FollowUpAssessment | null
   queue: Report[]
   openTicketsCount: number
 }
@@ -85,6 +88,9 @@ function App() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<Report | null>(null)
+  const [dialogTab, setDialogTab] = useState<'patient' | 'original'>('patient')
+  const [activeReaderReportId, setActiveReaderReportId] = useState<number | null>(null)
+  const [refreshingAssessment, setRefreshingAssessment] = useState(false)
   const [organ, setOrgan] = useState('all')
   const [query, setQuery] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
@@ -168,11 +174,12 @@ function App() {
         if (activePatient && activePatient.id !== selectedPatientId) {
           setSelectedPatientId(activePatient.id)
         }
-        const [reports, timeline, tasks, authorization, queue, openTickets] = await Promise.all([
+        const [reports, timeline, tasks, authorization, followupAssessment, queue, openTickets] = await Promise.all([
           activePatient ? api.reports(activePatient.id) : Promise.resolve([]),
           activePatient ? api.timeline(activePatient.id) : Promise.resolve(null),
           activePatient ? api.tasks(activePatient.id) : Promise.resolve([]),
           activePatient ? api.authorizations(activePatient.id) : Promise.resolve(null),
+          activePatient ? api.followupAssessment(activePatient.id).catch(() => null) : Promise.resolve(null),
           user.role === 'nurse' ? api.reviewQueue() : Promise.resolve([]),
           user.role === 'nurse' ? api.nurseTickets('open') : Promise.resolve([]),
         ])
@@ -184,6 +191,7 @@ function App() {
           timeline,
           tasks,
           authorization,
+          followupAssessment,
           queue,
           openTicketsCount: openTickets.length,
         })
@@ -248,8 +256,9 @@ function App() {
     setMobileMenu(false)
   }
 
-  const openReport = (report: Report) => {
+  const openReport = (report: Report, initialTab?: 'patient' | 'original') => {
     setSelected(report)
+    setDialogTab(initialTab ?? (role === 'nurse' ? 'original' : 'patient'))
     setNote('')
     setSaveError('')
     setAction('information_checked')
@@ -258,6 +267,20 @@ function App() {
     setEditingTitle(false)
     setTitleDraft(report.title)
     setTitleError('')
+  }
+
+  const handleRefreshAssessment = async () => {
+    if (!data?.patient || refreshingAssessment) return
+    setRefreshingAssessment(true)
+    try {
+      const updated = await api.refreshFollowupAssessment(data.patient.id)
+      setData(prev => (prev ? { ...prev, followupAssessment: updated } : prev))
+      setNotice('已根据规则库危险程度准则重新评估复查建议。')
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '重新评估失败，请稍后重试。')
+    } finally {
+      setRefreshingAssessment(false)
+    }
   }
 
   const openReportById = async (reportId: number) => {
@@ -403,24 +426,19 @@ function App() {
   const totalPoints = data?.timeline?.tracks.reduce((sum, t) => sum + t.points.length, 0) || 0
   const years = data?.reports.map(report => report.exam_date.slice(0, 4)).sort() || []
   const heading =
-    view === 'home'
-      ? role === 'nurse'
-        ? '让每一次核对，都有据可循。'
-        : role === 'family'
-        ? '关心家人，从看懂变化开始。'
-        : '每一份报告，都值得被好好记住。'
-      : ({
-          reports: '把历年报告，放在一起。',
-          timeline: '看见时间里的每一次变化。',
-          tasks: '让接下来的安排，清晰可见。',
-          authorization: '有边界的共享，更安心的陪伴。',
-          review: '从原文到记录，逐项核对。',
-          rules: '看清每条规则，也看清依据。',
-          intake: '拍照或上传报告，轻松建档。',
-          associations: '沿着时间，核对每一条关联。',
-          tickets: '核实 AI 疑问，同步患者与家属。',
-          knowledge: '治理共享科普知识，守住患者私聊边界。',
-        } as Partial<Record<View, string>>)[view]
+    ({
+      home: role === 'nurse' ? '工作台总览' : '健康总览',
+      reports: '检查报告',
+      timeline: '健康时间轴',
+      tasks: '复查待办',
+      authorization: '家庭授权',
+      review: '报告审核',
+      rules: '规则资料库',
+      intake: '上传报告',
+      associations: '关联核对',
+      tickets: 'AI 待确认',
+      knowledge: 'AI 知识治理库',
+    } as Partial<Record<View, string>>)[view]
 
   const showAgentDock = (role === 'patient' || role === 'family') && Boolean(data?.patient)
   // 仅在围绕特定患者档案的页面显示患者档案条与搜索切换器，全院全局页面（待审核、AI待确认、知识库、规则库）与上传页隐藏
@@ -437,7 +455,7 @@ function App() {
   })
 
   return (
-    <div className={`app-shell ${showAgentDock && agentOpen ? 'with-agent-open' : ''}`}>
+    <div className={`app-shell role-${role} ${showAgentDock && agentOpen ? 'with-agent-open' : ''}`}>
       <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}>
         <a
           className="brand"
@@ -455,7 +473,6 @@ function App() {
             <strong>
               影小护<span className="brand-dot">.</span>
             </strong>
-            <small>守护健康，连接家人</small>
           </span>
         </a>
         <div className="workspace-label">
@@ -472,13 +489,8 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-note">
-          <span className="small-icon">
-            <HeartHandshake size={23} />
-          </span>
-          <strong>陪伴，不止于一份报告</strong>
-          <p>串联历年记录，让家人的每一份关心都有迹可循。</p>
           <button onClick={() => setInfo('about')}>
-            了解影小护 <ChevronRight size={15} />
+            <Info size={14} /> 关于影小护 <ChevronRight size={14} />
           </button>
         </div>
         <div className="sidebar-bottom">
@@ -522,19 +534,9 @@ function App() {
         </header>
 
         <main>
-          <div className="page-eyebrow">
-            <span className="eyebrow-line" /> YINGXIAOHU · {role === 'nurse' ? 'NURSE WORKSPACE' : role === 'family' ? 'FAMILY CARE' : 'PATIENT HEALTH'}
-          </div>
           <div className="page-heading">
             <div>
               <h1>{heading}</h1>
-              <p>
-                {role === 'nurse'
-                  ? '审核患者上传的检查报告，核对原文、修正偏差并维护跨年轨迹。'
-                  : role === 'family'
-                  ? '查看已绑定家人的历年检查报告与尺寸变化。'
-                  : '上传历年检查报告，经护士核对后在时间轴中清晰回看变化。'}
-              </p>
             </div>
             <button className="button secondary refresh-button" onClick={() => void refresh()} disabled={loading}>
               <RefreshCw size={16} className={loading ? 'spin' : ''} /> 刷新数据
@@ -668,22 +670,19 @@ function App() {
                 <>
                   <section className="hero-card">
                     <div className="hero-copy">
-                      <span className="hero-kicker">
-                        <span /> 连续记录 · 用心守护
-                      </span>
                       <h2>
                         {role === 'nurse'
-                          ? '从一份报告，到一条完整的记录'
+                          ? `待核对报告 ${data.queue.length} 份`
                           : role === 'family'
-                          ? '把家人的健康，放在心上'
-                          : '报告有归处，健康有记录'}
+                          ? '家人健康档案'
+                          : '我的健康档案'}
                       </h2>
                       <p>
                         {role === 'nurse'
-                          ? `目前全院有 ${data.queue.length} 份患者报告等待信息核对。查看原文证据、修正识别误差并记录核对意见。`
+                          ? '核对原文与病灶字段，维护跨年轨迹。'
                           : role === 'family'
-                          ? '一处查看家人历年检查报告与尺寸变化，让每一次关心都有据可循。'
-                          : '拍照或上传 PDF 报告，自动识别并交由护士核对，跨年变化一目了然。'}
+                          ? '查看已绑定家人的报告与复查状态。'
+                          : '上传检查报告，查看通俗解读与复查建议。'}
                       </p>
                       <button
                         className="button hero-button"
@@ -698,7 +697,6 @@ function App() {
                         )}{' '}
                         {role === 'nurse' ? '进入审核工作台' : role === 'patient' ? '上传新检查报告' : '查看家人报告'}
                       </button>
-                      <span className="hero-caption">报告管理与随访辅助 · 不代替医生诊疗</span>
                     </div>
                     <HealthIllustration />
                   </section>
@@ -755,16 +753,15 @@ function App() {
               {(view === 'home' || view === 'timeline') && (
                 <div className="dashboard-grid">
                   <section className="panel timeline-panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>
-                          <span className="section-accent" />
-                          健康时间轴
-                        </h2>
-                        <p>把同一位置的记录，沿时间串联</p>
+                      <div className="panel-heading">
+                        <div>
+                          <h2>
+                            <span className="section-accent" />
+                            健康时间轴
+                          </h2>
+                        </div>
+                        <Badge tone="neutral">尺寸记录</Badge>
                       </div>
-                      <Badge tone="neutral">尺寸记录 · 非诊断</Badge>
-                    </div>
                     <div className="organ-tabs">
                       {Object.entries(organNames).map(([id, label]) => (
                         <button key={id} className={organ === id ? 'selected' : ''} onClick={() => setOrgan(id)}>
@@ -801,41 +798,125 @@ function App() {
                     )}
                   </section>
                   <aside className="right-stack">
-                    <section className="panel risk-card">
-                      <div className="panel-heading">
-                        <h2>{role === 'nurse' ? '规则与审核状态' : '风险提示卡片'}</h2>
-                        <span className="small-icon amber">
-                          <ShieldCheck size={19} />
-                        </span>
-                      </div>
-                      <Badge tone="amber">医学规则 · 未审核</Badge>
-                      <h3>等待专业审核</h3>
-                      <p>目前仅展示报告中的尺寸变化，尚未生成风险等级、临床判断或复查建议。</p>
-                      <div className="risk-divider" />
-                      <div className="mini-row">
-                        <span>规则状态</span>
-                        <strong>未启用</strong>
-                      </div>
-                      <div className="mini-row">
-                        <span>报告核对</span>
-                        <strong>
-                          {data.reports.some(r => r.review_status !== 'information_checked') ? '有待核对报告' : '全部已核对'}
-                        </strong>
-                      </div>
-                      <button className="text-button" onClick={() => (role === 'nurse' ? navigate('rules') : setInfo('rules'))}>
-                        {role === 'nurse' ? '查看规则资料' : '查看审核边界'} <ChevronRight size={15} />
-                      </button>
-                    </section>
-                    <section className="care-note">
-                      <HeartHandshake size={27} />
-                      <h3>多一份记录，多一份陪伴</h3>
-                      <p>变化需要结合完整情况，由专业医护人员判断。</p>
-                    </section>
+                    <FollowUpAssessmentCard
+                      assessment={data.followupAssessment}
+                      role={role}
+                      hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
+                      refreshing={refreshingAssessment}
+                      onRefresh={() => void handleRefreshAssessment()}
+                      onOpenRules={() => (role === 'nurse' ? navigate('rules') : setInfo('rules'))}
+                    />
                   </aside>
                 </div>
               )}
 
-              {(view === 'home' || view === 'reports') && (
+              {view === 'reports' && role !== 'nurse' && (
+                <section className="patient-reports-hub">
+                  <div className="patient-reports-top">
+                    <HandDrawnBodyMap
+                      reports={data.reports}
+                      selectedOrgan={organ}
+                      onSelectOrgan={nextOrgan => {
+                        setOrgan(nextOrgan)
+                        const nextList = data.reports.filter(
+                          r => nextOrgan === 'all' || r.findings.some(f => f.organ === nextOrgan)
+                        )
+                        setActiveReaderReportId(nextList[0]?.id ?? null)
+                      }}
+                      organStatuses={data.followupAssessment?.organ_statuses}
+                    />
+                    <div className="panel bodymap-reports-panel">
+                      <div className="panel-heading">
+                        <div>
+                          <h2>
+                            <span className="section-accent" />
+                            {organ === 'all' ? '全部器官检查报告' : `${organNames[organ]}相关报告`}
+                          </h2>
+                          <p>点击下方任意一份报告，即可查看影小护基于自身记忆生成的通俗对照版</p>
+                        </div>
+                        {role === 'patient' && (
+                          <button className="button primary" onClick={() => navigate('intake')}>
+                            <Upload size={16} /> 上传检查报告
+                          </button>
+                        )}
+                      </div>
+                      <div className="report-filters">
+                        <label className="search-field">
+                          <Search size={17} />
+                          <input
+                            aria-label="搜索报告"
+                            placeholder="搜索报告名称、年份或编号"
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                          />
+                        </label>
+                        <span>{reports.length} 份关联报告</span>
+                      </div>
+                      <div className="bodymap-report-cards">
+                        {reports.length ? (
+                          reports.map(r => {
+                            const activeId =
+                              activeReaderReportId && reports.some(item => item.id === activeReaderReportId)
+                                ? activeReaderReportId
+                                : reports[0]?.id
+                            const isSelected = r.id === activeId
+                            return (
+                              <button
+                                key={r.id}
+                                type="button"
+                                className={`bodymap-report-item ${isSelected ? 'active' : ''}`}
+                                onClick={() => setActiveReaderReportId(r.id)}
+                              >
+                                <div className="bodymap-report-item-top">
+                                  <strong>{r.title}</strong>
+                                  <Badge tone={r.review_status === 'information_checked' ? 'teal' : 'amber'}>
+                                    {statusNames[r.review_status] || r.review_status}
+                                  </Badge>
+                                </div>
+                                <p>
+                                  {r.exam_date} · {r.modality} · {r.institution}
+                                </p>
+                                <div className="bodymap-report-findings">
+                                  {r.findings.map(f => (
+                                    <span key={f.id}>
+                                      {organNames[f.organ] || f.organ} · {f.location} {f.size_mm}mm
+                                    </span>
+                                  ))}
+                                </div>
+                              </button>
+                            )
+                          })
+                        ) : (
+                          <EmptyState
+                            text={organ === 'all' ? '暂无检查报告' : `${organNames[organ]}暂无关联检查报告`}
+                            detail={
+                              organ === 'all'
+                                ? '点击上方「上传检查报告」拍照或上传 PDF。'
+                                : '可点击人体图中的其他器官，或点击「全部部位」查看全部报告。'
+                            }
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {(() => {
+                    const activeReport =
+                      reports.find(item => item.id === activeReaderReportId) || reports[0] || null
+                    if (!activeReport) return null
+                    return (
+                      <section className="panel">
+                        <PatientReportReader
+                          report={activeReport}
+                          onOpenOriginalDialog={() => openReport(activeReport, 'original')}
+                          onTicketCreated={id => setNotice(`已向护理团队发起核实工单 #${id}，核实后会同步更新。`)}
+                        />
+                      </section>
+                    )
+                  })()}
+                </section>
+              )}
+
+              {(view === 'home' || (view === 'reports' && role === 'nurse')) && (
                 <section className="panel report-panel">
                   <div className="panel-heading">
                     <div>
@@ -847,11 +928,7 @@ function App() {
                     </div>
                     {view === 'home' ? (
                       <button className="text-button" onClick={() => navigate('reports')}>
-                        全部报告 <ChevronRight size={16} />
-                      </button>
-                    ) : role === 'patient' ? (
-                      <button className="button primary" onClick={() => navigate('intake')}>
-                        <Upload size={16} /> 上传检查报告
+                        {role === 'nurse' ? '全部报告' : '器官导览与通俗解读'} <ChevronRight size={16} />
                       </button>
                     ) : null}
                   </div>
@@ -980,11 +1057,10 @@ function App() {
 
               <footer className="page-footer">
                 <span>
-                  <ShieldCheck size={15} /> 影小护 · 让关怀有迹可循
+                  <ShieldCheck size={15} /> 影小护
                 </span>
-                <span>患者上传 · 护士核对 · 跨年随访原型</span>
                 <span className="api-state">
-                  <span className="status-light" /> API 已连接 · SQLite
+                  <span className="status-light" /> API 已连接
                 </span>
               </footer>
             </>
@@ -1013,8 +1089,38 @@ function App() {
       )}
 
       {selected && (
-        <Dialog title="报告详情与来源证据" onClose={() => setSelected(null)} wide>
-          <div className="detail-title">
+        <Dialog title={role === 'nurse' ? '报告详情与来源证据' : '检查报告查看'} onClose={() => setSelected(null)} wide>
+          {role !== 'nurse' && (
+            <div className="dialog-mode-tabs" role="tablist" aria-label="报告查看模式">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dialogTab === 'patient'}
+                className={dialogTab === 'patient' ? 'active' : ''}
+                onClick={() => setDialogTab('patient')}
+              >
+                <Sparkles size={15} /> 患者观看版（通俗对照）
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dialogTab === 'original'}
+                className={dialogTab === 'original' ? 'active' : ''}
+                onClick={() => setDialogTab('original')}
+              >
+                <FileText size={15} /> 原报告与核对证据
+              </button>
+            </div>
+          )}
+
+          {role !== 'nurse' && dialogTab === 'patient' ? (
+            <PatientReportReader
+              report={selected}
+              onTicketCreated={id => setNotice(`已向护理团队发起核实工单 #${id}，核实后会同步更新。`)}
+            />
+          ) : (
+            <>
+              <div className="detail-title">
             <div>
               {selected.patient_name && (
                 <Badge tone="neutral">
@@ -1268,6 +1374,8 @@ function App() {
               </button>
             </form>
           )}
+            </>
+          )}
         </Dialog>
       )}
 
@@ -1329,6 +1437,135 @@ function App() {
         </Dialog>
       )}
     </div>
+  )
+}
+
+function FollowUpAssessmentCard({
+  assessment,
+  role,
+  hasPendingReports,
+  refreshing,
+  onRefresh,
+  onOpenRules,
+}: {
+  assessment: FollowUpAssessment | null
+  role: Role
+  hasPendingReports: boolean
+  refreshing: boolean
+  onRefresh: () => void
+  onOpenRules: () => void
+}) {
+  const tierMeta: Record<string, { label: string; tone: string; cls: string }> = {
+    high: { label: '建议尽快复查', tone: 'coral', cls: 'tier-high' },
+    moderate: { label: '建议定期复查', tone: 'amber', cls: 'tier-moderate' },
+    low: { label: '常规健康观察', tone: 'teal', cls: 'tier-low' },
+    uncertain: { label: '待护士核实信息', tone: 'neutral', cls: 'tier-uncertain' },
+  }
+
+  if (!assessment) {
+    return (
+      <section className="panel risk-card">
+        <div className="panel-heading">
+          <h2>{role === 'nurse' ? '规则与审核状态' : 'AI 复查评估面板'}</h2>
+          <span className="small-icon amber">
+            <ShieldCheck size={19} />
+          </span>
+        </div>
+        <Badge tone="amber">等待评估</Badge>
+        <h3>暂未生成复查研判</h3>
+        <p>上传检查报告后，影小护会自动对照规则库危险程度准则为您评估是否需要复查。</p>
+      </section>
+    )
+  }
+
+  const meta = tierMeta[assessment.risk_tier] || tierMeta.uncertain
+  const organList = Object.values(assessment.organ_statuses || {})
+
+  return (
+    <section className={`panel risk-card followup-card ${meta.cls}`}>
+      <div className="panel-heading">
+        <h2>{role === 'nurse' ? 'AI 规则复查研判' : 'AI 复查评估面板'}</h2>
+        <button
+          type="button"
+          className="icon-button"
+          title="重新按规则库评估"
+          aria-label="重新按规则库评估"
+          onClick={onRefresh}
+          disabled={refreshing}
+        >
+          <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
+        </button>
+      </div>
+      <div className="followup-badge-row">
+        <span className={`followup-tier-pill ${meta.cls}`}>{meta.label}</span>
+        <span className="followup-auto-tag">新报告自动更新</span>
+      </div>
+      <h3>{assessment.headline}</h3>
+      <p>{assessment.summary}</p>
+      {assessment.recommended_action && (
+        <div className="followup-action-box">
+          <strong>下一步建议：</strong>
+          <span>{assessment.recommended_action}</span>
+        </div>
+      )}
+
+      {assessment.matched_rules.length > 0 && (
+        <div className="followup-rules-wrap">
+          <span className="followup-sub-label">触发的规则库准则</span>
+          <div className="followup-rule-chips">
+            {assessment.matched_rules.slice(0, 4).map(r => (
+              <span key={r.rule_id} className={`followup-rule-chip ${r.severity}`} title={r.reason}>
+                <b>{r.rule_id}</b> {r.title}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {organList.length > 0 && (
+        <div className="followup-organ-list">
+          {organList.map(item => (
+            <div key={item.organ} className="mini-row">
+              <span>{item.organ_cn}最新记录</span>
+              <strong>
+                {item.latest_size_mm} mm
+                {item.delta_mm !== null ? ` (${item.delta_mm >= 0 ? '+' : ''}${item.delta_mm}mm)` : ''}
+              </strong>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {assessment.unknown_gaps.length > 0 && (
+        <div className="followup-gap-alert">
+          <Info size={14} />
+          <span>
+            遇到 {assessment.unknown_gaps.length} 项不确定知识/规则边界，已自动转请护士核实
+            {assessment.ticket_ids.length > 0 ? `（工单 ${assessment.ticket_ids.map(id => `#${id}`).join('、')}）` : ''}。
+          </span>
+        </div>
+      )}
+
+      <div className="risk-divider" />
+      <div className="mini-row">
+        <span>报告核对</span>
+        <strong>{hasPendingReports ? '有待核对报告' : '全部已核对'}</strong>
+      </div>
+      <div className="mini-row">
+        <span>更新于</span>
+        <strong>
+          {new Date(assessment.created_at.endsWith('Z') ? assessment.created_at : `${assessment.created_at}Z`).toLocaleString('zh-CN', {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </strong>
+      </div>
+      <button className="text-button" onClick={onOpenRules}>
+        {role === 'nurse' ? '查看规则资料库' : '查看规则依据与边界'} <ChevronRight size={15} />
+      </button>
+    </section>
   )
 }
 

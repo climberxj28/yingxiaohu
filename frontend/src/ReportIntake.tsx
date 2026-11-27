@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { AlertTriangle, Check, FileSearch, Image as ImageIcon, Info, LoaderCircle, Plus, ScanLine, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, FileSearch, Image as ImageIcon, LoaderCircle, Plus, ScanLine, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type {
   ExtractedFigure,
@@ -194,39 +194,20 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
 
   return (
     <form className="intake-workspace" onSubmit={event => void submit(event)}>
-      <div className="workflow-intro">
-        <div>
-          <span className="workflow-eyebrow">
-            <ScanLine size={16} /> 患者端 · 拍照或上传 PDF 报告
-          </span>
-          <h2>上传检查报告，自动识别并交给护士核对。</h2>
-          <p>
-            上传电子 PDF 或手机拍摄的书面检查报告单，系统会自动提取原文与病灶尺寸；确认后提交给护士审核并纳入您的跨年健康时间轴。
-          </p>
-        </div>
-      </div>
-
-      <div className="notice-box">
-        <Info size={18} />
-        <p>
-          请上传医院出具的书面文字报告单（非纯胶片原图）。提交后报告会进入护士审核队列，由护士逐项核对原文与尺寸，不自动生成医学诊断或复查日期。
-        </p>
-      </div>
-
       <section className="panel intake-section">
         <div className="workflow-section-heading">
           <span>01</span>
           <div>
             <h2>上传 PDF 或报告图片扫描</h2>
-            <p>电子 PDF 无损直提，纸质报告照片经本地 RapidOCR 识别并自动预填下方内容。</p>
+            <p>OCR 识别</p>
           </div>
         </div>
 
         <label className={`text-file-picker ocr-file-picker ${scanning ? 'is-busy' : ''}`}>
           {scanning ? <LoaderCircle size={24} className="spin" /> : <ScanLine size={24} />}
           <span>
-            <strong>{scanning ? '正在执行 OCR 扫描与字段识别…' : '点击选择或拍照上传检查报告（PDF / 图片）'}</strong>
-            <small>支持 PDF / PNG / JPG / WEBP / BMP · 最大 10MB · 识别后自动回填下方信息</small>
+            <strong>{scanning ? '正在执行 OCR 识别…' : '点击选择或拍照上传报告'}</strong>
+            <small>支持 PDF / 图片，最大 10MB</small>
           </span>
           <input
             type="file"

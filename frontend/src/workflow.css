@@ -221,3 +221,286 @@
 .ticket-fig-item{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #d5e4dc;border-radius:8px;overflow:hidden;background:#11171a;text-decoration:none;width:112px}
 .ticket-fig-item img{width:112px;height:86px;object-fit:contain;display:block}
 .ticket-fig-item span{font-size:10px;color:#d6e7df;padding:2px 6px 5px}
+
+/* Feature 1: Hand-drawn anatomical body map & Patient-friendly side-by-side report reader */
+.patient-reports-hub{display:flex;flex-direction:column;gap:20px;margin-bottom:24px}
+.patient-reports-top{display:grid;grid-template-columns:minmax(310px,375px) minmax(0,1fr);gap:20px;align-items:stretch}
+.bodymap-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px 18px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.bodymap-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.bodymap-kicker{display:inline-block;font-size:11px;font-weight:650;color:#2c847d;letter-spacing:.6px;margin-bottom:4px}
+.bodymap-header h3{font-size:15px;font-weight:650;color:#234247;line-height:1.4}
+.bodymap-reset{font-size:11px;padding:5px 10px;border-radius:999px;border:1px solid #d5e4df!important;background:#f5faf8!important;color:#3d6b64;white-space:nowrap}
+.bodymap-reset.active,.bodymap-reset:hover{background:#0c8581!important;color:#fff;border-color:#0c8581!important}
+.bodymap-canvas{flex:1;display:flex;align-items:center;justify-content:center}
+.bodymap-svg{width:100%;max-width:348px;height:auto;display:block}
+.organ-node,.organ-tag-group{cursor:pointer;transition:transform .16s ease,opacity .16s ease}
+.organ-node:hover,.organ-tag-group:hover{opacity:.92}
+.organ-node.is-selected{filter:drop-shadow(0 3px 8px rgba(12,133,129,.28))}
+.bodymap-legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:11px;color:#6c827e;padding-top:6px;border-top:1px dashed #e5eeeb}
+.bodymap-legend span{display:inline-flex;align-items:center;gap:5px}
+.bodymap-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+
+.bodymap-reports-panel{display:flex;flex-direction:column}
+.bodymap-report-cards{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow-y:auto;padding-right:4px}
+.bodymap-report-item{width:100%;text-align:left;padding:13px 15px;border-radius:10px;border:1px solid #e2ece9!important;background:#fbfdfc!important;display:flex;flex-direction:column;gap:6px;transition:border-color .16s,background .16s,box-shadow .16s}
+.bodymap-report-item:hover{border-color:#8cc4b9!important;background:#f3faf8!important}
+.bodymap-report-item.active{border-color:#0c8581!important;background:#eaf6f4!important;box-shadow:0 3px 12px rgba(12,133,129,.1)}
+.bodymap-report-item-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bodymap-report-item-top strong{font-size:14px;color:#214449;font-weight:650}
+.bodymap-report-item>p{font-size:12px;color:#6f8884;margin:0}
+.bodymap-report-findings{display:flex;flex-wrap:wrap;gap:6px}
+.bodymap-report-findings span{font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #d7e7e2;color:#2e6b62}
+
+.patient-reader{display:flex;flex-direction:column;gap:16px}
+.patient-reader-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #e7f0ed}
+.patient-reader-eyebrow{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:#0c8581;background:#eaf6f3;padding:3px 9px;border-radius:999px;margin-bottom:7px}
+.patient-reader-head h3{font-size:19px;font-weight:650;color:#214449;margin:0 0 5px}
+.patient-reader-head p{font-size:12px;color:#738b87;margin:0}
+.patient-reader-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reader-loading,.reader-error{display:flex;align-items:center;gap:10px;padding:22px 16px;border-radius:10px;background:#f5faf8;color:#3d6b64;font-size:13px}
+.reader-error{background:#fef2f0;color:#a53c2f}
+.reader-summary-box{background:linear-gradient(125deg,#edf7f4,#f7fbf9);border:1px solid #d4e8e1;border-radius:11px;padding:16px 18px}
+.reader-summary-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;color:#1b5a53}
+.reader-summary-title strong{font-size:15px}
+.reader-memory-badge{margin-left:auto;font-style:normal;font-size:11px;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #cde3dc;color:#2b6d65;font-weight:500}
+.reader-summary-box>p{font-size:14px;line-height:1.85;color:#2a4d48;margin:0}
+.reader-takeaways{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px dashed #cde3dc;display:flex;flex-direction:column;gap:7px}
+.reader-takeaways li{display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.7;color:#355d57}
+.reader-takeaways svg{flex-shrink:0;margin-top:4px;color:#14948a}
+.reader-gap-banner{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:10px;background:#fff6e5;border:1px solid #eed49b;color:#8a5514}
+.reader-gap-banner svg{flex-shrink:0;margin-top:2px;color:#c27d1c}
+.reader-gap-banner strong{display:block;font-size:13px;margin-bottom:3px}
+.reader-gap-banner p{margin:0;font-size:12px;line-height:1.7}
+
+.side-by-side-section{display:flex;flex-direction:column;gap:10px}
+.side-by-side-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;padding:0 6px;font-size:12px;font-weight:650;color:#4f726c}
+.side-by-side-header span{display:inline-flex;align-items:center;gap:6px}
+.side-by-side-list{display:flex;flex-direction:column;gap:12px}
+.side-by-side-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;padding:14px 16px;border-radius:10px;border:1px solid #e1ede9;background:#fff}
+.side-by-side-row.needs-confirm{border-color:#ebd49c;background:#fffdf7}
+.sbs-original{display:flex;flex-direction:column;gap:8px;padding-right:12px;border-right:1px dashed #dfebe7}
+.sbs-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:#355853}
+.sbs-size{font-size:11px;font-weight:650;color:#0c8581;background:#eaf6f4;padding:2px 7px;border-radius:5px}
+.sbs-original blockquote{margin:0;padding:10px 12px;border-left:3px solid #96c7be;background:#f5faf8;border-radius:0 6px 6px 0;font-size:12.5px;line-height:1.8;color:#486963}
+.sbs-plain{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.sbs-plain p{margin:0;font-size:13.5px;line-height:1.85;color:#234247}
+.sbs-sources{display:flex;flex-wrap:wrap;gap:6px}
+.sbs-kb-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;background:#edf6f3;color:#2a6b61;border:1px solid #d1e6df}
+.sbs-kb-pill.warn{background:#fef3da;color:#935c14;border-color:#edd398}
+
+.reader-memory-details{border:1px solid #e1ece8;border-radius:9px;padding:10px 14px;background:#fafcfb}
+.reader-memory-details summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#316760;display:flex;align-items:center;gap:6px}
+.reader-memory-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}
+.reader-memory-card{padding:11px 13px;border-radius:8px;background:#fff;border:1px solid #e0ece8;font-size:12px;line-height:1.7}
+.reader-memory-card strong{display:block;color:#214742;margin-bottom:4px}
+.reader-memory-card p{margin:0 0 6px;color:#4a6b65}
+.reader-memory-card small{color:#7c948f;font-size:11px}
+
+.reader-ask-nurse{padding:14px 16px;border-radius:10px;background:#f6faf8;border:1px solid #dceae5;display:flex;flex-direction:column;gap:9px}
+.reader-ask-nurse label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#2b5d56}
+.reader-ask-row{display:flex;gap:8px}
+.reader-ask-row input{flex:1;min-width:0;border:1px solid #cfe1db;border-radius:8px;padding:8px 12px;font-size:13px;background:#fff;color:#234247}
+.reader-ask-notice{margin:0;font-size:12px;color:#1d7258;line-height:1.6}
+
+.dialog-mode-tabs{display:flex;gap:8px;padding:4px;background:#edf4f2;border-radius:9px;margin-bottom:18px;width:max-content;max-width:100%}
+.dialog-mode-tabs button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:13px;color:#5a7772}
+.dialog-mode-tabs button.active{background:#fff!important;color:#0c8581;font-weight:650;box-shadow:0 2px 6px rgba(12,133,129,.1)}
+
+/* Feature 2: Home Follow-up Assessment Card */
+.followup-card{border-top:3px solid #219b82}
+.followup-card.tier-high{border-top-color:#d95b43;background:linear-gradient(180deg,#fff9f7,#fff 46%)}
+.followup-card.tier-moderate{border-top-color:#d4942a;background:linear-gradient(180deg,#fffcf4,#fff 46%)}
+.followup-card.tier-uncertain{border-top-color:#5c84a8;background:linear-gradient(180deg,#f7fafd,#fff 46%)}
+.followup-badge-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.followup-tier-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:650}
+.followup-tier-pill.tier-high{background:#fdebe7;color:#b83c26;border:1px solid #f4c4ba}
+.followup-tier-pill.tier-moderate{background:#fef4df;color:#996214;border:1px solid #efd59e}
+.followup-tier-pill.tier-low{background:#e7f6f1;color:#167564;border:1px solid #bfe4d8}
+.followup-tier-pill.tier-uncertain{background:#eaf2fa;color:#355f87;border:1px solid #c5daf0}
+.followup-auto-tag{font-size:11px;color:#7f9691}
+.followup-action-box{margin-top:12px;padding:10px 12px;border-radius:8px;background:#f5faf8;border:1px solid #dcebe6;font-size:12.5px;line-height:1.7;color:#2c544e}
+.followup-rules-wrap{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.followup-sub-label{font-size:11px;font-weight:600;color:#6f8782}
+.followup-rule-chips{display:flex;flex-wrap:wrap;gap:6px}
+.followup-rule-chip{font-size:11px;padding:3px 8px;border-radius:6px;background:#f2f6f5;color:#3d5e59;border:1px solid #dde8e5;line-height:1.4}
+.followup-rule-chip.high{background:#fdf0ed;color:#a53c28;border-color:#f3cbc2}
+.followup-rule-chip.moderate{background:#fdf6e6;color:#8e5c15;border-color:#eed9a8}
+.followup-organ-list{margin-top:10px}
+.followup-gap-alert{margin-top:12px;display:flex;align-items:flex-start;gap:7px;padding:9px 11px;border-radius:8px;background:#fff5e0;border:1px solid #edd299;color:#8a5314;font-size:12px;line-height:1.65}
+.followup-gap-alert svg{flex-shrink:0;margin-top:2px;color:#c07d1b}
+
+@media(max-width:1020px){
+  .patient-reports-top{grid-template-columns:1fr}
+  .side-by-side-header{display:none}
+  .side-by-side-row{grid-template-columns:1fr}
+  .sbs-original{padding-right:0;padding-bottom:10px;border-right:0;border-bottom:1px dashed #dfebe7}
+}
+
+/* ==========================================================================
+   Tri-color Pastel Role Theme System
+   Green  RGB(202,227,200) #CAE3C8 -> Patient primary
+   Yellow RGB(252,242,140) #FCF28C -> Family primary
+   Pink   RGB(244,178,178) #F4B2B2 -> Nurse primary
+   Non-primary roles are woven into widgets/badges/icons on every page.
+   ========================================================================== */
+:root{
+  --pastel-green:#cae3c8;
+  --pastel-green-soft:#f1f8f0;
+  --pastel-green-mid:#dcecd9;
+  --pastel-green-strong:#467e4f;
+  --pastel-green-deep:#2d5734;
+
+  --pastel-yellow:#fcf28c;
+  --pastel-yellow-soft:#fefce8;
+  --pastel-yellow-mid:#f9f0ad;
+  --pastel-yellow-strong:#9b7a12;
+  --pastel-yellow-deep:#68500a;
+
+  --pastel-pink:#f4b2b2;
+  --pastel-pink-soft:#fdf2f2;
+  --pastel-pink-mid:#f8d4d4;
+  --pastel-pink-strong:#b8565a;
+  --pastel-pink-deep:#7b3538;
+}
+
+.role-patient{
+  --role-main:var(--pastel-green);
+  --role-soft:var(--pastel-green-soft);
+  --role-mid:var(--pastel-green-mid);
+  --role-strong:var(--pastel-green-strong);
+  --role-deep:var(--pastel-green-deep);
+  --role-accent-a:var(--pastel-yellow);
+  --role-accent-a-soft:var(--pastel-yellow-soft);
+  --role-accent-a-strong:var(--pastel-yellow-strong);
+  --role-accent-b:var(--pastel-pink);
+  --role-accent-b-soft:var(--pastel-pink-soft);
+  --role-accent-b-strong:var(--pastel-pink-strong);
+  --teal:var(--pastel-green-strong);
+}
+
+.role-family{
+  --role-main:var(--pastel-yellow);
+  --role-soft:var(--pastel-yellow-soft);
+  --role-mid:var(--pastel-yellow-mid);
+  --role-strong:var(--pastel-yellow-strong);
+  --role-deep:var(--pastel-yellow-deep);
+  --role-accent-a:var(--pastel-green);
+  --role-accent-a-soft:var(--pastel-green-soft);
+  --role-accent-a-strong:var(--pastel-green-strong);
+  --role-accent-b:var(--pastel-pink);
+  --role-accent-b-soft:var(--pastel-pink-soft);
+  --role-accent-b-strong:var(--pastel-pink-strong);
+  --teal:var(--pastel-yellow-strong);
+}
+
+.role-nurse{
+  --role-main:var(--pastel-pink);
+  --role-soft:var(--pastel-pink-soft);
+  --role-mid:var(--pastel-pink-mid);
+  --role-strong:var(--pastel-pink-strong);
+  --role-deep:var(--pastel-pink-deep);
+  --role-accent-a:var(--pastel-green);
+  --role-accent-a-soft:var(--pastel-green-soft);
+  --role-accent-a-strong:var(--pastel-green-strong);
+  --role-accent-b:var(--pastel-yellow);
+  --role-accent-b-soft:var(--pastel-yellow-soft);
+  --role-accent-b-strong:var(--pastel-yellow-strong);
+  --teal:var(--pastel-pink-strong);
+}
+
+/* Primary surfaces & navigation adapt to active role */
+.app-shell[class*="role-"] .brand-symbol,
+.auth-shell[class*="role-"] .brand-symbol{
+  background:var(--role-strong);
+  box-shadow:0 5px 12px color-mix(in srgb,var(--role-strong) 25%,transparent);
+}
+.app-shell[class*="role-"] .brand-dot,
+.auth-shell[class*="role-"] .brand-dot{color:var(--role-strong)}
+.app-shell[class*="role-"] .nav-item:hover{background:var(--role-soft);color:var(--role-strong)}
+.app-shell[class*="role-"] .nav-item.active{background:var(--role-soft);color:var(--role-deep);font-weight:650}
+.app-shell[class*="role-"] .nav-item.active:before{background:var(--role-strong)}
+.app-shell[class*="role-"] .nav-count{background:var(--role-accent-b-soft);color:var(--role-accent-b-strong);border:1px solid var(--role-accent-b)}
+.app-shell[class*="role-"] .sidebar-note{
+  margin-top:auto;margin-bottom:20px;padding:12px 14px;
+  border:1px solid var(--role-accent-a);
+  background:var(--role-accent-a-soft);
+}
+.app-shell[class*="role-"] .sidebar-note button{margin-top:0;color:var(--role-accent-a-strong);font-weight:600}
+
+.app-shell[class*="role-"] .button.primary,
+.auth-shell[class*="role-"] .button.primary{background:var(--role-strong);color:#fff}
+.app-shell[class*="role-"] .button.primary:hover,
+.auth-shell[class*="role-"] .button.primary:hover{background:var(--role-deep)}
+.app-shell[class*="role-"] .section-accent{background:var(--role-strong)}
+
+/* Hero card uses role pastel main color + complementary accents in the art */
+.app-shell[class*="role-"] .hero-card{
+  background:linear-gradient(120deg,var(--role-soft) 0%,color-mix(in srgb,var(--role-main) 52%,#ffffff) 62%,var(--role-accent-a-soft) 100%);
+  border-color:color-mix(in srgb,var(--role-main) 80%,#dfe6e3);
+  min-height:210px;
+}
+.app-shell[class*="role-"] .hero-copy h2{color:var(--role-deep)}
+.app-shell[class*="role-"] .hero-copy p{color:#546763}
+.app-shell[class*="role-"] .hero-button{background:var(--role-strong);color:#fff}
+.app-shell[class*="role-"] .hero-button:hover{background:var(--role-deep)}
+.app-shell[class*="role-"] .art-shield{background:linear-gradient(150deg,var(--role-accent-b),var(--role-accent-b-strong))}
+.app-shell[class*="role-"] .art-pill>span{background:var(--role-accent-a-soft);color:var(--role-accent-a-strong)}
+.app-shell[class*="role-"] .art-doc-header>span{background:var(--role-soft);color:var(--role-strong)}
+.app-shell[class*="role-"] .art-spark{color:var(--role-accent-b-strong)}
+
+/* Stat cards weave all 3 pastel colors across every dashboard */
+.app-shell[class*="role-"] .stat-icon.teal{background:var(--pastel-green-soft);color:var(--pastel-green-strong);border:1px solid var(--pastel-green)}
+.app-shell[class*="role-"] .stat-icon.blue{background:var(--pastel-yellow-soft);color:var(--pastel-yellow-strong);border:1px solid var(--pastel-yellow)}
+.app-shell[class*="role-"] .stat-icon.purple{background:var(--pastel-pink-soft);color:var(--pastel-pink-strong);border:1px solid var(--pastel-pink)}
+.app-shell[class*="role-"] .stat-icon.amber{background:var(--role-soft);color:var(--role-strong);border:1px solid var(--role-main)}
+
+/* Badges & complementary widget accents */
+.app-shell[class*="role-"] .badge.teal{background:var(--pastel-green-soft);color:var(--pastel-green-strong);border:1px solid color-mix(in srgb,var(--pastel-green) 70%,transparent)}
+.app-shell[class*="role-"] .badge.amber{background:var(--pastel-yellow-soft);color:var(--pastel-yellow-strong);border:1px solid color-mix(in srgb,var(--pastel-yellow) 85%,transparent)}
+.app-shell[class*="role-"] .avatar.large{background:var(--role-soft);color:var(--role-strong);border-color:var(--role-main)}
+.app-shell[class*="role-"] .avatar-heart{background:var(--role-accent-b-strong)}
+.app-shell[class*="role-"] .organ-tabs button.selected{background:var(--role-soft)!important;color:var(--role-deep);border:1px solid var(--role-main)}
+.app-shell[class*="role-"] .report-file{background:var(--role-accent-a-soft);color:var(--role-accent-a-strong)}
+.app-shell[class*="role-"] .task-icon{background:var(--role-accent-b-soft);color:var(--role-accent-b-strong)}
+.app-shell[class*="role-"] .authorization-card{background:var(--pastel-yellow-soft);border-color:var(--pastel-yellow);color:var(--pastel-yellow-deep)}
+.app-shell[class*="role-"] .authorization-icon{background:var(--pastel-green-soft);color:var(--pastel-green-strong)}
+.app-shell[class*="role-"] .rule-overview{background:linear-gradient(120deg,var(--role-soft),var(--role-accent-b-soft));border-color:var(--role-main)}
+.app-shell[class*="role-"] .rule-overview-count strong{color:var(--role-strong)}
+.app-shell[class*="role-"] .ocr-file-picker{background:linear-gradient(120deg,var(--role-soft),var(--role-accent-a-soft));border-color:var(--role-strong);color:var(--role-deep)}
+.app-shell[class*="role-"] .workflow-section-heading>span{background:var(--role-accent-b-soft);color:var(--role-accent-b-strong)}
+
+/* Patient report reader & body map tri-color harmony */
+.app-shell[class*="role-"] .bodymap-reset.active,
+.app-shell[class*="role-"] .bodymap-reset:hover{background:var(--role-strong)!important;border-color:var(--role-strong)!important;color:#fff}
+.app-shell[class*="role-"] .bodymap-report-item.active{border-color:var(--role-strong)!important;background:var(--role-soft)!important}
+.app-shell[class*="role-"] .bodymap-report-findings span{background:var(--role-accent-a-soft);border-color:var(--role-accent-a);color:var(--role-accent-a-strong)}
+.app-shell[class*="role-"] .dialog-mode-tabs{background:var(--role-soft)}
+.app-shell[class*="role-"] .dialog-mode-tabs button.active{color:var(--role-deep)}
+.app-shell[class*="role-"] .sbs-original blockquote{border-left-color:var(--role-accent-b-strong);background:var(--role-accent-b-soft)}
+.app-shell[class*="role-"] .sbs-kb-pill{background:var(--role-accent-a-soft);border-color:var(--role-accent-a);color:var(--role-accent-a-strong)}
+.app-shell[class*="role-"] .reader-ask-nurse{background:var(--role-soft);border-color:var(--role-main)}
+
+/* Agent drawer adopts role primary with complementary badges */
+.app-shell[class*="role-"] .agent-dock-tab{
+  background:linear-gradient(180deg,var(--role-strong),var(--role-deep))!important;
+  border-color:var(--role-deep)!important;
+}
+.app-shell[class*="role-"] .agent-drawer-head{background:var(--role-soft);border-bottom-color:var(--role-main)}
+.app-shell[class*="role-"] .agent-avatar{background:var(--role-strong)}
+.app-shell[class*="role-"] .agent-context-strip{background:var(--role-accent-a-soft);color:var(--role-accent-a-strong)}
+.app-shell[class*="role-"] .agent-msg.user .agent-bubble{background:var(--role-strong)}
+.app-shell[class*="role-"] .agent-welcome{background:var(--role-soft);border-color:var(--role-main)}
+
+/* Follow-up card uses the 3 pastel colors for risk tiers */
+.app-shell[class*="role-"] .followup-card.tier-high{border-top-color:var(--pastel-pink-strong);background:linear-gradient(180deg,var(--pastel-pink-soft),#fff 50%)}
+.app-shell[class*="role-"] .followup-tier-pill.tier-high{background:var(--pastel-pink-soft);color:var(--pastel-pink-strong);border-color:var(--pastel-pink)}
+.app-shell[class*="role-"] .followup-card.tier-moderate{border-top-color:var(--pastel-yellow-strong);background:linear-gradient(180deg,var(--pastel-yellow-soft),#fff 50%)}
+.app-shell[class*="role-"] .followup-tier-pill.tier-moderate{background:var(--pastel-yellow-soft);color:var(--pastel-yellow-strong);border-color:var(--pastel-yellow)}
+.app-shell[class*="role-"] .followup-card.tier-low{border-top-color:var(--pastel-green-strong);background:linear-gradient(180deg,var(--pastel-green-soft),#fff 50%)}
+.app-shell[class*="role-"] .followup-tier-pill.tier-low{background:var(--pastel-green-soft);color:var(--pastel-green-strong);border-color:var(--pastel-green)}
+
+/* AuthScreen adapts to selected portal role */
+.auth-shell.role-patient{background:linear-gradient(145deg,#f1f8f0,#fefce8 65%,#fdf2f2)}
+.auth-shell.role-family{background:linear-gradient(145deg,#fefce8,#f1f8f0 65%,#fdf2f2)}
+.auth-shell.role-nurse{background:linear-gradient(145deg,#fdf2f2,#fefce8 65%,#f1f8f0)}
+.auth-shell[class*="role-"] .auth-portal-tabs button.active{background:var(--role-soft)!important;color:var(--role-deep);border:1px solid var(--role-main)}

@@ -90,7 +90,7 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
   const current = portalMeta[role]
 
   return (
-    <div className="auth-shell">
+    <div className={`auth-shell role-${role}`}>
       <div className="auth-card">
         <div className="auth-brand">
           <span className="brand-symbol">
@@ -100,7 +100,7 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
             <h1>
               影小护<span className="brand-dot">.</span>
             </h1>
-            <p>跨年影像报告随访管理 · 三端独立登录</p>
+            <p>影像随访管理</p>
           </div>
         </div>
 

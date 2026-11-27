@@ -8,6 +8,7 @@ import type {
   ClarificationTicket,
   Finding,
   FindingUpdatePayload,
+  FollowUpAssessment,
   Health,
   KnowledgeEntry,
   MemoryLink,
@@ -15,11 +16,13 @@ import type {
   Patient,
   PatientMemory,
   Report,
+  ReportExplanation,
   ReportIntake,
   Review,
   Role,
   RuleCatalog,
   Task,
+  TicketBrief,
   Timeline,
 } from './types'
 
@@ -250,4 +253,21 @@ export const api = {
     }),
   memoryGraph: (patientId?: number) =>
     request<MemoryLink[]>(patientId ? `/memory-graph?patient_id=${patientId}` : '/memory-graph'),
+  reportExplanation: (reportId: number) =>
+    request<ReportExplanation>(`/reports/${reportId}/patient-explanation`, {}, 45000),
+  regenerateReportExplanation: (reportId: number) =>
+    request<ReportExplanation>(`/reports/${reportId}/patient-explanation/regenerate`, { method: 'POST' }, 45000),
+  askNurseAboutReport: (
+    reportId: number,
+    payload: { question: string; organ?: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'; excerpt?: string }
+  ) =>
+    request<TicketBrief>(`/reports/${reportId}/ask-nurse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  followupAssessment: (patientId: number) =>
+    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment`, {}, 45000),
+  refreshFollowupAssessment: (patientId: number) =>
+    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment/refresh`, { method: 'POST' }, 45000),
 }

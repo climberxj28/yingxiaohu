@@ -85,11 +85,7 @@ export function AssociationWorkbench({
     <section className="association-workspace">
       <div className="workflow-intro">
         <div>
-          <span className="workflow-eyebrow">
-            <Link2 size={16} /> 跨年记录 · 关联核对与轨迹管理
-          </span>
-          <h2>相近的记录先核对再关联，首次发现可新建轨迹。</h2>
-          <p>位置、类型和检查方式一致时列出跨年候选；新患者首份报告或新病灶可在核对后新建观察轨迹。</p>
+          <h2>关联核对与轨迹管理</h2>
         </div>
         <button className="button secondary" disabled={loading} onClick={() => void load()}>
           <RefreshCw size={16} className={loading ? 'spin' : ''} /> 刷新候选
