@@ -1,13 +1,19 @@
 import type {
+  AgentChatResponse,
+  AgentHistory,
   AssociationCandidates,
   AuthResponse,
   AuthUser,
   Authorization,
+  ClarificationTicket,
   Finding,
   FindingUpdatePayload,
   Health,
+  KnowledgeEntry,
+  MemoryLink,
   OcrScanDraft,
   Patient,
+  PatientMemory,
   Report,
   ReportIntake,
   Review,
@@ -110,6 +116,22 @@ export const api = {
   me: () => request<AuthUser>('/auth/me'),
   patients: () => request<Patient[]>('/patients'),
   reports: (id: number) => request<Report[]>(`/patients/${id}/reports`),
+  report: (reportId: number) => request<Report>(`/reports/${reportId}`),
+  fetchProtectedBlobUrl: async (fileUrl: string): Promise<{ blobUrl: string; contentType: string }> => {
+    const headers = new Headers()
+    const token = getToken()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    const fullUrl = fileUrl.startsWith('http') ? fileUrl : `${base}${fileUrl}`
+    const response = await fetch(fullUrl, { headers })
+    if (!response.ok) {
+      throw new ApiError(`无法加载原始报告文件（${response.status}）`, response.status)
+    }
+    const blob = await response.blob()
+    return {
+      blobUrl: URL.createObjectURL(blob),
+      contentType: response.headers.get('content-type') || blob.type || 'application/octet-stream',
+    }
+  },
   timeline: (id: number) => request<Timeline>(`/patients/${id}/timeline`),
   tasks: (id: number) => request<Task[]>(`/patients/${id}/tasks`),
   authorizations: (id: number) => request<Authorization>(`/patients/${id}/authorizations`),
@@ -122,6 +144,12 @@ export const api = {
     }),
   updateFinding: (findingId: number, payload: FindingUpdatePayload) =>
     request<Finding>(`/findings/${findingId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  updateReportMeta: (reportId: number, payload: { title: string; institution?: string; note?: string }) =>
+    request<Report>(`/reports/${reportId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -151,4 +179,75 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...(label ? { label } : {}), note }),
     }),
+  agentHistory: (patientId: number) => request<AgentHistory>(`/patients/${patientId}/agent/history`),
+  agentChat: (patientId: number, message: string, page_context: Record<string, unknown> = {}) =>
+    request<AgentChatResponse>(
+      `/patients/${patientId}/agent/chat`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, page_context }),
+      },
+      60000
+    ),
+  nurseTickets: (status = 'all') => request<ClarificationTicket[]>(`/nurse/tickets?status=${encodeURIComponent(status)}`),
+  resolveTicket: (
+    ticketId: number,
+    payload: {
+      status?: 'resolved' | 'dismissed'
+      nurse_answer: string
+      promote_to_knowledge?: boolean
+      knowledge_title?: string
+      knowledge_category?: 'glossary' | 'care_sop' | 'learned_faq' | 'synonym'
+      knowledge_organ?: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'
+      knowledge_tags?: string[]
+      knowledge_boundaries?: string
+      related_rule_ids?: string[]
+      verify_memory_status?: 'nurse_confirmed' | 'rejected'
+    }
+  ) =>
+    request<{ ticket: ClarificationTicket; promoted_knowledge: KnowledgeEntry | null }>(`/nurse/tickets/${ticketId}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  patientMemories: (patientId: number) => request<PatientMemory[]>(`/patients/${patientId}/memories`),
+  updateMemory: (
+    memoryId: number,
+    payload: { verification_status: 'unverified' | 'nurse_confirmed' | 'rejected'; verified_note?: string; content?: string }
+  ) =>
+    request<PatientMemory>(`/memories/${memoryId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  knowledgeEntries: (status = 'all', organ = 'all') =>
+    request<KnowledgeEntry[]>(`/knowledge?status=${encodeURIComponent(status)}&organ=${encodeURIComponent(organ)}`),
+  createKnowledge: (payload: {
+    category: 'glossary' | 'care_sop' | 'learned_faq' | 'synonym'
+    organ: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'
+    title: string
+    question_patterns?: string[]
+    tags?: string[]
+    content: string
+    boundaries?: string
+    related_rule_ids?: string[]
+    status?: 'candidate' | 'approved'
+  }) =>
+    request<KnowledgeEntry>('/knowledge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  updateKnowledge: (
+    entryId: number,
+    payload: { status?: 'candidate' | 'approved' | 'deprecated'; title?: string; content?: string; boundaries?: string; tags?: string[] }
+  ) =>
+    request<KnowledgeEntry>(`/knowledge/${entryId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  memoryGraph: (patientId?: number) =>
+    request<MemoryLink[]>(patientId ? `/memory-graph?patient_id=${patientId}` : '/memory-graph'),
 }

@@ -2,7 +2,14 @@ import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { AlertTriangle, Check, FileSearch, Image as ImageIcon, Info, LoaderCircle, Plus, ScanLine, Trash2 } from 'lucide-react'
 import { api } from './api'
-import type { ExtractedFigure, IntakeFinding, OcrScanDraft, Report, ReportIntake as ReportIntakeBody } from './types'
+import type {
+  ExtractedFigure,
+  IntakeFinding,
+  OcrScanDraft,
+  Report,
+  ReportIntake as ReportIntakeBody,
+  UploadedOriginalFile,
+} from './types'
 
 type DraftFinding = Omit<IntakeFinding, 'size_mm'> & {
   size: string
@@ -47,6 +54,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
   const [scanning, setScanning] = useState(false)
   const [ocrDraft, setOcrDraft] = useState<OcrScanDraft | null>(null)
   const [figures, setFigures] = useState<ExtractedFigure[]>([])
+  const [originalFile, setOriginalFile] = useState<UploadedOriginalFile | null>(null)
   const [scanError, setScanError] = useState('')
   const [error, setError] = useState('')
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
@@ -71,10 +79,12 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
     setScanning(true)
     setOcrDraft(null)
     setFigures([])
+    setOriginalFile(null)
     try {
       const draft = await api.ocrScan(file)
       setOcrDraft(draft)
       setFigures(draft.extracted_figures || [])
+      setOriginalFile(draft.original_file || null)
       setFileName(draft.filename)
       if (draft.raw_text) {
         setSource(draft.raw_text)
@@ -168,6 +178,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
                   ruler_note: fig.ruler_note,
                   diagnostic_claim: false as const,
                 })),
+                ...(originalFile ? { original_file: originalFile } : {}),
               },
             }
           : {}),
@@ -309,7 +320,13 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
               </div>
             )}
 
-            <p className="ocr-summary-notice">{ocrDraft.notice}</p>
+            {fileName && (
+              <p className="ocr-summary-notice">
+                {originalFile
+                  ? `原报告文件（${originalFile.filename}）已暂存，提交后护士端可直接对照原件与截取附图核对。`
+                  : ocrDraft.notice}
+              </p>
+            )}
           </div>
         )}
       </section>

@@ -496,3 +496,112 @@ def test_pdf_embedded_figure_extraction_serving_and_persistence(client):
     finally:
         if saved_file.exists():
             saved_file.unlink()
+
+
+def test_original_report_file_persistence_and_access_control(anon_client):
+    """验证用户上传的原报告（PDF/图片）随报告持久化，且护士/本人/授权家属可查、未授权用户与陌生患者被拦截。"""
+    http, _ = anon_client
+
+    # 1. 患者本人登录并扫描 PDF（含嵌入附图）
+    pat_login = http.post("/api/auth/login", json={"username": "patient_lin", "password": "123456", "role": "patient"})
+    assert pat_login.status_code == 200
+    pat_headers = {"Authorization": f"Bearer {pat_login.json()['access_token']}"}
+
+    pdf_bytes = _make_native_pdf(
+        "【合成演示数据】胸部CT检查报告\n检查日期：2025-10-18\n右肺上叶尖段见一结节，直径约9mm。"
+    )
+    scan = http.post(
+        "/api/reports/ocr-scan",
+        headers=pat_headers,
+        files={"file": ("patient_ct_orig.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert scan.status_code == 200, scan.text
+    draft = scan.json()
+    orig = draft["original_file"]
+    assert orig is not None
+    assert orig["filename"] == "patient_ct_orig.pdf"
+    assert orig["file_url"].startswith("/api/report-originals/orig_")
+    assert orig["media_type"] == "application/pdf"
+    assert orig["size_bytes"] == len(pdf_bytes)
+
+    # 2. 患者提交报告时携带 original_file 元数据
+    intake = http.post(
+        "/api/patients/1/reports",
+        headers=pat_headers,
+        json={
+            "dataset": "patient_upload",
+            "report_code": "SYN-ORIG-2025-001",
+            "title": "胸部CT原件留存测试报告",
+            "exam_date": "2025-10-18",
+            "modality": "CT",
+            "institution": "虚构影像中心",
+            "source_text": draft["raw_text"],
+            "findings": [
+                {
+                    "organ": "lung",
+                    "location": "右肺上叶尖段",
+                    "finding_type": "结节",
+                    "size_mm": 9.0,
+                    "source_text": draft["findings"][0]["source_text"],
+                    "evidence_locator": "第1页",
+                    "measurement_kind": "unspecified",
+                    "source_unit": "mm",
+                }
+            ],
+            "entry_method": "ocr_assisted",
+            "ocr_metadata": {
+                "filename": draft["filename"],
+                "source_kind": draft["source_kind"],
+                "ocr_engine": draft["ocr_engine"],
+                "parser_version": draft["parser_version"],
+                "llm_executed": draft["llm_executed"],
+                "min_confidence": draft["min_confidence"],
+                "page_count": draft["page_count"],
+                "figures": [],
+                "original_file": orig,
+            },
+        },
+    )
+    assert intake.status_code == 201, intake.text
+    report = intake.json()
+    assert report["evidence"]["original_file"]["file_url"] == orig["file_url"]
+
+    # 3. 未登录访问原报告 → 401
+    assert http.get(orig["file_url"]).status_code == 401
+
+    # 4. 护士登录，可从审核队列、单报告接口与原报告接口读取完整原件
+    nurse_login = http.post("/api/auth/login", json={"username": "nurse_demo", "password": "123456", "role": "nurse"})
+    nurse_headers = {"Authorization": f"Bearer {nurse_login.json()['access_token']}"}
+    single = http.get(f"/api/reports/{report['id']}", headers=nurse_headers)
+    assert single.status_code == 200
+    assert single.json()["evidence"]["original_file"]["file_url"] == orig["file_url"]
+
+    orig_resp_nurse = http.get(orig["file_url"], headers=nurse_headers)
+    assert orig_resp_nurse.status_code == 200
+    assert orig_resp_nurse.headers["content-type"].startswith("application/pdf")
+    assert orig_resp_nurse.content == pdf_bytes
+
+    # 5. 非法路径名 → 400
+    assert http.get("/api/report-originals/bad_name.pdf", headers=nurse_headers).status_code == 400
+
+    # 6. 已授权家属可访问原报告
+    fam_login = http.post("/api/auth/login", json={"username": "family_lin", "password": "123456", "role": "family"})
+    fam_headers = {"Authorization": f"Bearer {fam_login.json()['access_token']}"}
+    assert http.get(orig["file_url"], headers=fam_headers).status_code == 200
+
+    # 7. 新注册的陌生患者访问该原报告与单报告接口 → 403
+    other = http.post(
+        "/api/auth/register",
+        json={
+            "role": "patient",
+            "username": "stranger_pt",
+            "password": "password123",
+            "display_name": "陌生患者",
+            "sex": "男",
+            "birth_year": 1985,
+        },
+    )
+    assert other.status_code == 201
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    assert http.get(orig["file_url"], headers=other_headers).status_code == 403
+    assert http.get(f"/api/reports/{report['id']}", headers=other_headers).status_code == 403

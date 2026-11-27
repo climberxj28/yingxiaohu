@@ -36,7 +36,7 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
   const [displayName, setDisplayName] = useState('')
   const [sex, setSex] = useState<'男' | '女' | '其他'>('女')
   const [birthYear, setBirthYear] = useState('1975')
-  const [patientCode, setPatientCode] = useState('DEMO-001')
+  const [patientCode, setPatientCode] = useState('')
   const [relation, setRelation] = useState('子女')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -181,7 +181,7 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
                   maxLength={40}
                   value={patientCode}
                   onChange={e => setPatientCode(e.target.value)}
-                  placeholder="例如 DEMO-001"
+                  placeholder="请输入患者档案编号（如 PT-XXXXXX）"
                 />
               </label>
               <label>
@@ -237,19 +237,16 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
         </form>
 
         <div className="auth-demo-box">
-          <span>快捷演示登录（密码统一为 123456）</span>
+          <span>内置护士工作台入口（默认密码 123456；患者与子女请直接注册/登录）</span>
           <div className="auth-demo-actions">
-            {(['patient', 'family', 'nurse'] as Role[]).map(item => (
-              <button
-                key={item}
-                type="button"
-                className="button secondary"
-                disabled={loading}
-                onClick={() => void quickDemoLogin(item)}
-              >
-                {portalMeta[item].label} · {portalMeta[item].demoUser}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="button secondary"
+              disabled={loading}
+              onClick={() => void quickDemoLogin('nurse')}
+            >
+              护士端快捷登录 · nurse_demo
+            </button>
           </div>
         </div>
       </div>

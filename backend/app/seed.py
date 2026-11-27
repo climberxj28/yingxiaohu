@@ -6,12 +6,89 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import hash_password
-from .models import Assessment, FamilyAuthorization, Finding, FindingLink, FollowUpTask, LesionTrack, Patient, Report, Review, UserAccount
+from .models import (
+    Assessment,
+    FamilyAuthorization,
+    Finding,
+    FindingLink,
+    FollowUpTask,
+    KnowledgeEntry,
+    LesionTrack,
+    MemoryLink,
+    Patient,
+    Report,
+    Review,
+    UserAccount,
+)
+
+
+def seed_default_nurse(db: Session) -> bool:
+    """确保空白库至少有一个可用的内置护士工作台账号（不自动创建虚拟演示患者）。"""
+    if db.scalar(select(UserAccount).where(UserAccount.role == "nurse").limit(1)):
+        return False
+    db.add(
+        UserAccount(
+            username="nurse_demo",
+            password_hash=hash_password("123456"),
+            display_name="值班护士",
+            role="nurse",
+        )
+    )
+    db.commit()
+    return True
+
+
+def seed_knowledge(db: Session) -> int:
+    """幂等初始化 L3 首批已核准医学科普与护理 SOP 知识卡片，并建立显式规则关联边。"""
+    seed_path = Path(__file__).resolve().parent / "seed_knowledge.json"
+    if not seed_path.is_file():
+        return 0
+    items = json.loads(seed_path.read_text(encoding="utf-8"))
+    nurse = db.scalar(select(UserAccount).where(UserAccount.role == "nurse").order_by(UserAccount.id))
+    existing_codes = set(db.scalars(select(KnowledgeEntry.code).where(KnowledgeEntry.code.is_not(None))).all())
+    added = 0
+    for item in items:
+        if item["code"] in existing_codes:
+            continue
+        entry = KnowledgeEntry(
+            code=item["code"],
+            category=item["category"],
+            organ=item["organ"],
+            title=item["title"],
+            question_patterns=item.get("question_patterns", []),
+            tags=item.get("tags", []),
+            content=item["content"],
+            boundaries=item.get("boundaries", "科普说明不代替临床医生诊断。"),
+            related_rule_ids=item.get("related_rule_ids", []),
+            status="approved",
+            source_type="seed_curated",
+            approved_by_id=nurse.id if nurse is not None else None,
+            version=1,
+        )
+        db.add(entry)
+        db.flush()
+        for rule_id in entry.related_rule_ids:
+            db.add(
+                MemoryLink(
+                    patient_id=None,
+                    source_type="knowledge_entry",
+                    source_id=str(entry.id),
+                    relation="linked_rule",
+                    target_type="medical_rule",
+                    target_id=str(rule_id),
+                    evidence={"code": entry.code, "title": entry.title},
+                )
+            )
+        added += 1
+    if added:
+        db.commit()
+    return added
 
 
 def seed_demo(db: Session) -> bool:
     """幂等初始化，不删除、不覆盖任何已有患者或审核记录。"""
     if db.scalar(select(Patient).where(Patient.patient_code == "DEMO-001")):
+        seed_knowledge(db)
         return False
     data = json.loads((Path(__file__).resolve().parents[2] / "sample_data" / "patient_demo.json").read_text(encoding="utf-8"))
     patient = Patient(**data["patient"])
@@ -44,6 +121,7 @@ def seed_demo(db: Session) -> bool:
     db.add(FamilyAuthorization(patient_id=patient.id, grantee_id=accounts[1].id, relation="子女", scopes=["reports:read", "timeline:read", "tasks:read"], status="active", granted_at=datetime.now(timezone.utc)))
     db.add(FollowUpTask(patient_id=patient.id, title="复查安排 · 等待人工确认", description="演示占位任务。复查项目与时间须在医学规则审核和人工确认后制定；当前未安排复查。", evidence={"demo": True, "clinical_schedule_created": False}, source_text="第一阶段流程占位"))
     db.commit()
+    seed_knowledge(db)
     return True
 
 

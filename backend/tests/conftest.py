@@ -8,10 +8,21 @@ from app.seed import seed_demo
 
 
 @pytest.fixture(autouse=True)
-def disable_external_model_in_tests(monkeypatch):
-    """自动化测试默认隔离本地 .env，避免误调真实云端模型或污染离线断言。"""
+def disable_external_model_in_tests(monkeypatch, tmp_path):
+    """自动化测试默认隔离本地 .env 与上传媒体目录，避免误调云端模型或污染本地数据目录。"""
+    import app.main as main_mod
+    import app.services.ocr_service as ocr_mod
+
     monkeypatch.setenv("YXH_LLM_PROVIDER", "disabled")
     monkeypatch.setenv("YXH_VLM_MODEL", "")
+    fig_dir = tmp_path / "report_figures"
+    orig_dir = tmp_path / "report_originals"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    orig_dir.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(ocr_mod, "FIGURES_DIR", fig_dir)
+    monkeypatch.setattr(ocr_mod, "ORIGINALS_DIR", orig_dir)
+    monkeypatch.setattr(main_mod, "FIGURES_DIR", fig_dir)
+    monkeypatch.setattr(main_mod, "ORIGINALS_DIR", orig_dir)
 
 
 def _make_test_env(tmp_path):

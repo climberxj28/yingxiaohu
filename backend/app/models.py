@@ -155,3 +155,134 @@ class FollowUpTask(Traceable, Base):
     status: Mapped[str] = mapped_column(String(40), default="awaiting_review")
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     rule_version: Mapped[str] = mapped_column(String(60), default="draft-unreviewed-v0")
+
+
+class ChatSession(Base):
+    """L0 工作记忆会话：按患者与角色隔离多轮对话上下文。"""
+    __tablename__ = "chat_sessions"
+    __table_args__ = (CheckConstraint("role IN ('patient','family','nurse')", name="valid_chat_role"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_accounts.id"), index=True)
+    role: Mapped[str] = mapped_column(String(30))
+    title: Mapped[str] = mapped_column(String(120), default="影小护对话")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    messages: Mapped[list["ChatMessage"]] = relationship(back_populates="session", order_by="ChatMessage.id")
+
+
+class ChatMessage(Base):
+    """L0 工作记忆消息：保存用户提问、Agent 带证据回复及护士确认回流消息。"""
+    __tablename__ = "chat_messages"
+    __table_args__ = (CheckConstraint("sender IN ('user','assistant','nurse_sync')", name="valid_msg_sender"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("chat_sessions.id"), index=True)
+    sender: Mapped[str] = mapped_column(String(30))
+    content: Mapped[str] = mapped_column(Text)
+    intent: Mapped[str] = mapped_column(String(40), default="general")
+    page_context: Mapped[dict] = mapped_column(JSON, default=dict)
+    citations: Mapped[list] = mapped_column(JSON, default=list)
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey("clarification_tickets.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+class PatientMemory(Base):
+    """L2 患者情景与线索记忆：严格按 patient_id 隔离，含极性与护士核实状态。"""
+    __tablename__ = "patient_memories"
+    __table_args__ = (
+        CheckConstraint("memory_type IN ('patient_claim','care_preference','session_summary')", name="valid_memory_type"),
+        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_memory_organ"),
+        CheckConstraint("polarity IN ('affirmed','negated','uncertain')", name="valid_memory_polarity"),
+        CheckConstraint("verification_status IN ('unverified','nurse_confirmed','rejected')", name="valid_memory_verify"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    memory_type: Mapped[str] = mapped_column(String(40), default="patient_claim")
+    organ: Mapped[str] = mapped_column(String(30), default="general")
+    polarity: Mapped[str] = mapped_column(String(20), default="uncertain")
+    content: Mapped[str] = mapped_column(Text)
+    source_quote: Mapped[str] = mapped_column(Text, default="")
+    source_message_id: Mapped[int | None] = mapped_column(ForeignKey("chat_messages.id"), nullable=True)
+    verification_status: Mapped[str] = mapped_column(String(30), default="unverified")
+    verified_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_accounts.id"), nullable=True)
+    verified_note: Mapped[str] = mapped_column(Text, default="")
+    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class KnowledgeEntry(Base):
+    """L3 共享医学科普与护理自学习知识卡片：仅 approved 状态可向患者/子女检索输出。"""
+    __tablename__ = "knowledge_entries"
+    __table_args__ = (
+        CheckConstraint("category IN ('glossary','care_sop','learned_faq','synonym')", name="valid_kb_category"),
+        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_kb_organ"),
+        CheckConstraint("status IN ('candidate','approved','deprecated')", name="valid_kb_status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str | None] = mapped_column(String(60), unique=True, nullable=True)
+    category: Mapped[str] = mapped_column(String(30), default="learned_faq")
+    organ: Mapped[str] = mapped_column(String(30), default="general")
+    title: Mapped[str] = mapped_column(String(160))
+    question_patterns: Mapped[list] = mapped_column(JSON, default=list)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    content: Mapped[str] = mapped_column(Text)
+    boundaries: Mapped[str] = mapped_column(Text, default="科普与流程说明不代替临床医生诊断或随访决策。")
+    related_rule_ids: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(30), default="candidate", index=True)
+    source_type: Mapped[str] = mapped_column(String(40), default="nurse_promoted")
+    source_ticket_id: Mapped[int | None] = mapped_column(nullable=True)
+    approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_accounts.id"), nullable=True)
+    version: Mapped[int] = mapped_column(default=1)
+    embedding: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    usage_count: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ClarificationTicket(Base):
+    """Agent 待护士确认工单：承载知识盲区、规则边界、患者自述线索与 OCR 疑点。"""
+    __tablename__ = "clarification_tickets"
+    __table_args__ = (
+        CheckConstraint(
+            "ticket_type IN ('knowledge_gap','rule_boundary','patient_claim','user_requested','ocr_ambiguity')",
+            name="valid_ticket_type",
+        ),
+        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_ticket_organ"),
+        CheckConstraint("priority IN ('high','normal')", name="valid_ticket_priority"),
+        CheckConstraint("status IN ('open','resolved','dismissed')", name="valid_ticket_status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    report_id: Mapped[int | None] = mapped_column(ForeignKey("reports.id"), nullable=True)
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("chat_sessions.id"), nullable=True)
+    ticket_type: Mapped[str] = mapped_column(String(40), index=True)
+    organ: Mapped[str] = mapped_column(String(30), default="general")
+    priority: Mapped[str] = mapped_column(String(20), default="normal")
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)
+    topic_key: Mapped[str] = mapped_column(String(120), default="", index=True)
+    question_for_nurse: Mapped[str] = mapped_column(Text)
+    patient_original_text: Mapped[str] = mapped_column(Text, default="")
+    ai_context: Mapped[dict] = mapped_column(JSON, default=dict)
+    nurse_answer: Mapped[str] = mapped_column(Text, default="")
+    resolved_by_id: Mapped[int | None] = mapped_column(ForeignKey("user_accounts.id"), nullable=True)
+    promoted_knowledge_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_entries.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    patient: Mapped[Patient] = relationship()
+    resolved_by: Mapped[UserAccount | None] = relationship()
+
+
+class MemoryLink(Base):
+    """轻量显式业务与证据关联边表（Explicit Provenance Graph），零 LLM 开放三元组幻觉。"""
+    __tablename__ = "memory_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"), nullable=True, index=True)
+    source_type: Mapped[str] = mapped_column(String(40), index=True)
+    source_id: Mapped[str] = mapped_column(String(60), index=True)
+    relation: Mapped[str] = mapped_column(String(40), index=True)
+    target_type: Mapped[str] = mapped_column(String(40), index=True)
+    target_id: Mapped[str] = mapped_column(String(60), index=True)
+    evidence: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

@@ -17,6 +17,7 @@ import {
   Heart,
   HeartHandshake,
   House,
+  Inbox,
   Info,
   Layers,
   Link2,
@@ -37,7 +38,10 @@ import { api, ApiError, getToken, setToken } from './api'
 import { AuthScreen } from './AuthScreen'
 import { RuleLibrary } from './RuleLibrary'
 import { ReportIntake } from './ReportIntake'
+import { ReportMediaPanel } from './ReportMediaPanel'
 import { AssociationWorkbench } from './AssociationWorkbench'
+import { AgentChatDrawer } from './AgentChatDrawer'
+import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
 import type { AuthUser, Authorization, Finding, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
 const roleNames: Record<Role, string> = { patient: '患者端', family: '子女端', nurse: '护士端' }
@@ -52,6 +56,7 @@ const statusNames: Record<string, string> = {
   manual_entered: '已录入报告',
   patient_submitted: '患者已上传',
   finding_corrected: '护士已修正字段',
+  report_meta_corrected: '护士已修正报告名称',
   track_created: '已新建观察轨迹',
 }
 
@@ -64,6 +69,7 @@ type Data = {
   tasks: Task[]
   authorization: Authorization | null
   queue: Report[]
+  openTicketsCount: number
 }
 
 function Badge({ children, tone = 'teal' }: { children: ReactNode; tone?: string }) {
@@ -88,6 +94,20 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
+  const [agentOpen, setAgentOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 1180))
+  const [patientSearch, setPatientSearch] = useState('')
+  const [patientDropdownOpen, setPatientDropdownOpen] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPatientDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [])
 
   // 护士在报告详情弹窗中直接修正病灶字段的状态
   const [editingFindingId, setEditingFindingId] = useState<number | null>(null)
@@ -101,6 +121,10 @@ function App() {
   })
   const [editSaving, setEditSaving] = useState(false)
   const [editError, setEditError] = useState('')
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState('')
+  const [titleSaving, setTitleSaving] = useState(false)
+  const [titleError, setTitleError] = useState('')
 
   const logout = useCallback((msg = '') => {
     setToken(null)
@@ -144,14 +168,25 @@ function App() {
         if (activePatient && activePatient.id !== selectedPatientId) {
           setSelectedPatientId(activePatient.id)
         }
-        const [reports, timeline, tasks, authorization, queue] = await Promise.all([
+        const [reports, timeline, tasks, authorization, queue, openTickets] = await Promise.all([
           activePatient ? api.reports(activePatient.id) : Promise.resolve([]),
           activePatient ? api.timeline(activePatient.id) : Promise.resolve(null),
           activePatient ? api.tasks(activePatient.id) : Promise.resolve([]),
           activePatient ? api.authorizations(activePatient.id) : Promise.resolve(null),
           user.role === 'nurse' ? api.reviewQueue() : Promise.resolve([]),
+          user.role === 'nurse' ? api.nurseTickets('open') : Promise.resolve([]),
         ])
-        setData({ health, patients, patient: activePatient, reports, timeline, tasks, authorization, queue })
+        setData({
+          health,
+          patients,
+          patient: activePatient,
+          reports,
+          timeline,
+          tasks,
+          authorization,
+          queue,
+          openTicketsCount: openTickets.length,
+        })
         setSelected(prev => {
           if (!prev) return null
           return reports.find(r => r.id === prev.id) || queue.find(r => r.id === prev.id) || prev
@@ -220,6 +255,48 @@ function App() {
     setAction('information_checked')
     setEditingFindingId(null)
     setEditError('')
+    setEditingTitle(false)
+    setTitleDraft(report.title)
+    setTitleError('')
+  }
+
+  const openReportById = async (reportId: number) => {
+    const cached = data?.reports.find(item => item.id === reportId) || data?.queue.find(item => item.id === reportId)
+    if (cached) {
+      openReport(cached)
+      return
+    }
+    try {
+      const fetched = await api.report(reportId)
+      openReport(fetched)
+    } catch {
+      setNotice('未能打开关联报告，请刷新后重试。')
+    }
+  }
+
+  const saveReportTitle = async () => {
+    if (!selected || titleSaving) return
+    const trimmed = titleDraft.trim()
+    if (trimmed.length < 2) {
+      setTitleError('报告名称至少需要 2 个字。')
+      return
+    }
+    setTitleSaving(true)
+    setTitleError('')
+    try {
+      const updated = await api.updateReportMeta(selected.id, {
+        title: trimmed,
+        note: '护士核对原文后修正报告名称',
+      })
+      setSelected(updated)
+      setEditingTitle(false)
+      setNotice('报告名称已修改并写入核对审计历史。')
+      await refresh()
+    } catch (e) {
+      setTitleError(e instanceof Error ? e.message : '修改报告名称失败，请重试。')
+    } finally {
+      setTitleSaving(false)
+    }
   }
 
   const startEditFinding = (f: Finding) => {
@@ -298,10 +375,12 @@ function App() {
     role === 'nurse'
       ? [
           { id: 'home' as View, label: '工作台总览', icon: House },
+          { id: 'tickets' as View, label: 'AI 待确认', icon: Inbox },
           { id: 'review' as View, label: '报告审核', icon: ClipboardCheck },
           { id: 'associations' as View, label: '关联核对', icon: Link2 },
           { id: 'reports' as View, label: '患者报告', icon: FileText },
           { id: 'timeline' as View, label: '健康时间轴', icon: ChartNoAxesCombined },
+          { id: 'knowledge' as View, label: 'AI 知识治理库', icon: Database },
           { id: 'rules' as View, label: '规则资料库', icon: BookOpen },
         ]
       : role === 'family'
@@ -339,10 +418,26 @@ function App() {
           rules: '看清每条规则，也看清依据。',
           intake: '拍照或上传报告，轻松建档。',
           associations: '沿着时间，核对每一条关联。',
+          tickets: '核实 AI 疑问，同步患者与家属。',
+          knowledge: '治理共享科普知识，守住患者私聊边界。',
         } as Partial<Record<View, string>>)[view]
 
+  const showAgentDock = (role === 'patient' || role === 'family') && Boolean(data?.patient)
+  // 仅在围绕特定患者档案的页面显示患者档案条与搜索切换器，全院全局页面（待审核、AI待确认、知识库、规则库）与上传页隐藏
+  const showPatientStrip =
+    Boolean(data?.patient) &&
+    (role === 'nurse'
+      ? view === 'home' || view === 'reports' || view === 'timeline' || view === 'associations'
+      : view === 'home' || view === 'reports' || view === 'timeline' || view === 'tasks' || view === 'authorization')
+
+  const filteredPatients = (data?.patients || []).filter(p => {
+    const kw = patientSearch.trim().toLowerCase()
+    if (!kw) return true
+    return p.display_name.toLowerCase().includes(kw) || p.patient_code.toLowerCase().includes(kw)
+  })
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${showAgentDock && agentOpen ? 'with-agent-open' : ''}`}>
       <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}>
         <a
           className="brand"
@@ -372,6 +467,7 @@ function App() {
               <n.icon size={20} />
               <span>{n.label}</span>
               {n.id === 'review' && data && data.queue.length > 0 && <span className="nav-count">{data.queue.length}</span>}
+              {n.id === 'tickets' && data && data.openTicketsCount > 0 && <span className="nav-count">{data.openTicketsCount}</span>}
             </button>
           ))}
         </nav>
@@ -461,7 +557,7 @@ function App() {
             </div>
           ) : (
             <>
-              {data.patient && (
+              {showPatientStrip && data.patient && (
                 <section className="patient-strip">
                   <div className="patient-identity">
                     <span className="avatar large">
@@ -484,25 +580,76 @@ function App() {
                       </p>
                     </div>
                   </div>
-                  {data.patients.length > 1 ? (
-                    <label className="patient-switcher">
-                      <span>切换查看患者</span>
-                      <select
-                        aria-label="切换查看患者"
-                        value={data.patient.id}
-                        onChange={e => {
-                          const nextId = Number(e.target.value)
-                          setSelectedPatientId(nextId)
-                          void refresh(nextId)
-                        }}
-                      >
-                        {data.patients.map(p => (
-                          <option key={p.id} value={p.id}>
-                            {p.display_name}（{p.patient_code}）
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                  {data.patients.length > 1 || role === 'nurse' ? (
+                    <div className="patient-search-picker" ref={pickerRef}>
+                      <span className="patient-picker-label">
+                        查找/切换患者（共 {data.patients.length} 位）
+                      </span>
+                      <div className="patient-search-input-wrap">
+                        <Search size={15} />
+                        <input
+                          type="text"
+                          aria-label="按姓名或档案编号查找患者"
+                          placeholder={`当前：${data.patient.display_name}（${data.patient.patient_code}）· 输入姓名或编号`}
+                          value={patientSearch}
+                          onFocus={() => setPatientDropdownOpen(true)}
+                          onChange={e => {
+                            setPatientSearch(e.target.value)
+                            setPatientDropdownOpen(true)
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Escape') setPatientDropdownOpen(false)
+                          }}
+                        />
+                        {patientSearch && (
+                          <button
+                            type="button"
+                            className="patient-search-clear"
+                            aria-label="清空搜索"
+                            onClick={() => {
+                              setPatientSearch('')
+                              setPatientDropdownOpen(true)
+                            }}
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                      {patientDropdownOpen && (
+                        <div className="patient-search-dropdown" role="listbox" aria-label="匹配的患者列表">
+                          {filteredPatients.length === 0 ? (
+                            <div className="patient-search-empty">未找到匹配「{patientSearch}」的患者</div>
+                          ) : (
+                            filteredPatients.map(p => {
+                              const active = p.id === data.patient?.id
+                              return (
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={active}
+                                  key={p.id}
+                                  className={`patient-search-option ${active ? 'active' : ''}`}
+                                  onClick={() => {
+                                    setSelectedPatientId(p.id)
+                                    setPatientSearch('')
+                                    setPatientDropdownOpen(false)
+                                    void refresh(p.id)
+                                  }}
+                                >
+                                  <div>
+                                    <strong>{p.display_name}</strong>
+                                    <small>
+                                      {p.patient_code} · {p.sex} · {p.birth_year}年
+                                    </small>
+                                  </div>
+                                  {active && <Check size={15} />}
+                                </button>
+                              )
+                            })
+                          )}
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <div className="patient-meta">
                       <span>
@@ -801,6 +948,15 @@ function App() {
 
               {view === 'rules' && role === 'nurse' && <RuleLibrary />}
 
+              {view === 'tickets' && role === 'nurse' && (
+                <NurseTicketInbox
+                  onResolved={() => void refresh()}
+                  onOpenReport={id => void openReportById(id)}
+                />
+              )}
+
+              {view === 'knowledge' && role === 'nurse' && <NurseKnowledgeAndMemory />}
+
               {view === 'intake' && role === 'patient' && data.patient && (
                 <ReportIntake
                   patientId={data.patient.id}
@@ -818,10 +974,7 @@ function App() {
                   patientId={data.patient.id}
                   refreshKey={data.reports.map(report => `${report.id}:${report.review_status}:${report.reviews.length}`).join('|')}
                   onConfirmed={() => void refresh()}
-                  onOpenReport={id => {
-                    const report = data.reports.find(item => item.id === id) || data.queue.find(item => item.id === id)
-                    if (report) openReport(report)
-                  }}
+                  onOpenReport={id => void openReportById(id)}
                 />
               )}
 
@@ -839,6 +992,19 @@ function App() {
         </main>
       </div>
 
+      {showAgentDock && data?.patient && (
+        <AgentChatDrawer
+          patientId={data.patient.id}
+          patientName={data.patient.display_name}
+          role={role}
+          currentView={view}
+          focusedReportId={selected?.id ?? null}
+          open={agentOpen}
+          onToggle={setAgentOpen}
+          onOpenReport={id => void openReportById(id)}
+        />
+      )}
+
       {notice && (
         <div className="toast" role="status">
           <Check size={18} />
@@ -855,7 +1021,55 @@ function App() {
                   患者：{selected.patient_name}（{selected.patient_code}）
                 </Badge>
               )}
-              <h2>{selected.title}</h2>
+              {role === 'nurse' && editingTitle ? (
+                <div className="title-edit-inline">
+                  <input
+                    aria-label="修改报告名称"
+                    maxLength={120}
+                    value={titleDraft}
+                    onChange={e => setTitleDraft(e.target.value)}
+                    placeholder="例如 低剂量胸部CT平扫+薄层扫描"
+                  />
+                  <button
+                    type="button"
+                    className="button primary"
+                    disabled={titleSaving || titleDraft.trim().length < 2}
+                    onClick={() => void saveReportTitle()}
+                  >
+                    {titleSaving ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />} 保存
+                  </button>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={titleSaving}
+                    onClick={() => {
+                      setEditingTitle(false)
+                      setTitleDraft(selected.title)
+                      setTitleError('')
+                    }}
+                  >
+                    取消
+                  </button>
+                  {titleError && <p className="form-error" role="alert">{titleError}</p>}
+                </div>
+              ) : (
+                <div className="detail-title-row">
+                  <h2>{selected.title}</h2>
+                  {role === 'nurse' && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        setTitleDraft(selected.title)
+                        setTitleError('')
+                        setEditingTitle(true)
+                      }}
+                    >
+                      <Edit3 size={14} /> 修改名称
+                    </button>
+                  )}
+                </div>
+              )}
               <p>
                 {selected.exam_date} · {selected.institution} · {selected.report_code}
               </p>
@@ -865,49 +1079,10 @@ function App() {
             </Badge>
           </div>
 
-          <h3 className="detail-label">报告原文</h3>
-          <blockquote>{selected.source_text}</blockquote>
+          <ReportMediaPanel report={selected} isNurse={role === 'nurse'} />
 
-          {Array.isArray(selected.evidence?.figures) && selected.evidence.figures.length > 0 && (
-            <div className="detail-figures">
-              <div className="detail-figures-head">
-                <h3 className="detail-label">报告附图（{selected.evidence.figures.length} 张）</h3>
-                <Badge tone="neutral">仅供参考 · 非 AI 读片诊断</Badge>
-              </div>
-              <div className="figure-gallery">
-                {(selected.evidence.figures as Array<{
-                  figure_id: string
-                  image_url: string
-                  page: number
-                  width: number
-                  height: number
-                  caption?: string
-                  ruler_note?: string
-                }>).map(fig => {
-                  const src = `${import.meta.env.VITE_API_BASE_URL || ''}${fig.image_url}`
-                  return (
-                    <figure className="figure-card" key={fig.figure_id}>
-                      <a href={src} target="_blank" rel="noreferrer" title="新窗口查看大图">
-                        <img className="figure-thumb" src={src} alt={fig.caption || '报告附图'} />
-                      </a>
-                      <figcaption className="figure-caption">
-                        <div className="figure-meta-row">
-                          <span>
-                            第 {fig.page} 页 · {fig.width}×{fig.height}
-                          </span>
-                          <a href={src} target="_blank" rel="noreferrer" className="text-button">
-                            查看大图
-                          </a>
-                        </div>
-                        {fig.caption && <p>{fig.caption}</p>}
-                        {fig.ruler_note && <p className="figure-ruler-note">图中标尺文字：{fig.ruler_note}</p>}
-                      </figcaption>
-                    </figure>
-                  )
-                })}
-              </div>
-            </div>
-          )}
+          <h3 className="detail-label">报告原文（OCR / 录入文字）</h3>
+          <blockquote>{selected.source_text}</blockquote>
 
           <h3 className="detail-label">病灶观察字段</h3>
           {selected.findings.map(f => (
@@ -1166,6 +1341,14 @@ function ReportRow({
   showPatient?: boolean
   onClick: () => void
 }) {
+  const hasOriginal = Boolean(
+    r.evidence?.original_file && typeof r.evidence.original_file === 'object' && 'file_url' in r.evidence.original_file
+  )
+  const figureCount = Array.isArray(r.evidence?.figures) ? r.evidence.figures.length : 0
+  const ocrMinConf =
+    typeof r.evidence?.ocr_min_confidence === 'number' ? r.evidence.ocr_min_confidence : null
+  const isLowConf = Boolean(r.evidence?.ocr_executed) && ocrMinConf !== null && ocrMinConf < 0.85
+
   return (
     <button className="report-row" onClick={onClick}>
       <span className="report-file">
@@ -1185,6 +1368,11 @@ function ReportRow({
           {r.institution}
           <span>·</span>
           {r.report_code}
+          {hasOriginal && <span className="report-attach-pill">含原件</span>}
+          {figureCount > 0 && <span className="report-attach-pill fig">附图 {figureCount} 张</span>}
+          {isLowConf && ocrMinConf !== null && (
+            <span className="report-attach-pill warn">OCR {(ocrMinConf * 100).toFixed(0)}% · 重点核对</span>
+          )}
         </p>
       </div>
       <span className="report-date">{r.exam_date}</span>

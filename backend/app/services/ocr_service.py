@@ -15,11 +15,31 @@ from .llm_client import LLMClient, LLMClientError, VisionTriageResult
 SUPPORTED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 SUPPORTED_PDF_EXTS = {".pdf"}
 SUPPORTED_EXTS = SUPPORTED_IMAGE_EXTS | SUPPORTED_PDF_EXTS
+MEDIA_TYPES_BY_EXT = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".bmp": "image/bmp",
+}
 FIGURE_FILENAME_RE = re.compile(r"^fig_[a-f0-9]{12}\.png$")
+ORIGINAL_FILENAME_RE = re.compile(r"^orig_[a-f0-9]{12}\.(pdf|png|jpg|jpeg|webp|bmp)$")
 _MEANINGFUL_CHAR_RE = re.compile(r"[\u4e00-\u9fffA-Za-z0-9]")
 
 FIGURES_DIR = DATA_DIR / "report_figures"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+ORIGINALS_DIR = DATA_DIR / "report_originals"
+ORIGINALS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+class UploadedOriginalFile(BaseModel):
+    file_id: str
+    filename: str
+    stored_filename: str
+    file_url: str
+    media_type: str
+    size_bytes: int = Field(ge=1)
 
 
 class OcrTextBlock(BaseModel):
@@ -54,6 +74,7 @@ class OcrExtractionResult(BaseModel):
     blocks: list[OcrTextBlock] = Field(default_factory=list)
     low_confidence_blocks: list[OcrTextBlock] = Field(default_factory=list)
     extracted_figures: list[ExtractedFigure] = Field(default_factory=list)
+    original_file: UploadedOriginalFile | None = None
     min_confidence: float = Field(ge=0.0, le=1.0)
     avg_confidence: float = Field(ge=0.0, le=1.0)
     image_triage: VisionTriageResult | None = None
@@ -489,14 +510,37 @@ def _extract_from_image(
     return 1, blocks, figures, png_bytes, "image/png"
 
 
+def _save_original_file(
+    filename: str,
+    file_bytes: bytes,
+    ext: str,
+    originals_dir: Path | None = None,
+) -> UploadedOriginalFile:
+    target_dir = originals_dir or ORIGINALS_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    file_id = f"orig_{uuid.uuid4().hex[:12]}"
+    stored_filename = f"{file_id}{ext}"
+    (target_dir / stored_filename).write_bytes(file_bytes)
+    safe_orig_name = Path(filename or stored_filename).name[:200] or stored_filename
+    return UploadedOriginalFile(
+        file_id=file_id,
+        filename=safe_orig_name,
+        stored_filename=stored_filename,
+        file_url=f"/api/report-originals/{stored_filename}",
+        media_type=MEDIA_TYPES_BY_EXT.get(ext, "application/octet-stream"),
+        size_bytes=len(file_bytes),
+    )
+
+
 def extract_document_text(
     filename: str,
     file_bytes: bytes,
     settings: Settings | None = None,
     llm_client: LLMClient | None = None,
     figures_dir: Path | None = None,
+    originals_dir: Path | None = None,
 ) -> OcrExtractionResult:
-    """对 PDF 或图片执行本地文字提取/OCR 与附图自动截取；可选按需调用 VLM 生成非诊断图注或纯影像分诊。"""
+    """对 PDF 或图片执行本地文字提取/OCR 与附图自动截取，并安全留存原报告文件供护士核对；可选按需调用 VLM 生成非诊断图注或纯影像分诊。"""
     cfg = settings or get_settings()
     if not file_bytes:
         raise OcrInputError("上传文件为空")
@@ -512,6 +556,8 @@ def extract_document_text(
         page_count, blocks, figure_pairs, preview_png = _extract_from_pdf(file_bytes, cfg, figures_dir=figures_dir)
     else:
         page_count, blocks, figure_pairs, preview_png, mime_type = _extract_from_image(file_bytes, figures_dir=figures_dir)
+
+    original_file = _save_original_file(filename, file_bytes, ext, originals_dir=originals_dir)
 
     raw_text = "\n".join(block.text for block in blocks).strip()
     sources = {block.source for block in blocks}
@@ -581,6 +627,7 @@ def extract_document_text(
         blocks=blocks,
         low_confidence_blocks=low_conf,
         extracted_figures=extracted_figures,
+        original_file=original_file,
         min_confidence=round(min_conf, 4),
         avg_confidence=avg_conf,
         image_triage=image_triage,

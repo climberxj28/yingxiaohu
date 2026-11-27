@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from ..config import Settings, get_settings
 from .llm_client import LLMClient, LLMClientError, VisionTriageResult
-from .ocr_service import ExtractedFigure, OcrExtractionResult, OcrTextBlock
+from .ocr_service import ExtractedFigure, OcrExtractionResult, OcrTextBlock, UploadedOriginalFile
 
 PARSER_VERSION = "ocr-llm-verified-v1"
 FALLBACK_PARSER_VERSION = "ocr-rule-fallback-v1"
@@ -89,6 +89,7 @@ class OcrScanDraft(BaseModel):
     avg_confidence: float
     low_confidence_blocks: list[OcrTextBlock] = Field(default_factory=list)
     extracted_figures: list[ExtractedFigure] = Field(default_factory=list)
+    original_file: UploadedOriginalFile | None = None
     image_triage: VisionTriageResult | None = None
     suggested_meta: ReportDraftMeta
     findings: list[DraftFinding] = Field(default_factory=list)
@@ -198,6 +199,13 @@ def _infer_meta_fallback(raw_text: str) -> ReportDraftMeta:
     title = ""
     for line in raw_text.splitlines():
         cleaned = line.strip()
+        if any(cleaned.startswith(prefix) for prefix in ("检查日期", "报告日期", "申请日期", "打印日期", "日期")):
+            continue
+        if cleaned.startswith("检查部位"):
+            part = re.sub(r"^检查部位[:：\s\[\*]*", "", cleaned).strip("]*：: ")
+            if 3 <= len(part) <= 40:
+                title = part
+                break
         if any(kw in cleaned for kw in ("报告", "CT", "超声", "MRI", "检查")) and 4 <= len(cleaned) <= 40:
             title = cleaned
             break
@@ -394,6 +402,7 @@ def build_ocr_scan_draft(
             avg_confidence=ocr_result.avg_confidence,
             low_confidence_blocks=ocr_result.low_confidence_blocks,
             extracted_figures=ocr_result.extracted_figures,
+            original_file=ocr_result.original_file,
             image_triage=ocr_result.image_triage,
             suggested_meta=ReportDraftMeta(),
             findings=[],
@@ -464,6 +473,7 @@ def build_ocr_scan_draft(
         avg_confidence=ocr_result.avg_confidence,
         low_confidence_blocks=ocr_result.low_confidence_blocks,
         extracted_figures=ocr_result.extracted_figures,
+        original_file=ocr_result.original_file,
         image_triage=ocr_result.image_triage,
         suggested_meta=suggested_meta,
         findings=verified_findings,

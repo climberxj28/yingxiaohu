@@ -56,6 +56,8 @@ def create_manual_report(
                 "figures": [fig.model_dump() for fig in ocr_meta.figures],
             }
         )
+        if ocr_meta.original_file is not None:
+            report_evidence["original_file"] = ocr_meta.original_file.model_dump()
 
     report = Report(
         patient_id=patient_id,

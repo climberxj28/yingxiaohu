@@ -26,34 +26,64 @@ from .auth import (
 from .config import get_settings
 from .database import Base, SessionLocal, engine, get_db
 from .models import (
+    ChatMessage,
+    ChatSession,
+    ClarificationTicket,
     FamilyAuthorization,
     Finding,
     FindingLink,
     FollowUpTask,
+    KnowledgeEntry,
     LesionTrack,
+    MemoryLink,
     Patient,
+    PatientMemory,
     Report,
     Review,
     UserAccount,
 )
 from .schemas import (
+    AgentChatRequest,
+    AgentChatResponse,
+    AgentHistoryOut,
     AssociationCreate,
     AssociationOut,
     AuthResponse,
+    ChatMessageOut,
+    ClarificationTicketOut,
+    EscalateMessageRequest,
     FindingOut,
     FindingUpdate,
+    KnowledgeEntryCreate,
+    KnowledgeEntryOut,
+    KnowledgeEntryUpdate,
     LoginRequest,
     ManualReportCreate,
+    MemoryLinkOut,
+    PatientMemoryOut,
+    PatientMemoryUpdate,
     PatientOut,
     RegisterRequest,
+    ReportMetaUpdate,
     ReportOut,
     ReviewCreate,
     ReviewOut,
     TaskOut,
+    TicketBriefOut,
+    TicketResolveRequest,
+    TicketResolveResponse,
     TrackCreate,
     UserOut,
 )
-from .seed import seed_demo
+from .seed import seed_default_nurse, seed_demo, seed_knowledge
+from .agent.graph import run_agent_turn
+from .services.learning_service import (
+    escalate_message_to_nurse,
+    get_or_create_chat_session,
+    record_assistant_message_and_links,
+    resolve_ticket_and_learn,
+)
+from .services.retrieval_service import add_memory_link, get_provenance_links, maybe_compute_embedding
 from .services.manual_workflow import (
     MATCHER_VERSION,
     NOTICE,
@@ -63,7 +93,15 @@ from .services.manual_workflow import (
     create_track_for_finding,
     update_finding_by_nurse,
 )
-from .services.ocr_service import FIGURE_FILENAME_RE, FIGURES_DIR, OcrInputError, extract_document_text
+from .services.ocr_service import (
+    FIGURE_FILENAME_RE,
+    FIGURES_DIR,
+    MEDIA_TYPES_BY_EXT,
+    ORIGINAL_FILENAME_RE,
+    ORIGINALS_DIR,
+    OcrInputError,
+    extract_document_text,
+)
 from .services.report_parser import OcrScanDraft, build_ocr_scan_draft
 from .services.rule_catalog import load_catalog
 
@@ -71,9 +109,12 @@ from .services.rule_catalog import load_catalog
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
-    if os.getenv("YXH_SEED_DEMO", "1") == "1":
-        with SessionLocal() as db:
+    with SessionLocal() as db:
+        if os.getenv("YXH_SEED_DEMO", "0") == "1":
             seed_demo(db)
+        else:
+            seed_default_nurse(db)
+            seed_knowledge(db)
     yield
 
 
@@ -268,9 +309,75 @@ def get_report_figure(filename: str):
     return FileResponse(target, media_type="image/png")
 
 
+@app.get("/api/report-originals/{filename}")
+def get_report_original(
+    filename: str,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """受保护读取用户上传的原报告（图片或 PDF），仅允许护士、患者本人及已授权家属访问。"""
+    if not ORIGINAL_FILENAME_RE.fullmatch(filename):
+        raise HTTPException(400, "非法原报告文件名")
+    target = (ORIGINALS_DIR / filename).resolve()
+    if target.parent != ORIGINALS_DIR.resolve() or not target.is_file():
+        raise HTTPException(404, "未找到原始报告文件")
+
+    expected_url = f"/api/report-originals/{filename}"
+    matched_report = None
+    for candidate in db.scalars(select(Report)).all():
+        orig = (candidate.evidence or {}).get("original_file")
+        if isinstance(orig, dict) and (
+            orig.get("file_url") == expected_url or orig.get("stored_filename") == filename
+        ):
+            matched_report = candidate
+            break
+
+    if matched_report is not None:
+        ensure_patient_access(db, user, matched_report.patient_id)
+    elif user.role not in {"patient", "nurse"}:
+        raise HTTPException(403, "无权访问尚未提交入库的临时报告原件")
+
+    media_type = MEDIA_TYPES_BY_EXT.get(target.suffix.lower(), "application/octet-stream")
+    return FileResponse(target, media_type=media_type, content_disposition_type="inline")
+
+
+@app.get("/api/reports/{report_id}", response_model=ReportOut)
+def get_single_report(
+    report_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """按报告 ID 读取单份完整报告（含原文、原件元数据、截取附图与审核记录）。"""
+    report = db.scalar(
+        select(Report)
+        .where(Report.id == report_id)
+        .options(
+            selectinload(Report.patient),
+            selectinload(Report.findings).selectinload(Finding.assessments),
+            selectinload(Report.reviews).selectinload(Review.reviewer),
+        )
+    )
+    if report is None:
+        raise HTTPException(404, "未找到报告")
+    ensure_patient_access(db, user, report.patient_id)
+    return report
+
+
 @app.get("/api/patients", response_model=list[PatientOut])
-def patients(user: UserAccount = Depends(get_current_user), db: Session = Depends(get_db)):
-    return accessible_patients(db, user)
+def patients(
+    q: str = "",
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    items = accessible_patients(db, user)
+    keyword = q.strip().lower()
+    if not keyword:
+        return items
+    return [
+        p
+        for p in items
+        if keyword in p.display_name.lower() or keyword in p.patient_code.lower()
+    ]
 
 
 @app.get("/api/patients/{patient_id}/reports", response_model=list[ReportOut])
@@ -311,6 +418,52 @@ def patch_finding(
     db: Session = Depends(get_db),
 ):
     return update_finding_by_nurse(db, finding_id, payload, nurse=nurse)
+
+
+@app.patch("/api/reports/{report_id}", response_model=ReportOut)
+def patch_report_meta(
+    report_id: int,
+    payload: ReportMetaUpdate,
+    nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    """允许护士核对原文后修正报告名称/检查机构，并写入不可篡改审计记录。"""
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(404, "未找到报告")
+    old_title = report.title
+    old_institution = report.institution
+    report.title = payload.title
+    if payload.institution is not None:
+        report.institution = payload.institution
+    db.add(
+        Review(
+            report_id=report.id,
+            reviewer_id=nurse.id,
+            action="report_meta_corrected",
+            note=f"{payload.note}（原名称：{old_title} → 新名称：{report.title}）",
+            review_status=report.review_status,
+            source_text=report.source_text[:1000],
+            evidence={
+                "scope": "report_meta_only",
+                "medical_approval": False,
+                "old_title": old_title,
+                "new_title": report.title,
+                "old_institution": old_institution,
+                "new_institution": report.institution,
+            },
+        )
+    )
+    db.commit()
+    return db.scalar(
+        select(Report)
+        .where(Report.id == report.id)
+        .options(
+            selectinload(Report.patient),
+            selectinload(Report.findings).selectinload(Finding.assessments),
+            selectinload(Report.reviews).selectinload(Review.reviewer),
+        )
+    )  # type: ignore[return-value]
 
 
 @app.get("/api/patients/{patient_id}/association-candidates")
@@ -503,3 +656,309 @@ def create_review(
     return db.scalar(
         select(Review).where(Review.id == record.id).options(selectinload(Review.reviewer))
     )  # type: ignore[return-value]
+
+
+def _serialize_ticket(ticket: ClarificationTicket) -> ClarificationTicketOut:
+    # 纯知识盲区工单对护士端强制匿名脱敏，仅暴露通用问题本身；绝不向医护端回传原始聊天历史或私密记忆 ID。
+    is_anon = ticket.ticket_type == "knowledge_gap"
+    raw_ctx = dict(ticket.ai_context or {})
+    safe_ctx = {
+        k: v
+        for k, v in raw_ctx.items()
+        if k not in {"recent_history", "linked_memory_ids", "follow_up_messages"}
+    }
+    return ClarificationTicketOut(
+        id=ticket.id,
+        patient_id=None if is_anon else ticket.patient_id,
+        patient_name="匿名咨询（隐私已脱敏）" if is_anon else (ticket.patient.display_name if ticket.patient else None),
+        patient_code="ANONYMOUS" if is_anon else (ticket.patient.patient_code if ticket.patient else None),
+        anonymized=is_anon,
+        report_id=None if is_anon else ticket.report_id,
+        session_id=None if is_anon else ticket.session_id,
+        ticket_type=ticket.ticket_type,
+        organ=ticket.organ,
+        priority=ticket.priority,
+        status=ticket.status,
+        question_for_nurse=ticket.question_for_nurse,
+        patient_original_text=ticket.patient_original_text,
+        ai_context=safe_ctx,
+        nurse_answer=ticket.nurse_answer or "",
+        resolved_by_id=ticket.resolved_by_id,
+        resolved_by_name=ticket.resolved_by.display_name if ticket.resolved_by else None,
+        promoted_knowledge_id=ticket.promoted_knowledge_id,
+        created_at=ticket.created_at,
+        resolved_at=ticket.resolved_at,
+    )
+
+
+@app.get("/api/patients/{patient_id}/agent/history", response_model=AgentHistoryOut)
+def get_agent_history(
+    patient_id: int,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    ensure_patient_access(db, user, patient_id)
+    session = get_or_create_chat_session(db, patient_id, user)
+    db.commit()
+    messages = list(
+        db.scalars(select(ChatMessage).where(ChatMessage.session_id == session.id).order_by(ChatMessage.id)).all()
+    )
+    open_tickets = len(
+        db.scalars(
+            select(ClarificationTicket.id).where(
+                ClarificationTicket.patient_id == patient_id,
+                ClarificationTicket.status == "open",
+            )
+        ).all()
+    )
+    return AgentHistoryOut(
+        session_id=session.id,
+        patient_id=patient_id,
+        role=user.role,
+        messages=[ChatMessageOut.model_validate(m) for m in messages],
+        open_ticket_count=open_tickets,
+    )
+
+
+@app.post("/api/patients/{patient_id}/agent/chat", response_model=AgentChatResponse)
+async def agent_chat(
+    patient_id: int,
+    payload: AgentChatRequest,
+    user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """患者端、子女端及护士端统一智能体对话入口（L1 SQL 事实 + L2/L3 混合检索 + 硬安全门禁）。"""
+    ensure_patient_access(db, user, patient_id)
+    settings = get_settings()
+    session = get_or_create_chat_session(db, patient_id, user)
+    user_msg = ChatMessage(
+        session_id=session.id,
+        sender="user",
+        content=payload.message,
+        intent="pending",
+        page_context=payload.page_context,
+        citations=[],
+    )
+    db.add(user_msg)
+    db.flush()
+
+    state = await run_in_threadpool(
+        run_agent_turn,
+        db,
+        patient_id=patient_id,
+        user=user,
+        session=session,
+        user_message_record=user_msg,
+        page_context=payload.page_context,
+        settings=settings,
+    )
+    user_msg.intent = state.get("intent", "general")
+    created_ticket = state.get("created_ticket")
+    if created_ticket:
+        user_msg.ticket_id = created_ticket["id"]
+    assistant_msg = record_assistant_message_and_links(db, session=session, state=state)
+    db.commit()
+    db.refresh(user_msg)
+    db.refresh(assistant_msg)
+
+    return AgentChatResponse(
+        session_id=session.id,
+        user_message=ChatMessageOut.model_validate(user_msg),
+        assistant_message=ChatMessageOut.model_validate(assistant_msg),
+        intent=state.get("intent", "general"),
+        safety_flags=state.get("safety_flags", []),
+        created_ticket=TicketBriefOut(**created_ticket) if created_ticket else None,
+        llm_executed=bool(state.get("llm_executed", False)),
+    )
+
+
+@app.get("/api/nurse/tickets", response_model=list[ClarificationTicketOut])
+def list_nurse_tickets(
+    status: str = "all",
+    ticket_type: str | None = None,
+    patient_id: int | None = None,
+    _nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    stmt = (
+        select(ClarificationTicket)
+        .options(selectinload(ClarificationTicket.patient), selectinload(ClarificationTicket.resolved_by))
+        .order_by(ClarificationTicket.status.desc(), ClarificationTicket.priority.asc(), ClarificationTicket.id.desc())
+    )
+    if status != "all":
+        stmt = stmt.where(ClarificationTicket.status == status)
+    if ticket_type:
+        stmt = stmt.where(ClarificationTicket.ticket_type == ticket_type)
+    if patient_id is not None:
+        stmt = stmt.where(ClarificationTicket.patient_id == patient_id)
+    return [_serialize_ticket(item) for item in db.scalars(stmt).all()]
+
+
+@app.post("/api/nurse/tickets/{ticket_id}/resolve", response_model=TicketResolveResponse)
+def resolve_nurse_ticket(
+    ticket_id: int,
+    payload: TicketResolveRequest,
+    nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    """护士确认工单：同步回流患者/子女会话、核实患者记忆，并可脱敏沉淀为 L3 知识卡片。"""
+    ticket, promoted = resolve_ticket_and_learn(
+        db,
+        ticket_id=ticket_id,
+        nurse=nurse,
+        status=payload.status,
+        nurse_answer=payload.nurse_answer,
+        promote_to_knowledge=payload.promote_to_knowledge,
+        knowledge_title=payload.knowledge_title,
+        knowledge_category=payload.knowledge_category,
+        knowledge_organ=payload.knowledge_organ,
+        knowledge_tags=payload.knowledge_tags,
+        knowledge_boundaries=payload.knowledge_boundaries,
+        related_rule_ids=payload.related_rule_ids,
+        verify_memory_status=payload.verify_memory_status,
+    )
+    loaded = db.scalar(
+        select(ClarificationTicket)
+        .where(ClarificationTicket.id == ticket.id)
+        .options(selectinload(ClarificationTicket.patient), selectinload(ClarificationTicket.resolved_by))
+    )
+    return TicketResolveResponse(
+        ticket=_serialize_ticket(loaded or ticket),
+        promoted_knowledge=KnowledgeEntryOut.model_validate(promoted) if promoted else None,
+    )
+
+
+@app.get("/api/patients/{patient_id}/memories", response_model=list[PatientMemoryOut])
+def list_patient_memories(
+    patient_id: int,
+    user: UserAccount = Depends(require_roles("patient")),
+    db: Session = Depends(get_db),
+):
+    """L2 私密对话记忆归患者本人所有，医护端与子女端不可查看。"""
+    ensure_patient_access(db, user, patient_id, allow_family=False)
+    items = db.scalars(
+        select(PatientMemory)
+        .where(PatientMemory.patient_id == patient_id)
+        .order_by(PatientMemory.id.desc())
+    ).all()
+    return [PatientMemoryOut.model_validate(item) for item in items]
+
+
+@app.delete("/api/memories/{memory_id}", status_code=204)
+def delete_patient_memory(
+    memory_id: int,
+    user: UserAccount = Depends(require_roles("patient")),
+    db: Session = Depends(get_db),
+):
+    """患者本人可随时删除自己的私密对话记忆。"""
+    mem = db.get(PatientMemory, memory_id)
+    if mem is None:
+        raise HTTPException(404, "未找到记忆条目")
+    ensure_patient_access(db, user, mem.patient_id, allow_family=False)
+    db.delete(mem)
+    db.commit()
+
+
+@app.get("/api/knowledge", response_model=list[KnowledgeEntryOut])
+def list_knowledge_entries(
+    status: str = "all",
+    organ: str = "all",
+    _nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    stmt = select(KnowledgeEntry).order_by(KnowledgeEntry.id.desc())
+    if status != "all":
+        stmt = stmt.where(KnowledgeEntry.status == status)
+    if organ != "all":
+        stmt = stmt.where(KnowledgeEntry.organ == organ)
+    return [KnowledgeEntryOut.model_validate(item) for item in db.scalars(stmt).all()]
+
+
+@app.post("/api/knowledge", response_model=KnowledgeEntryOut, status_code=201)
+def create_knowledge_entry(
+    payload: KnowledgeEntryCreate,
+    nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    emb = maybe_compute_embedding(f"{payload.title} {' '.join(payload.question_patterns)} {payload.content}")
+    entry = KnowledgeEntry(
+        category=payload.category,
+        organ=payload.organ,
+        title=payload.title,
+        question_patterns=payload.question_patterns,
+        tags=payload.tags,
+        content=payload.content,
+        boundaries=payload.boundaries,
+        related_rule_ids=payload.related_rule_ids,
+        status=payload.status,
+        source_type="manual",
+        approved_by_id=nurse.id if payload.status == "approved" else None,
+        version=1,
+        embedding=emb,
+    )
+    db.add(entry)
+    db.flush()
+    for rule_id in payload.related_rule_ids:
+        add_memory_link(
+            db,
+            patient_id=None,
+            source_type="knowledge_entry",
+            source_id=entry.id,
+            relation="linked_rule",
+            target_type="medical_rule",
+            target_id=rule_id,
+            evidence={"title": entry.title},
+        )
+    db.commit()
+    db.refresh(entry)
+    return KnowledgeEntryOut.model_validate(entry)
+
+
+@app.patch("/api/knowledge/{entry_id}", response_model=KnowledgeEntryOut)
+def update_knowledge_entry(
+    entry_id: int,
+    payload: KnowledgeEntryUpdate,
+    nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    entry = db.get(KnowledgeEntry, entry_id)
+    if entry is None:
+        raise HTTPException(404, "未找到知识卡片")
+    if payload.status is not None:
+        entry.status = payload.status
+        if payload.status == "approved":
+            entry.approved_by_id = nurse.id
+    if payload.title is not None:
+        entry.title = payload.title
+    if payload.content is not None:
+        entry.content = payload.content
+        entry.version = (entry.version or 1) + 1
+    if payload.boundaries is not None:
+        entry.boundaries = payload.boundaries
+    if payload.tags is not None:
+        entry.tags = payload.tags
+    entry.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(entry)
+    return KnowledgeEntryOut.model_validate(entry)
+
+
+@app.get("/api/memory-graph", response_model=list[MemoryLinkOut])
+def get_memory_graph(
+    node_type: str | None = None,
+    node_id: str | None = None,
+    _nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    """查询脱敏后的 L3 知识治理与规则血缘关联边（严格过滤患者私密对话与 L2 记忆节点）。"""
+    links = get_provenance_links(db, node_type=node_type, node_id=node_id)
+    public_relations = {"promoted_to", "linked_rule", "refers_to"}
+    filtered = [
+        item
+        for item in links
+        if item.relation in public_relations
+        and item.source_type != "patient_memory"
+        and item.target_type != "patient_memory"
+        and item.source_type != "chat_message"
+    ]
+    return [MemoryLinkOut.model_validate(item) for item in filtered]

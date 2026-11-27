@@ -136,6 +136,13 @@ class TaskOut(OrmSchema):
     evidence: dict
 
 
+class ReportMetaUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    title: str = Field(min_length=2, max_length=120)
+    institution: str | None = Field(default=None, min_length=2, max_length=120)
+    note: str = Field(default="护士核对原文后修正报告名称", min_length=2, max_length=500)
+
+
 class ReviewCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     action: Literal["information_checked", "needs_correction"]
@@ -219,6 +226,20 @@ class ReportFigureRef(BaseModel):
     diagnostic_claim: Literal[False] = False
 
 
+class ReportOriginalFileRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    file_id: str = Field(min_length=4, max_length=40, pattern=r"^orig_[a-f0-9]{12}$")
+    filename: str = Field(min_length=1, max_length=200)
+    stored_filename: str = Field(min_length=10, max_length=60, pattern=r"^orig_[a-f0-9]{12}\.(pdf|png|jpg|jpeg|webp|bmp)$")
+    file_url: str = Field(
+        min_length=15,
+        max_length=160,
+        pattern=r"^/api/report-originals/orig_[a-f0-9]{12}\.(pdf|png|jpg|jpeg|webp|bmp)$",
+    )
+    media_type: str = Field(min_length=3, max_length=80)
+    size_bytes: int = Field(ge=1, le=20 * 1024 * 1024)
+
+
 class OcrIntakeMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     filename: str = Field(min_length=1, max_length=200)
@@ -229,6 +250,7 @@ class OcrIntakeMetadata(BaseModel):
     min_confidence: float = Field(ge=0.0, le=1.0)
     page_count: int = Field(ge=1, le=20)
     figures: list[ReportFigureRef] = Field(default_factory=list, max_length=6)
+    original_file: ReportOriginalFileRef | None = None
 
 
 class ManualReportCreate(BaseModel):
@@ -300,3 +322,173 @@ class AssociationOut(BaseModel):
     review_id: int
     review_status: Literal["association_confirmed"]
     notice: str
+
+
+class AgentChatRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    message: str = Field(min_length=1, max_length=2000)
+    page_context: dict = Field(default_factory=dict)
+
+
+class ChatMessageOut(OrmSchema):
+    id: int
+    session_id: int
+    sender: Literal["user", "assistant", "nurse_sync"]
+    content: str
+    intent: str
+    page_context: dict
+    citations: list
+    ticket_id: int | None = None
+    created_at: datetime
+
+
+class TicketBriefOut(BaseModel):
+    id: int
+    ticket_type: str
+    priority: str
+    status: str
+    is_new: bool = True
+    question_for_nurse: str
+
+
+class AgentChatResponse(BaseModel):
+    session_id: int
+    user_message: ChatMessageOut
+    assistant_message: ChatMessageOut
+    intent: str
+    safety_flags: list[str]
+    created_ticket: TicketBriefOut | None = None
+    llm_executed: bool
+
+
+class AgentHistoryOut(BaseModel):
+    session_id: int
+    patient_id: int
+    role: str
+    messages: list[ChatMessageOut]
+    open_ticket_count: int
+
+
+class EscalateMessageRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    note: str = Field(default="", max_length=300)
+
+
+class ClarificationTicketOut(OrmSchema):
+    id: int
+    patient_id: int | None = None
+    patient_name: str | None = None
+    patient_code: str | None = None
+    anonymized: bool = False
+    report_id: int | None = None
+    session_id: int | None = None
+    ticket_type: str
+    organ: str
+    priority: str
+    status: str
+    question_for_nurse: str
+    patient_original_text: str
+    ai_context: dict
+    nurse_answer: str
+    resolved_by_id: int | None = None
+    resolved_by_name: str | None = None
+    promoted_knowledge_id: int | None = None
+    created_at: datetime
+    resolved_at: datetime | None = None
+
+
+class TicketResolveRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    status: Literal["resolved", "dismissed"] = "resolved"
+    nurse_answer: str = Field(min_length=2, max_length=2000)
+    promote_to_knowledge: bool = False
+    knowledge_title: str = Field(default="", max_length=160)
+    knowledge_category: Literal["glossary", "care_sop", "learned_faq", "synonym"] = "learned_faq"
+    knowledge_organ: Literal["lung", "liver", "breast", "thyroid", "general"] | None = None
+    knowledge_tags: list[str] = Field(default_factory=list, max_length=12)
+    knowledge_boundaries: str = Field(default="", max_length=400)
+    related_rule_ids: list[str] = Field(default_factory=list, max_length=10)
+    verify_memory_status: Literal["nurse_confirmed", "rejected"] | None = None
+
+
+class PatientMemoryOut(OrmSchema):
+    id: int
+    patient_id: int
+    memory_type: str
+    organ: str
+    polarity: str
+    content: str
+    source_quote: str
+    source_message_id: int | None = None
+    verification_status: str
+    verified_by_id: int | None = None
+    verified_note: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class PatientMemoryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    verification_status: Literal["unverified", "nurse_confirmed", "rejected"]
+    verified_note: str = Field(default="", max_length=400)
+    content: str | None = Field(default=None, min_length=2, max_length=1000)
+
+
+class KnowledgeEntryOut(OrmSchema):
+    id: int
+    code: str | None = None
+    category: str
+    organ: str
+    title: str
+    question_patterns: list
+    tags: list
+    content: str
+    boundaries: str
+    related_rule_ids: list
+    status: str
+    source_type: str
+    source_ticket_id: int | None = None
+    approved_by_id: int | None = None
+    version: int
+    usage_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class KnowledgeEntryCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    category: Literal["glossary", "care_sop", "learned_faq", "synonym"] = "learned_faq"
+    organ: Literal["lung", "liver", "breast", "thyroid", "general"] = "general"
+    title: str = Field(min_length=2, max_length=160)
+    question_patterns: list[str] = Field(default_factory=list, max_length=12)
+    tags: list[str] = Field(default_factory=list, max_length=16)
+    content: str = Field(min_length=5, max_length=3000)
+    boundaries: str = Field(default="经护理团队核准的科普/流程说明，不代替医生临床诊断。", max_length=400)
+    related_rule_ids: list[str] = Field(default_factory=list, max_length=10)
+    status: Literal["candidate", "approved"] = "approved"
+
+
+class KnowledgeEntryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    status: Literal["candidate", "approved", "deprecated"] | None = None
+    title: str | None = Field(default=None, min_length=2, max_length=160)
+    content: str | None = Field(default=None, min_length=5, max_length=3000)
+    boundaries: str | None = Field(default=None, max_length=400)
+    tags: list[str] | None = Field(default=None, max_length=16)
+
+
+class TicketResolveResponse(BaseModel):
+    ticket: ClarificationTicketOut
+    promoted_knowledge: KnowledgeEntryOut | None = None
+
+
+class MemoryLinkOut(OrmSchema):
+    id: int
+    patient_id: int | None = None
+    source_type: str
+    source_id: str
+    relation: str
+    target_type: str
+    target_id: str
+    evidence: dict
+    created_at: datetime
