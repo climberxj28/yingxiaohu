@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { AlertTriangle, Check, FileSearch, Image as ImageIcon, LoaderCircle, Plus, ScanLine, Trash2 } from 'lucide-react'
 import { api } from './api'
+import { FINDING_ORGAN_OPTIONS } from './organs'
 import type {
   ExtractedFigure,
   IntakeFinding,
@@ -436,12 +437,13 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
                 部位
                 <select
                   value={finding.organ}
-                  onChange={e => setField(finding.key, 'organ', e.target.value as IntakeFinding['organ'])}
+                  onChange={e => setField(finding.key, 'organ', e.target.value)}
                 >
-                  <option value="lung">肺部</option>
-                  <option value="liver">肝脏</option>
-                  <option value="breast">乳腺</option>
-                  <option value="thyroid">甲状腺</option>
+                  {FINDING_ORGAN_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label>

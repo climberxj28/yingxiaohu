@@ -9,11 +9,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..models import Finding, FindingLink, LesionTrack, Patient, Report, Review, UserAccount
+from ..organs import ORGAN_LABELS
 from ..schemas import AssociationCreate, FindingUpdate, ManualReportCreate, TrackCreate
 
 MATCHER_VERSION = "text-exact-candidate-v1"
 NOTICE = "以下为跨年信息关联候选及未归轨观察；需先由护士完成报告信息核对，再人工确认关联或新建观察轨迹，不代表医学诊断。"
-ORGAN_LABELS = {"lung": "肺部", "liver": "肝脏", "breast": "乳腺", "thyroid": "甲状腺"}
 
 
 def require_patient_record(db: Session, patient_id: int) -> Patient:

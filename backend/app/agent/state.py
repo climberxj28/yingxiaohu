@@ -3,10 +3,12 @@ from typing import Any, Literal, TypedDict
 
 IntentType = Literal[
     "greeting_or_help",
+    "app_help",
     "personal_fact",
-    "knowledge_query",
-    "patient_claim",
-    "rule_boundary",
+    "clinical_guidance",
+    "patient_note",
+    "hospital_sop_query",
+    "medical_or_wellness",
 ]
 
 

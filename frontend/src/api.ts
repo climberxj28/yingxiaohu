@@ -12,6 +12,8 @@ import type {
   FollowUpAssessment,
   Health,
   KnowledgeEntry,
+  L4StudyResponse,
+  L4StudySummary,
   MemoryLink,
   OcrScanDraft,
   Patient,
@@ -170,11 +172,15 @@ export const api = {
     return request<OcrScanDraft>('/reports/ocr-scan', { method: 'POST', body: form }, 120000)
   },
   intakeReport: (id: number, body: ReportIntake) =>
-    request<Report>(`/patients/${id}/reports`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
+    request<Report>(
+      `/patients/${id}/reports`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      60000
+    ),
   associationCandidates: (id: number) => request<AssociationCandidates>(`/patients/${id}/association-candidates`),
   confirmAssociation: (findingId: number, trackId: number, note: string) =>
     request<{ notice: string }>(`/findings/${findingId}/associations`, {
@@ -198,9 +204,20 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, page_context }),
       },
-      60000
+      90000
     ),
   nurseTickets: (status = 'all') => request<ClarificationTicket[]>(`/nurse/tickets?status=${encodeURIComponent(status)}`),
+  l4StudySummary: () => request<L4StudySummary>('/nurse/l4-study/summary'),
+  triggerL4Study: (payload: { organ?: string; rule_id?: string; max_inquiries?: number } = {}) =>
+    request<L4StudyResponse>(
+      '/nurse/l4-study',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      120000
+    ),
   resolveTicket: (
     ticketId: number,
     payload: {
@@ -209,18 +226,22 @@ export const api = {
       promote_to_knowledge?: boolean
       knowledge_title?: string
       knowledge_category?: 'glossary' | 'care_sop' | 'learned_faq' | 'synonym'
-      knowledge_organ?: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'
+      knowledge_organ?: string
       knowledge_tags?: string[]
       knowledge_boundaries?: string
       related_rule_ids?: string[]
       verify_memory_status?: 'nurse_confirmed' | 'rejected'
     }
   ) =>
-    request<{ ticket: ClarificationTicket; promoted_knowledge: KnowledgeEntry | null }>(`/nurse/tickets/${ticketId}/resolve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
+    request<{ ticket: ClarificationTicket; promoted_knowledge: KnowledgeEntry | null }>(
+      `/nurse/tickets/${ticketId}/resolve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      45000
+    ),
   patientMemories: (patientId: number) => request<PatientMemory[]>(`/patients/${patientId}/memories`),
   updateMemory: (
     memoryId: number,
@@ -235,7 +256,7 @@ export const api = {
     request<KnowledgeEntry[]>(`/knowledge?status=${encodeURIComponent(status)}&organ=${encodeURIComponent(organ)}`),
   createKnowledge: (payload: {
     category: 'glossary' | 'care_sop' | 'learned_faq' | 'synonym'
-    organ: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'
+    organ: string
     title: string
     question_patterns?: string[]
     tags?: string[]
@@ -244,29 +265,46 @@ export const api = {
     related_rule_ids?: string[]
     status?: 'candidate' | 'approved'
   }) =>
-    request<KnowledgeEntry>('/knowledge', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
+    request<KnowledgeEntry>(
+      '/knowledge',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      45000
+    ),
   updateKnowledge: (
     entryId: number,
-    payload: { status?: 'candidate' | 'approved' | 'deprecated'; title?: string; content?: string; boundaries?: string; tags?: string[] }
+    payload: {
+      status?: 'candidate' | 'approved' | 'deprecated'
+      category?: 'glossary' | 'care_sop' | 'learned_faq' | 'synonym'
+      organ?: string
+      title?: string
+      content?: string
+      boundaries?: string
+      tags?: string[]
+      endorse?: boolean
+    }
   ) =>
-    request<KnowledgeEntry>(`/knowledge/${entryId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
+    request<KnowledgeEntry>(
+      `/knowledge/${entryId}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      45000
+    ),
   memoryGraph: (patientId?: number) =>
     request<MemoryLink[]>(patientId ? `/memory-graph?patient_id=${patientId}` : '/memory-graph'),
   reportExplanation: (reportId: number) =>
-    request<ReportExplanation>(`/reports/${reportId}/patient-explanation`, {}, 45000),
+    request<ReportExplanation>(`/reports/${reportId}/patient-explanation`, {}, 90000),
   regenerateReportExplanation: (reportId: number) =>
-    request<ReportExplanation>(`/reports/${reportId}/patient-explanation/regenerate`, { method: 'POST' }, 45000),
+    request<ReportExplanation>(`/reports/${reportId}/patient-explanation/regenerate`, { method: 'POST' }, 90000),
   askNurseAboutReport: (
     reportId: number,
-    payload: { question: string; organ?: 'lung' | 'liver' | 'breast' | 'thyroid' | 'general'; excerpt?: string }
+    payload: { question: string; organ?: string; excerpt?: string }
   ) =>
     request<TicketBrief>(`/reports/${reportId}/ask-nurse`, {
       method: 'POST',
@@ -274,7 +312,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   followupAssessment: (patientId: number) =>
-    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment`, {}, 45000),
+    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment`, {}, 90000),
   refreshFollowupAssessment: (patientId: number) =>
-    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment/refresh`, { method: 'POST' }, 45000),
+    request<FollowUpAssessment>(`/patients/${patientId}/followup-assessment/refresh`, { method: 'POST' }, 90000),
 }

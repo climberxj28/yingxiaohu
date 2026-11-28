@@ -12,6 +12,7 @@ def disable_external_model_in_tests(monkeypatch, tmp_path):
     """自动化测试默认隔离本地 .env 与上传媒体目录，避免误调云端模型或污染本地数据目录。"""
     import app.main as main_mod
     import app.services.ocr_service as ocr_mod
+    import app.services.retrieval_service as retrieval_mod
 
     monkeypatch.setenv("YXH_LLM_PROVIDER", "disabled")
     monkeypatch.setenv("YXH_VLM_MODEL", "")
@@ -23,6 +24,8 @@ def disable_external_model_in_tests(monkeypatch, tmp_path):
     monkeypatch.setattr(ocr_mod, "ORIGINALS_DIR", orig_dir)
     monkeypatch.setattr(main_mod, "FIGURES_DIR", fig_dir)
     monkeypatch.setattr(main_mod, "ORIGINALS_DIR", orig_dir)
+    monkeypatch.setattr(retrieval_mod, "_L4_CACHE_PATH", tmp_path / "l4_rule_embeddings.json")
+    monkeypatch.setattr(retrieval_mod, "_L4_EMBED_MEM_CACHE", {})
 
 
 def _make_test_env(tmp_path):

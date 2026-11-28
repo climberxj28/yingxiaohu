@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import hash_password
+from .services.retrieval_service import maybe_compute_embedding
 from .models import (
     Assessment,
     FamilyAuthorization,
@@ -50,12 +51,14 @@ def seed_knowledge(db: Session) -> int:
     for item in items:
         if item["code"] in existing_codes:
             continue
+        patterns = item.get("question_patterns", [])
+        emb = maybe_compute_embedding(f"{item['title']} {' '.join(patterns)} {item['content']}")
         entry = KnowledgeEntry(
             code=item["code"],
             category=item["category"],
             organ=item["organ"],
             title=item["title"],
-            question_patterns=item.get("question_patterns", []),
+            question_patterns=patterns,
             tags=item.get("tags", []),
             content=item["content"],
             boundaries=item.get("boundaries", "科普说明不代替临床医生诊断。"),
@@ -64,6 +67,7 @@ def seed_knowledge(db: Session) -> int:
             source_type="seed_curated",
             approved_by_id=nurse.id if nurse is not None else None,
             version=1,
+            embedding=emb,
         )
         db.add(entry)
         db.flush()
@@ -86,9 +90,8 @@ def seed_knowledge(db: Session) -> int:
 
 
 def seed_demo(db: Session) -> bool:
-    """幂等初始化，不删除、不覆盖任何已有患者或审核记录。"""
+    """幂等初始化，不删除、不覆盖任何已有患者或审核记录；L3 知识库默认保持为空以支持从 L4 自学习演进。"""
     if db.scalar(select(Patient).where(Patient.patient_code == "DEMO-001")):
-        seed_knowledge(db)
         return False
     data = json.loads((Path(__file__).resolve().parents[2] / "sample_data" / "patient_demo.json").read_text(encoding="utf-8"))
     patient = Patient(**data["patient"])
@@ -121,7 +124,6 @@ def seed_demo(db: Session) -> bool:
     db.add(FamilyAuthorization(patient_id=patient.id, grantee_id=accounts[1].id, relation="子女", scopes=["reports:read", "timeline:read", "tasks:read"], status="active", granted_at=datetime.now(timezone.utc)))
     db.add(FollowUpTask(patient_id=patient.id, title="复查安排 · 等待人工确认", description="演示占位任务。复查项目与时间须在医学规则审核和人工确认后制定；当前未安排复查。", evidence={"demo": True, "clinical_schedule_created": False}, source_text="第一阶段流程占位"))
     db.commit()
-    seed_knowledge(db)
     return True
 
 

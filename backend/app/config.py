@@ -95,7 +95,7 @@ def get_settings() -> Settings:
     embedding_api_key = os.getenv("YXH_EMBEDDING_API_KEY", llm_api_key).strip()
     embedding_model = os.getenv(
         "YXH_EMBEDDING_MODEL",
-        "bge-m3" if raw_provider == "local_ollama" else "text-embedding-v3",
+        "bge-m3" if raw_provider == "local_ollama" else "text-embedding-v4",
     ).strip()
 
     threshold = min(max(_parse_float(os.getenv("YXH_OCR_CONFIDENCE_THRESHOLD"), 0.85), 0.1), 0.99)

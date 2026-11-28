@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .organs import normalize_organ
+
 
 class OrmSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -169,9 +171,9 @@ def _quote_contains_size_mm(source_text: str, size_mm: float) -> bool:
 
 
 class ManualFindingCreate(BaseModel):
-    """病灶观察记录，保留原文逐字引文与明确尺寸校验。"""
+    """病灶观察记录，保留原文逐字引文与明确尺寸校验（支持全器官标准归一化）。"""
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    organ: Literal["lung", "liver", "breast", "thyroid"]
+    organ: str = Field(min_length=1, max_length=30)
     location: str = Field(min_length=2, max_length=120)
     finding_type: str = Field(min_length=1, max_length=80)
     size_mm: float = Field(gt=0, le=1000, strict=True)
@@ -179,6 +181,13 @@ class ManualFindingCreate(BaseModel):
     evidence_locator: str = Field(default="第1页", min_length=1, max_length=120)
     measurement_kind: Literal["unspecified", "max_diameter", "mean_diameter", "solid_component"] = "unspecified"
     source_unit: Literal["mm"] = "mm"
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("请填写有效的部位/器官")
+        return normalize_organ(value, allow_general=False, default="other")
 
     @field_validator("location", "finding_type", "evidence_locator", mode="before")
     @classmethod
@@ -195,12 +204,19 @@ class ManualFindingCreate(BaseModel):
 class FindingUpdate(BaseModel):
     """护士审核时直接修正患者提交的病灶观察字段。"""
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    organ: Literal["lung", "liver", "breast", "thyroid"]
+    organ: str = Field(min_length=1, max_length=30)
     location: str = Field(min_length=2, max_length=120)
     finding_type: str = Field(min_length=1, max_length=80)
     size_mm: float = Field(gt=0, le=1000, strict=True)
     source_text: str = Field(min_length=5, max_length=2000)
     note: str = Field(default="护士核对原文后修正病灶字段", min_length=2, max_length=1000)
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("请填写有效的部位/器官")
+        return normalize_organ(value, allow_general=False, default="other")
 
     @field_validator("location", "finding_type", "note", mode="before")
     @classmethod
@@ -405,11 +421,18 @@ class TicketResolveRequest(BaseModel):
     promote_to_knowledge: bool = False
     knowledge_title: str = Field(default="", max_length=160)
     knowledge_category: Literal["glossary", "care_sop", "learned_faq", "synonym"] = "learned_faq"
-    knowledge_organ: Literal["lung", "liver", "breast", "thyroid", "general"] | None = None
+    knowledge_organ: str | None = Field(default=None, max_length=30)
     knowledge_tags: list[str] = Field(default_factory=list, max_length=12)
     knowledge_boundaries: str = Field(default="", max_length=400)
     related_rule_ids: list[str] = Field(default_factory=list, max_length=10)
     verify_memory_status: Literal["nurse_confirmed", "rejected"] | None = None
+
+    @field_validator("knowledge_organ", mode="before")
+    @classmethod
+    def canonicalize_kb_organ(cls, value):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        return normalize_organ(value, allow_general=True, default="general")
 
 
 class PatientMemoryOut(OrmSchema):
@@ -459,7 +482,7 @@ class KnowledgeEntryOut(OrmSchema):
 class KnowledgeEntryCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     category: Literal["glossary", "care_sop", "learned_faq", "synonym"] = "learned_faq"
-    organ: Literal["lung", "liver", "breast", "thyroid", "general"] = "general"
+    organ: str = Field(default="general", max_length=30)
     title: str = Field(min_length=2, max_length=160)
     question_patterns: list[str] = Field(default_factory=list, max_length=12)
     tags: list[str] = Field(default_factory=list, max_length=16)
@@ -468,19 +491,70 @@ class KnowledgeEntryCreate(BaseModel):
     related_rule_ids: list[str] = Field(default_factory=list, max_length=10)
     status: Literal["candidate", "approved"] = "approved"
 
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        return normalize_organ(value, allow_general=True, default="general")
+
 
 class KnowledgeEntryUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     status: Literal["candidate", "approved", "deprecated"] | None = None
+    category: Literal["glossary", "care_sop", "learned_faq", "synonym"] | None = None
+    organ: str | None = Field(default=None, max_length=30)
     title: str | None = Field(default=None, min_length=2, max_length=160)
     content: str | None = Field(default=None, min_length=5, max_length=3000)
     boundaries: str | None = Field(default=None, max_length=400)
     tags: list[str] | None = Field(default=None, max_length=16)
+    endorse: bool = False
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_update_organ(cls, value):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        return normalize_organ(value, allow_general=True, default="general")
 
 
 class TicketResolveResponse(BaseModel):
     ticket: ClarificationTicketOut
     promoted_knowledge: KnowledgeEntryOut | None = None
+
+
+class L4StudyRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    organ: str = Field(default="all", max_length=30)
+    rule_id: str | None = Field(default=None, min_length=2, max_length=24)
+    max_inquiries: int = Field(default=1, ge=1, le=8)
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_study_organ(cls, value):
+        if not value or str(value).strip().lower() == "all":
+            return "all"
+        return normalize_organ(str(value), allow_general=True, default="general")
+
+
+class L4StudyResponse(BaseModel):
+    tickets: list[ClarificationTicketOut]
+    learned_entries: list[KnowledgeEntryOut] = Field(default_factory=list)
+    llm_executed: bool
+    studied_rule_ids: list[str]
+    direct_learned_rule_ids: list[str] = Field(default_factory=list)
+    inquiry_rule_ids: list[str] = Field(default_factory=list)
+    notice: str
+
+
+class L4StudySummaryOut(BaseModel):
+    package_version: str
+    total_l4_rules: int
+    total_l4_questions: int
+    learned_rule_count: int
+    open_study_ticket_count: int
+    l3_approved_count: int
+    by_organ: dict
+    learned_rule_ids: list[str]
+    pending_rule_ids: list[str]
 
 
 class MemoryLinkOut(OrmSchema):
@@ -525,8 +599,13 @@ class ReportExplanationOut(OrmSchema):
 class ReportAskNurseRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     question: str = Field(min_length=2, max_length=500)
-    organ: Literal["lung", "liver", "breast", "thyroid", "general"] = "general"
+    organ: str = Field(default="general", max_length=30)
     excerpt: str = Field(default="", max_length=400)
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        return normalize_organ(value, allow_general=True, default="general")
 
 
 class FollowUpAssessmentOut(OrmSchema):
@@ -535,9 +614,12 @@ class FollowUpAssessmentOut(OrmSchema):
     trigger_report_id: int | None = None
     needs_followup: str
     risk_tier: str
+    color_level: str = "unclassified"
     headline: str
     summary: str
     recommended_action: str
+    recommended_interval: str = ""
+    retrieval_mode: str = "embedding_hybrid"
     matched_rules: list[dict]
     organ_statuses: dict
     unknown_gaps: list[dict]

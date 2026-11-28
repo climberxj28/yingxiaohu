@@ -4,9 +4,10 @@ import re
 import unicodedata
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ..config import Settings, get_settings
+from ..organs import FINDING_ORGANS, normalize_organ
 from .llm_client import LLMClient, LLMClientError, VisionTriageResult
 from .ocr_service import ExtractedFigure, OcrExtractionResult, OcrTextBlock, UploadedOriginalFile
 
@@ -22,11 +23,16 @@ _DATE_RE = re.compile(r"(20\d{2})[-/.年](1[0-2]|0?[1-9])[-/.月](3[01]|[12]\d|0
 
 
 class ExtractedFinding(BaseModel):
-    organ: Literal["lung", "liver", "breast", "thyroid"]
+    organ: str
     location: str
     size_mm: float = Field(gt=0)
     source_text: str
     evidence: dict
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        return normalize_organ(value, allow_general=False, default="other")
 
 
 class ParseResult(BaseModel):
@@ -44,7 +50,7 @@ class ReportDraftMeta(BaseModel):
 
 
 class _LLMFindingCandidate(BaseModel):
-    organ: Literal["lung", "liver", "breast", "thyroid"]
+    organ: str = Field(min_length=1, max_length=40)
     location: str = Field(min_length=1, max_length=120)
     finding_type: str = Field(min_length=1, max_length=80)
     size_mm: float | None = Field(default=None, gt=0, le=1000)
@@ -52,6 +58,11 @@ class _LLMFindingCandidate(BaseModel):
     source_unit: Literal["mm", "cm", "unknown"] = "unknown"
     measurement_kind: Literal["unspecified", "max_diameter", "mean_diameter", "solid_component"] = "unspecified"
     source_text: str = Field(min_length=2, max_length=2000)
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        return normalize_organ(value, allow_general=False, default="other")
 
 
 class _LLMExtractionPayload(BaseModel):
@@ -63,7 +74,7 @@ class _LLMExtractionPayload(BaseModel):
 
 
 class DraftFinding(BaseModel):
-    organ: Literal["lung", "liver", "breast", "thyroid"]
+    organ: str
     location: str
     finding_type: str
     size_mm: float | None = None
@@ -75,6 +86,11 @@ class DraftFinding(BaseModel):
     ocr_confidence: float | None = None
     warnings: list[str] = Field(default_factory=list)
     needs_nurse_confirmation: bool = False
+
+    @field_validator("organ", mode="before")
+    @classmethod
+    def canonicalize_organ(cls, value):
+        return normalize_organ(value, allow_general=False, default="other")
 
 
 class OcrScanDraft(BaseModel):
@@ -220,6 +236,17 @@ def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
         ("liver", ("肝",), "占位/囊肿"),
         ("breast", ("乳腺", "乳房"), "结节"),
         ("thyroid", ("甲状腺",), "结节"),
+        ("kidney", ("肾",), "囊肿/结石"),
+        ("gallbladder", ("胆囊", "胆结石"), "结石/息肉"),
+        ("stomach", ("胃",), "病灶"),
+        ("heart", ("心脏", "主动脉", "心包"), "异常"),
+        ("spleen", ("脾",), "异常"),
+        ("pancreas", ("胰腺",), "病灶"),
+        ("bladder", ("膀胱",), "病灶"),
+        ("uterus", ("子宫",), "肌瘤/病灶"),
+        ("ovary", ("卵巢",), "囊肿"),
+        ("prostate", ("前列腺",), "结节/增生"),
+        ("spine", ("胸椎", "腰椎", "颈椎", "脊柱"), "骨质改变"),
     ]
     sentences = [s.strip() for s in re.split(r"[。；;\n]+", raw_text) if s.strip()]
     results: list[_LLMFindingCandidate] = []
@@ -244,7 +271,7 @@ def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
             unit = "cm"
 
         loc_match = re.search(
-            r"((?:左|右|双)?(?:肺上叶尖段|肺上叶|肺中叶|肺下叶|肺|肝右叶|肝左叶|肝|乳腺外上象限|乳腺|甲状腺左叶|甲状腺右叶|甲状腺)[^，,。；;]{0,12})",
+            r"((?:左|右|双)?(?:肺上叶尖段|肺上叶|肺中叶|肺下叶|肺|肝右叶|肝左叶|肝|乳腺外上象限|乳腺|甲状腺左叶|甲状腺右叶|甲状腺|肾|胆囊|胃|脾|胰腺|膀胱|子宫|卵巢|前列腺|胸椎|腰椎|颈椎)[^，,。；;]{0,12})",
             sentence,
         )
         location = loc_match.group(1).strip("见一有约大小") if loc_match else f"{organ_hit}待核对位置"
@@ -416,16 +443,17 @@ def build_ocr_scan_draft(
     candidates: list[_LLMFindingCandidate] = []
 
     if client.is_enabled:
+        allowed_codes = ", ".join(FINDING_ORGANS)
         system_prompt = (
-            "你是严谨的医疗影像报告结构化提取助手。只提取报告原文中【明确写出】的肺(lung)、肝(liver)、"
-            "乳腺(breast)、甲状腺(thyroid)病灶观察（忽略脾门/副脾、胆囊结石、胸椎骨质增生等非四器官描述）。\n"
+            "你是严谨的医疗影像报告结构化提取助手。请提取报告原文中【明确写出尺寸】的各类阳性病灶/异常观察（如结节、囊肿、占位、结石、息肉、肌瘤等）。\n"
+            f"organ 字段必须使用以下标准英文小写单数编码之一：{allowed_codes}（若不在上述常见脏器内填 'other'，并在 location 写明具体解剖部位；忽略“未见明显异常/大小形态正常”等正常阴性描述）。\n"
             "严格规则：\n"
             "1. source_text 必须从报告原文中【一字不差】复制，绝不改写或脑补。\n"
             "2. 当同一句话描述散在/多发病灶并给出代表/大者的具体解剖位置与尺寸时（例如“双肺散在实性小结节灶，大者位于右肺中叶内侧段，长径约4mm”），"
             "请以具体位置（右肺中叶内侧段）与明确尺寸（4）合并提取为 1 条记录，不要再额外拆出一条无尺寸的笼统“双肺”记录。\n"
             "3. 如果原文尺寸单位为 cm，请在 size_mm 填换算后的毫米值，同时 source_unit 填 'cm'、raw_measurement 保留原文写法。\n"
             "4. 若原文写明长径/最长径/最大径，measurement_kind 填 'max_diameter'；平均径填 'mean_diameter'；实性成分填 'solid_component'；未明确填 'unspecified'。\n"
-            "5. 严禁生成临床诊断、风险分级或复查间隔建议；找不到病灶时 findings 返回空数组。"
+            "5. 严禁生成临床诊断、风险分级或复查间隔建议；找不到明确病灶时 findings 返回空数组。"
         )
         user_prompt = f"以下是本地 OCR/PDF 提取的报告原文，请提取元数据与病灶观察：\n\n{ocr_result.raw_text[:18000]}"
         try:
@@ -452,7 +480,7 @@ def build_ocr_scan_draft(
         confidence_threshold=cfg.ocr_confidence_threshold,
     )
     if not verified_findings:
-        warnings.append("未能自动识别出符合四器官范围的明确病灶尺寸，请核对原文后补充填写。")
+        warnings.append("未能自动识别出明确病灶尺寸，请核对原文后补充填写。")
 
     needs_confirm = bool(
         warnings

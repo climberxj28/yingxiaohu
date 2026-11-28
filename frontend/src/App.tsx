@@ -42,6 +42,7 @@ import { AssociationWorkbench } from './AssociationWorkbench'
 import { AgentChatDrawer } from './AgentChatDrawer'
 import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
 import { HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
+import { FINDING_ORGAN_OPTIONS, ORGAN_LABELS } from './organs'
 import { PatientReportReader } from './PatientReportReader'
 import { PatientWorkspace } from './PatientWorkspace'
 import { NurseWorkspace } from './NurseWorkspace'
@@ -50,19 +51,7 @@ import { HealthJourney, confirmedTrack } from './HealthJourney'
 import type { AuthUser, Authorization, Finding, FollowUpAssessment, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
 const roleNames: Record<Role, string> = { patient: '患者端', family: '子女端', nurse: '护士端' }
-const organNames: Record<string, string> = {
-  all: '全部部位',
-  lung: '肺部',
-  liver: '肝脏',
-  breast: '乳腺',
-  thyroid: '甲状腺',
-  heart: '心脏',
-  stomach: '胃',
-  kidney: '肾脏',
-  small_intestine: '小肠',
-  large_intestine: '大肠',
-  bladder: '膀胱',
-}
+const organNames: Record<string, string> = ORGAN_LABELS
 const statusNames: Record<string, string> = {
   pending: '待护士核对',
   information_checked: '信息已核对',
@@ -135,7 +124,7 @@ function App() {
   // 护士在报告详情弹窗中直接修正病灶字段的状态
   const [editingFindingId, setEditingFindingId] = useState<number | null>(null)
   const [editDraft, setEditDraft] = useState({
-    organ: 'lung' as 'lung' | 'liver' | 'breast' | 'thyroid',
+    organ: 'lung',
     location: '',
     finding_type: '',
     size: '',
@@ -241,6 +230,27 @@ function App() {
     return () => clearTimeout(timer)
   }, [notice])
 
+  const activePatientId = data?.patient?.id ?? null
+  const latestReportId = data?.reports[0]?.id ?? null
+  const assessmentTriggerId = data?.followupAssessment?.trigger_report_id ?? null
+
+  useEffect(() => {
+    if (!user || view !== 'home' || !activePatientId) return
+    if (latestReportId !== null && assessmentTriggerId === latestReportId) return
+    let cancelled = false
+    api
+      .followupAssessment(activePatientId)
+      .then(updated => {
+        if (!cancelled) {
+          setData(prev => (prev && prev.patient?.id === activePatientId ? { ...prev, followupAssessment: updated } : prev))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user, view, activePatientId, latestReportId, assessmentTriggerId])
+
   if (authChecking) {
     return (
       <div className="auth-shell">
@@ -292,7 +302,7 @@ function App() {
     try {
       const updated = await api.refreshFollowupAssessment(data.patient.id)
       setData(prev => (prev ? { ...prev, followupAssessment: updated } : prev))
-      setNotice('已根据规则库危险程度准则重新评估复查建议。')
+      setNotice('已根据医学知识向量检索重新评估复查建议。')
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '重新评估失败，请稍后重试。')
     } finally {
@@ -343,7 +353,7 @@ function App() {
     setEditingFindingId(f.id)
     setEditError('')
     setEditDraft({
-      organ: (f.organ as 'lung' | 'liver' | 'breast' | 'thyroid') || 'lung',
+      organ: f.organ || 'lung',
       location: f.location,
       finding_type: f.finding_type,
       size: String(f.size_mm),
@@ -1017,7 +1027,7 @@ function App() {
                 </section>
               )}
 
-              {view === 'rules' && role === 'nurse' && <RuleLibrary />}
+              {view === 'rules' && role === 'nurse' && <RuleLibrary onGoToTickets={() => navigate('tickets')} />}
 
               {view === 'tickets' && role === 'nurse' && (
                 <NurseTicketInbox
@@ -1026,7 +1036,9 @@ function App() {
                 />
               )}
 
-              {view === 'knowledge' && role === 'nurse' && <NurseKnowledgeAndMemory />}
+              {view === 'knowledge' && role === 'nurse' && (
+                <NurseKnowledgeAndMemory onGoToTickets={() => navigate('tickets')} />
+              )}
               </>}
 
               {view === 'intake' && role === 'patient' && data.patient && (
@@ -1217,13 +1229,14 @@ function App() {
                       <select
                         value={editDraft.organ}
                         onChange={e =>
-                          setEditDraft({ ...editDraft, organ: e.target.value as 'lung' | 'liver' | 'breast' | 'thyroid' })
+                          setEditDraft({ ...editDraft, organ: e.target.value })
                         }
                       >
-                        <option value="lung">肺部</option>
-                        <option value="liver">肝脏</option>
-                        <option value="breast">乳腺</option>
-                        <option value="thyroid">甲状腺</option>
+                        {FINDING_ORGAN_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label>
@@ -1451,41 +1464,56 @@ function FollowUpAssessmentCard({
   onRefresh: () => void
   onOpenRules: () => void
 }) {
-  const tierMeta: Record<string, { label: string; tone: string; cls: string }> = {
-    high: { label: '建议尽快复查', tone: 'coral', cls: 'tier-high' },
-    moderate: { label: '建议定期复查', tone: 'amber', cls: 'tier-moderate' },
-    low: { label: '常规健康观察', tone: 'teal', cls: 'tier-low' },
-    uncertain: { label: '待护士核实信息', tone: 'neutral', cls: 'tier-uncertain' },
+  const colorMeta: Record<string, { label: string; short: string; cls: string }> = {
+    red: { label: '🔴 红色 · 建议尽快线下评估', short: '🔴红', cls: 'tier-high color-red' },
+    yellow: { label: '🟡 黄色 · 建议缩短间隔复查', short: '🟡黄', cls: 'tier-moderate color-yellow' },
+    blue: { label: '🔵 蓝色 · 常规年度随访', short: '🔵蓝', cls: 'tier-blue color-blue' },
+    green: { label: '🟢 绿色 · 阴性/明确良性', short: '🟢绿', cls: 'tier-low color-green' },
+    unclassified: { label: '⚪ 待人工核实信息', short: '⚪待核', cls: 'tier-uncertain color-unclassified' },
+  }
+  const tierFallbackColor: Record<string, string> = {
+    high: 'red',
+    moderate: 'yellow',
+    low: 'blue',
+    uncertain: 'unclassified',
+  }
+  const modeLabelMap: Record<string, string> = {
+    embedding_llm: 'Embedding 向量检索 + AI 精判',
+    embedding_hybrid: 'Embedding 向量混合检索',
+    local_hybrid_llm: '本地混合检索 + AI 精判',
+    local_hybrid: '本地混合检索',
   }
 
   if (!assessment) {
     return (
       <section className="panel risk-card">
         <div className="panel-heading">
-          <h2>{role === 'nurse' ? '规则与审核状态' : 'AI 复查评估面板'}</h2>
+          <h2>{role === 'nurse' ? 'AI 知识检索复查研判' : 'AI 复查评估面板'}</h2>
           <span className="small-icon amber">
             <ShieldCheck size={19} />
           </span>
         </div>
         <Badge tone="amber">等待评估</Badge>
         <h3>暂未生成复查研判</h3>
-        <p>上传检查报告后，影小护会自动对照规则库危险程度准则为您评估是否需要复查。</p>
+        <p>上传检查报告后，影小护会自动通过医学知识向量检索为您评估四级颜色分级、复查紧迫度与参考周期。</p>
       </section>
     )
   }
 
-  const meta = tierMeta[assessment.risk_tier] || tierMeta.uncertain
+  const resolvedColor = assessment.color_level || tierFallbackColor[assessment.risk_tier] || 'unclassified'
+  const meta = colorMeta[resolvedColor] || colorMeta.unclassified
   const organList = Object.values(assessment.organ_statuses || {})
+  const modeLabel = modeLabelMap[assessment.retrieval_mode || ''] || '新报告自动更新'
 
   return (
     <section className={`panel risk-card followup-card ${meta.cls}`}>
       <div className="panel-heading">
-        <h2>{role === 'nurse' ? 'AI 规则复查研判' : 'AI 复查评估面板'}</h2>
+        <h2>{role === 'nurse' ? 'AI 向量检索复查研判' : 'AI 复查评估面板'}</h2>
         <button
           type="button"
           className="icon-button"
-          title="重新按规则库评估"
-          aria-label="重新按规则库评估"
+          title="重新通过知识向量检索评估"
+          aria-label="重新通过知识向量检索评估"
           onClick={onRefresh}
           disabled={refreshing}
         >
@@ -1494,10 +1522,16 @@ function FollowUpAssessmentCard({
       </div>
       <div className="followup-badge-row">
         <span className={`followup-tier-pill ${meta.cls}`}>{meta.label}</span>
-        <span className="followup-auto-tag">新报告自动更新</span>
+        <span className="followup-auto-tag">{modeLabel}</span>
       </div>
       <h3>{assessment.headline}</h3>
       <p>{assessment.summary}</p>
+      {assessment.recommended_interval && (
+        <div className="followup-interval-box">
+          <strong>参考复查频率：</strong>
+          <span>{assessment.recommended_interval}</span>
+        </div>
+      )}
       {assessment.recommended_action && (
         <div className="followup-action-box">
           <strong>下一步建议：</strong>
@@ -1507,11 +1541,26 @@ function FollowUpAssessmentCard({
 
       {assessment.matched_rules.length > 0 && (
         <div className="followup-rules-wrap">
-          <span className="followup-sub-label">触发的规则库准则</span>
+          <span className="followup-sub-label">检索命中的知识与指南依据</span>
           <div className="followup-rule-chips">
             {assessment.matched_rules.slice(0, 4).map(r => (
               <span key={r.rule_id} className={`followup-rule-chip ${r.severity}`} title={r.reason}>
+                {r.source_layer && (
+                  <em className={`followup-chip-layer layer-${r.source_layer.toLowerCase()}`}>
+                    {r.source_layer === 'L3' ? 'L3本院' : r.source_layer === 'L4' ? 'L4指南' : '安全'}
+                  </em>
+                )}
+                {r.color_level && colorMeta[r.color_level] && (
+                  <span className={`color-pill-mini color-pill-${r.color_level}`}>{colorMeta[r.color_level].short}</span>
+                )}
                 <b>{r.rule_id}</b> {r.title}
+                {typeof r.score === 'number' && r.source_layer !== 'SAFETY' && (
+                  <small className="followup-chip-score">
+                    {r.used_dense_embedding && typeof r.semantic_score === 'number'
+                      ? `向量 ${r.semantic_score.toFixed(2)}`
+                      : `匹配 ${r.score.toFixed(2)}`}
+                  </small>
+                )}
               </span>
             ))}
           </div>
@@ -1520,15 +1569,24 @@ function FollowUpAssessmentCard({
 
       {organList.length > 0 && (
         <div className="followup-organ-list">
-          {organList.map(item => (
-            <div key={item.organ} className="mini-row">
-              <span>{item.organ_cn}最新记录</span>
-              <strong>
-                {item.latest_size_mm} mm
-                {item.delta_mm !== null ? ` (${item.delta_mm >= 0 ? '+' : ''}${item.delta_mm}mm)` : ''}
-              </strong>
-            </div>
-          ))}
+          {organList.map(item => {
+            const itemColor = item.color_level || tierFallbackColor[item.risk_tier] || 'unclassified'
+            const itemMeta = colorMeta[itemColor] || colorMeta.unclassified
+            return (
+              <div key={item.organ} className="mini-row">
+                <span>
+                  <span className={`color-pill-mini color-pill-${itemColor}`} style={{ marginRight: 6 }}>
+                    {itemMeta.short}
+                  </span>
+                  {item.organ_cn}最新记录
+                </span>
+                <strong>
+                  {item.latest_size_mm} mm
+                  {item.delta_mm !== null ? ` (${item.delta_mm >= 0 ? '+' : ''}${item.delta_mm}mm)` : ''}
+                </strong>
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -1536,7 +1594,7 @@ function FollowUpAssessmentCard({
         <div className="followup-gap-alert">
           <Info size={14} />
           <span>
-            遇到 {assessment.unknown_gaps.length} 项不确定知识/规则边界，已自动转请护士核实
+            遇到 {assessment.unknown_gaps.length} 项知识盲区或待核实信息，已自动转请护士核实并沉淀 L3 向量库
             {assessment.ticket_ids.length > 0 ? `（工单 ${assessment.ticket_ids.map(id => `#${id}`).join('、')}）` : ''}。
           </span>
         </div>
@@ -1559,7 +1617,7 @@ function FollowUpAssessmentCard({
         </strong>
       </div>
       <button className="text-button" onClick={onOpenRules}>
-        {role === 'nurse' ? '查看规则资料库' : '查看规则依据与边界'} <ChevronRight size={15} />
+        {role === 'nurse' ? '查看规则与知识依据' : '查看评估依据与边界'} <ChevronRight size={15} />
       </button>
     </section>
   )

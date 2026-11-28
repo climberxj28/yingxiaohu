@@ -64,7 +64,10 @@ class LesionTrack(Traceable, Base):
 
 class Finding(Traceable, Base):
     __tablename__ = "findings"
-    __table_args__ = (CheckConstraint("size_mm > 0", name="positive_size"), CheckConstraint("organ IN ('lung','liver','breast','thyroid')", name="supported_organ"))
+    __table_args__ = (
+        CheckConstraint("size_mm > 0", name="positive_size"),
+        CheckConstraint("length(trim(organ)) > 0", name="supported_organ"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     report_id: Mapped[int] = mapped_column(ForeignKey("reports.id"), index=True)
     organ: Mapped[str] = mapped_column(String(30))
@@ -192,7 +195,7 @@ class PatientMemory(Base):
     __tablename__ = "patient_memories"
     __table_args__ = (
         CheckConstraint("memory_type IN ('patient_claim','care_preference','session_summary')", name="valid_memory_type"),
-        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_memory_organ"),
+        CheckConstraint("length(trim(organ)) > 0", name="valid_memory_organ"),
         CheckConstraint("polarity IN ('affirmed','negated','uncertain')", name="valid_memory_polarity"),
         CheckConstraint("verification_status IN ('unverified','nurse_confirmed','rejected')", name="valid_memory_verify"),
     )
@@ -217,7 +220,7 @@ class KnowledgeEntry(Base):
     __tablename__ = "knowledge_entries"
     __table_args__ = (
         CheckConstraint("category IN ('glossary','care_sop','learned_faq','synonym')", name="valid_kb_category"),
-        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_kb_organ"),
+        CheckConstraint("length(trim(organ)) > 0", name="valid_kb_organ"),
         CheckConstraint("status IN ('candidate','approved','deprecated')", name="valid_kb_status"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -242,19 +245,19 @@ class KnowledgeEntry(Base):
 
 
 class ClarificationTicket(Base):
-    """Agent 待护士确认工单：承载知识盲区、规则边界、患者自述线索与 OCR 疑点。"""
+    """Agent 待护士确认工单：承载 L4 医学规则研读反问与本院私有流程盲区求证。"""
     __tablename__ = "clarification_tickets"
     __table_args__ = (
         CheckConstraint(
-            "ticket_type IN ('knowledge_gap','rule_boundary','patient_claim','user_requested','ocr_ambiguity')",
+            "ticket_type IN ('l4_study_inquiry','knowledge_gap','rule_boundary','patient_claim','user_requested','ocr_ambiguity')",
             name="valid_ticket_type",
         ),
-        CheckConstraint("organ IN ('lung','liver','breast','thyroid','general')", name="valid_ticket_organ"),
+        CheckConstraint("length(trim(organ)) > 0", name="valid_ticket_organ"),
         CheckConstraint("priority IN ('high','normal')", name="valid_ticket_priority"),
         CheckConstraint("status IN ('open','resolved','dismissed')", name="valid_ticket_status"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"), nullable=True, index=True)
     report_id: Mapped[int | None] = mapped_column(ForeignKey("reports.id"), nullable=True)
     session_id: Mapped[int | None] = mapped_column(ForeignKey("chat_sessions.id"), nullable=True)
     ticket_type: Mapped[str] = mapped_column(String(40), index=True)
@@ -270,7 +273,7 @@ class ClarificationTicket(Base):
     promoted_knowledge_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_entries.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    patient: Mapped[Patient] = relationship()
+    patient: Mapped[Patient | None] = relationship()
     resolved_by: Mapped[UserAccount | None] = relationship()
 
 
@@ -307,16 +310,19 @@ class ReportExplanation(Base):
 
 
 class FollowUpAssessmentSnapshot(Base):
-    """Agent 基于规则库危险程度准则生成的患者复查判定快照，每次新报告入库自动更新并加载至患者首页面板。"""
+    """Agent 基于 Embedding 混合检索与证据精判生成的患者复查判定快照，每次新报告入库自动更新并加载至患者首页面板。"""
     __tablename__ = "followup_assessment_snapshots"
     id: Mapped[int] = mapped_column(primary_key=True)
     patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
     trigger_report_id: Mapped[int | None] = mapped_column(ForeignKey("reports.id"), nullable=True)
     needs_followup: Mapped[str] = mapped_column(String(40), default="monitor_or_nurse_confirm")
     risk_tier: Mapped[str] = mapped_column(String(30), default="uncertain")
+    color_level: Mapped[str] = mapped_column(String(20), default="unclassified")
     headline: Mapped[str] = mapped_column(String(180), default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     recommended_action: Mapped[str] = mapped_column(Text, default="")
+    recommended_interval: Mapped[str] = mapped_column(String(160), default="")
+    retrieval_mode: Mapped[str] = mapped_column(String(60), default="embedding_hybrid")
     matched_rules: Mapped[list] = mapped_column(JSON, default=list)
     organ_statuses: Mapped[dict] = mapped_column(JSON, default=dict)
     unknown_gaps: Mapped[list] = mapped_column(JSON, default=list)

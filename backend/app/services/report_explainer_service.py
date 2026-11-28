@@ -21,6 +21,7 @@ from ..models import (
     ReportExplanation,
     UserAccount,
 )
+from ..organs import ORGAN_LABELS
 from .llm_client import LLMClient, LLMClientError, scrub_pii
 from .retrieval_service import (
     add_memory_link,
@@ -43,13 +44,7 @@ _REPORT_ESCALATION_TRIGGERS: tuple[tuple[str, str], ...] = (
     ("意见不一致", "报告存在意见不一致/矛盾描述，需护士核实"),
 )
 
-_ORGAN_CN = {
-    "lung": "肺部",
-    "liver": "肝脏",
-    "breast": "乳腺",
-    "thyroid": "甲状腺",
-    "general": "综合",
-}
+_ORGAN_CN = ORGAN_LABELS
 
 
 class _LLMSideBySideItem(BaseModel):
@@ -97,10 +92,33 @@ def _compute_finding_delta_map(db: Session, patient_id: int) -> dict[int, dict[s
     return delta_map
 
 
+_RISK_PROFILE_DOC_KEYWORDS: tuple[str, ...] = (
+    "吸烟",
+    "抽烟",
+    "烟史",
+    "包年",
+    "高危人群",
+    "低危人群",
+    "肺癌家族史",
+    "肿瘤史",
+    "恶性肿瘤",
+    "职业暴露",
+    "石棉",
+)
+_RISK_CONDITIONAL_KB_MARKERS: tuple[str, ...] = ("高危人群", "低危人群", "高危者", "低危者")
+
+
+def _patient_has_documented_risk_profile(report_text: str, memory_citations: list[dict[str, Any]]) -> bool:
+    combined = (report_text or "") + " " + " ".join(str(m.get("content") or "") for m in memory_citations)
+    return any(kw in combined for kw in _RISK_PROFILE_DOC_KEYWORDS)
+
+
 def _build_offline_finding_explanation(
     finding: Finding,
     delta_info: dict[str, Any] | None,
     kb_snippets: list[dict[str, Any]],
+    *,
+    has_risk_profile: bool = False,
 ) -> tuple[str, str]:
     organ_cn = _ORGAN_CN.get(finding.organ, finding.organ)
     size_cm = round(finding.size_mm / 10.0, 2)
@@ -120,7 +138,13 @@ def _build_offline_finding_explanation(
             parts.append(f"与 {prev_date} 的记录相比，测量大小基本保持稳定。")
     if kb_snippets:
         top_kb = kb_snippets[0]
-        parts.append(f"通俗理解（来自影小护记忆「{top_kb['title']}」）：{top_kb['content']}")
+        kb_text = f"{top_kb.get('title', '')} {top_kb.get('content', '')}"
+        if not has_risk_profile and any(marker in kb_text for marker in _RISK_CONDITIONAL_KB_MARKERS):
+            parts.append(
+                f"参考知识点（来自影小护记忆「{top_kb['title']}」，说明：当前报告与档案尚未记录您的吸烟史或高/低危分级，以下为该类结节的条件性医学参考，并非认定您属于高危人群）：{top_kb['content']}"
+            )
+        else:
+            parts.append(f"通俗理解（来自影小护记忆「{top_kb['title']}」）：{top_kb['content']}")
     else:
         parts.append("影小护当前记忆库暂未收录该细分医学表述的专门科普卡，为避免误导，建议向医生或值班护士进一步确认。")
     return "".join(parts), size_note
@@ -175,6 +199,8 @@ def get_or_create_report_explanation(
         for m in l2_hits
     ]
 
+    has_risk_profile = _patient_has_documented_risk_profile(report.source_text, memory_citations)
+
     # 2. 为每个病灶检索 Agent L3 记忆并组装对照项
     all_kb_by_id: dict[int, dict[str, Any]] = {}
     side_by_side_items: list[dict[str, Any]] = []
@@ -213,6 +239,7 @@ def get_or_create_report_explanation(
             finding,
             delta_map.get(finding.id),
             local_kbs,
+            has_risk_profile=has_risk_profile,
         )
         side_by_side_items.append(
             {
@@ -314,10 +341,12 @@ def get_or_create_report_explanation(
             "1. 你的医学科普解释必须严格来源于下方提供的【Agent 记忆库（L3 知识卡 + L2 患者记忆）】，不得自行编造记忆库之外的医学结论或诊断。\n"
             "2. 所有尺寸（mm）、日期、解剖位置必须 100% 忠于原报告，不可改动或漏掉。\n"
             "3. 严禁做出癌症确诊、良恶性断定或擅自开药/停随访决定。\n"
-            "4. 若某项标记 needs_nurse_confirm=true，必须明确说明已转护士核实，不可猜测解释。"
+            "4. 若某项标记 needs_nurse_confirm=true，必须明确说明已转护士核实，不可猜测解释。\n"
+            "5. 严禁擅自假设患者属于“高危人群”“低危人群”或具有“吸烟史/肿瘤史”等原报告和 L2 患者记忆中未记录的个体前提！若引用的 L3 知识卡写有高危/低危或单发/多发前提，必须改为客观条件表述（例如“如果医生评估属于高危人群可考虑……，具体风险分层需由医生结合个人病史判断”），绝不可直接写“因为您属于高危人群”。"
         )
         user_prompt = (
             f"报告标题：{report.title}（{report.exam_date.isoformat()}，{report.modality}，{report.institution}）\n"
+            f"患者档案与报告是否已记录吸烟史/风险分层：{'是' if has_risk_profile else '否（严禁擅自判定高危或低危人群）'}\n"
             f"原报告摘录：{report.source_text[:1200]}\n"
             f"待对照条目：{side_by_side_items}\n"
             f"Agent L3 知识记忆：{knowledge_citations}\n"
@@ -333,6 +362,21 @@ def get_or_create_report_explanation(
                 for idx, item_llm in enumerate(llm_out.side_by_side_explanations):
                     if not side_by_side_items[idx].get("needs_nurse_confirm"):
                         side_by_side_items[idx]["plain_explanation"] = item_llm.plain_explanation.strip()
+            elif llm_out.side_by_side_explanations:
+                for item in side_by_side_items:
+                    if item.get("needs_nurse_confirm"):
+                        continue
+                    orig = (item.get("original_excerpt") or "").strip()
+                    matched = next(
+                        (
+                            ex
+                            for ex in llm_out.side_by_side_explanations
+                            if orig and (ex.original_excerpt.strip() in orig or orig in ex.original_excerpt.strip())
+                        ),
+                        None,
+                    )
+                    if matched is not None and matched.plain_explanation.strip():
+                        item["plain_explanation"] = matched.plain_explanation.strip()
             llm_executed = True
         except LLMClientError:
             llm_executed = False

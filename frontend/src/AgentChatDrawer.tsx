@@ -196,7 +196,7 @@ export function AgentChatDrawer({
               <Sparkles size={24} />
               <h3>有什么看不懂的，随时问我</h3>
               <p>
-                我可以结合{role === 'family' ? '您家人' : '您'}的真实档案解释报告术语、核对历年变化。<strong>您的私密对话与偏好记忆不对医护端公开</strong>；仅当系统检测到医学知识盲区、临床安全边界或需核实的病史线索时，才会自动按最小必要原则提交护理团队核实，避免无关打扰。
+                我可以结合{role === 'family' ? '您家人' : '您'}的 L1 权威档案解释报告、汇总跨年变化，并优先依据本院已核准的 L3 医学知识库作答。<strong>您的私密对话与个人备忘绝不对医护端公开</strong>；未收录进 L3 的日常健康问题会明确标注为通用科普参考，仅在涉及本院专属流程时才匿名向护理团队求证。
               </p>
               <div className="agent-quick-list">
                 {quickPrompts.map(prompt => (
@@ -235,6 +235,18 @@ export function AgentChatDrawer({
                       >
                         <FileText size={12} /> {cite.title}
                       </button>
+                    ) : cite.kind === 'knowledge' ? (
+                      <span key={idx} className="agent-citation-pill l3-approved" title={cite.snippet}>
+                        <ShieldCheck size={12} /> {cite.title}
+                      </span>
+                    ) : cite.kind === 'general_ref' ? (
+                      <span key={idx} className="agent-citation-pill general-ref" title={cite.snippet}>
+                        <BookOpen size={12} /> {cite.title}
+                      </span>
+                    ) : cite.kind === 'safety_notice' ? (
+                      <span key={idx} className="agent-citation-pill safety-notice" title={cite.snippet}>
+                        <AlertCircle size={12} /> {cite.title}
+                      </span>
                     ) : (
                       <span key={idx} className="agent-citation-pill" title={cite.snippet}>
                         <BookOpen size={12} /> {cite.title}

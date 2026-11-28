@@ -72,7 +72,7 @@ export function PatientReportReader({
     setAsking(true)
     setAskNotice('')
     try {
-      const firstOrgan = (report.findings[0]?.organ as 'lung' | 'liver' | 'breast' | 'thyroid') || 'general'
+      const firstOrgan = report.findings[0]?.organ || 'general'
       const ticket = await api.askNurseAboutReport(report.id, {
         question: q,
         organ: firstOrgan,

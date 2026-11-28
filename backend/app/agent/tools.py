@@ -17,9 +17,10 @@ from ..models import (
     PatientMemory,
     Report,
 )
-from ..services.retrieval_service import add_memory_link
+from ..organs import ORGAN_LABELS, normalize_organ
+from ..services.retrieval_service import add_memory_link, maybe_compute_embedding
 
-_ORGAN_CN = {"lung": "肺部", "liver": "肝脏", "breast": "乳腺", "thyroid": "甲状腺", "general": "综合"}
+_ORGAN_CN = ORGAN_LABELS
 
 
 def fetch_patient_canonical_facts(
@@ -219,7 +220,7 @@ def upsert_clarification_ticket(
         report_id=report_id,
         session_id=session_id,
         ticket_type=ticket_type,
-        organ=organ if organ in {"lung", "liver", "breast", "thyroid", "general"} else "general",
+        organ=normalize_organ(organ, allow_general=True, default="general"),
         priority="high" if priority == "high" else "normal",
         status="open",
         topic_key=key,
@@ -266,15 +267,18 @@ def create_patient_memory(
     source_quote: str,
     source_message_id: int | None = None,
 ) -> PatientMemory:
+    norm_organ = normalize_organ(organ, allow_general=True, default="general")
+    emb = maybe_compute_embedding(f"{_ORGAN_CN.get(norm_organ, norm_organ)} {content} {source_quote}")
     mem = PatientMemory(
         patient_id=patient_id,
         memory_type=memory_type,
-        organ=organ if organ in {"lung", "liver", "breast", "thyroid", "general"} else "general",
+        organ=norm_organ,
         polarity=polarity if polarity in {"affirmed", "negated", "uncertain"} else "uncertain",
         content=content,
         source_quote=source_quote,
         source_message_id=source_message_id,
         verification_status="unverified",
+        embedding=emb,
     )
     db.add(mem)
     db.flush()

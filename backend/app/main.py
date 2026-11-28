@@ -8,7 +8,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,7 +27,7 @@ from .auth import (
     verify_password,
 )
 from .config import get_settings
-from .database import Base, SessionLocal, engine, get_db
+from .database import Base, SessionLocal, engine, ensure_schema_migrations, get_db
 from .models import (
     ChatMessage,
     ChatSession,
@@ -61,6 +61,9 @@ from .schemas import (
     KnowledgeEntryCreate,
     KnowledgeEntryOut,
     KnowledgeEntryUpdate,
+    L4StudyRequest,
+    L4StudyResponse,
+    L4StudySummaryOut,
     LoginRequest,
     ManualReportCreate,
     MemoryLinkOut,
@@ -120,18 +123,19 @@ from .services.followup_triage_service import (
 )
 from .followup_routes import router as followup_router, reminder_loop
 from .services.followup_workflow import task_dict, generate_reminders, build_candidate
-from .services.rule_catalog import load_catalog
+from .services.l4_study_service import get_l4_study_summary, run_l4_study_cycle, run_report_driven_learning
+from .services.knowledge_rules_v11 import to_review_catalog_payload
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    ensure_schema_migrations(engine)
     with SessionLocal() as db:
         if os.getenv("YXH_SEED_DEMO", "0") == "1":
             seed_demo(db)
         else:
             seed_default_nurse(db)
-            seed_knowledge(db)
     reminder_worker = asyncio.create_task(reminder_loop())
     try:
         yield
@@ -423,10 +427,28 @@ def reports(
     ).all()
 
 
+def _run_report_learning_bg(bind, report_id: int, patient_id: int) -> None:
+    """后台顺序执行新报告复查评估与病例驱动自学习，确保提交秒级响应且避免 SQLite 写锁竞争。"""
+    try:
+        with Session(bind=bind) as bg_db:
+            try:
+                evaluate_patient_followup(bg_db, patient_id=patient_id, trigger_report_id=report_id)
+            except Exception:
+                logging.getLogger("uvicorn.error").exception(
+                    "[FollowUpTriage] 新报告自动评估失败 report_id=%s", report_id
+                )
+            res = run_report_driven_learning(bg_db, report_id=report_id)
+            if res.get("auto_learned_entry_ids"):
+                evaluate_patient_followup(bg_db, patient_id=patient_id, trigger_report_id=report_id)
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("[ReportLearning] 病例自学习后台任务失败 report_id=%s", report_id)
+
+
 @app.post("/api/patients/{patient_id}/reports", response_model=ReportOut, status_code=201)
 def enter_report(
     patient_id: int,
     payload: ManualReportCreate,
+    background_tasks: BackgroundTasks,
     user: UserAccount = Depends(require_roles("patient", "nurse")),
     db: Session = Depends(get_db),
 ):
@@ -437,11 +459,8 @@ def enter_report(
     except Exception:
         db.rollback()
         logging.getLogger("uvicorn.error").exception("[FollowUpCandidate] 条件候选生成失败 report_id=%s", report.id)
-    try:
-        # 每次有新报告入库，自动基于规则库危险程度准则更新一次患者复查判定快照（遇未知知识自动转护士核实）。
-        evaluate_patient_followup(db, patient_id=patient_id, trigger_report_id=report.id, settings=replace(get_settings(), llm_provider="disabled"))
-    except Exception:
-        logging.getLogger("uvicorn.error").exception("[FollowUpTriage] 新报告自动评估失败 report_id=%s", report.id)
+    # 异步顺序触发：1) 双库 Embedding + LLM 更新患者复查判定快照；2) 病例驱动三分流自学习（避免阻塞前端提交超时）
+    background_tasks.add_task(_run_report_learning_bg, db.get_bind(), report.id, patient_id)
     return report
 
 
@@ -547,14 +566,8 @@ def create_finding_track(
 
 @app.get("/api/rules/review-catalog")
 def review_rule_catalog(_nurse: UserAccount = Depends(require_roles("nurse"))):
-    # 不提供启用、审批或患者评估接口；loader对任何启用/伪审批标志均拒绝加载。
-    catalog = load_catalog()
-    return {
-        **catalog.model_dump(),
-        "demo_only": True,
-        "auth_enforced": True,
-        "notice": "规则资料仅供审核与讨论；全部未审核、未启用，不生成患者医学判断或随访安排。",
-    }
+    """返回基于 v1.1 随访规则库与四级颜色分级标准的完整 L4 规则资料库（只读）。"""
+    return to_review_catalog_payload()
 
 
 @app.get("/api/patients/{patient_id}/timeline")
@@ -703,19 +716,30 @@ def create_review(
 
 
 def _serialize_ticket(ticket: ClarificationTicket) -> ClarificationTicketOut:
-    # 纯知识盲区工单对护士端强制匿名脱敏，仅暴露通用问题本身；绝不向医护端回传原始聊天历史或私密记忆 ID。
-    is_anon = ticket.ticket_type == "knowledge_gap"
+    # L4 研读反问与本院知识盲区工单均强制匿名/脱敏；绝不向医护端回传患者原始聊天历史或私密记忆 ID。
+    is_l4_study = ticket.ticket_type == "l4_study_inquiry"
+    is_anon = is_l4_study or ticket.ticket_type == "knowledge_gap"
     raw_ctx = dict(ticket.ai_context or {})
     safe_ctx = {
         k: v
         for k, v in raw_ctx.items()
         if k not in {"recent_history", "linked_memory_ids", "follow_up_messages"}
     }
+    if is_l4_study:
+        patient_name = "L4 医学规则研读（系统自学习）"
+        patient_code = "L4-STUDY"
+    elif is_anon:
+        patient_name = "匿名咨询（隐私已脱敏）"
+        patient_code = "ANONYMOUS"
+    else:
+        patient_name = ticket.patient.display_name if ticket.patient else None
+        patient_code = ticket.patient.patient_code if ticket.patient else None
+
     return ClarificationTicketOut(
         id=ticket.id,
         patient_id=None if is_anon else ticket.patient_id,
-        patient_name="匿名咨询（隐私已脱敏）" if is_anon else (ticket.patient.display_name if ticket.patient else None),
-        patient_code="ANONYMOUS" if is_anon else (ticket.patient.patient_code if ticket.patient else None),
+        patient_name=patient_name,
+        patient_code=patient_code,
         anonymized=is_anon,
         report_id=None if is_anon else ticket.report_id,
         session_id=None if is_anon else ticket.session_id,
@@ -813,6 +837,60 @@ async def agent_chat(
         safety_flags=state.get("safety_flags", []),
         created_ticket=TicketBriefOut(**created_ticket) if created_ticket else None,
         llm_executed=bool(state.get("llm_executed", False)),
+    )
+
+
+@app.get("/api/nurse/l4-study/summary", response_model=L4StudySummaryOut)
+def nurse_l4_study_summary(
+    _nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    """查询 L4 医学规则资料库（只读）向 L3 本院医学知识库的自学习消化进度。"""
+    return get_l4_study_summary(db)
+
+
+@app.post("/api/nurse/l4-study", response_model=L4StudyResponse)
+async def trigger_nurse_l4_study(
+    payload: L4StudyRequest,
+    _nurse: UserAccount = Depends(require_roles("nurse")),
+    db: Session = Depends(get_db),
+):
+    """触发影小护元认知研读 L4：清晰条款自主生成 L3 卡片，存在实质分歧或原文受限时才向护士发起精准反问（绝不修改 L4）。"""
+    settings = get_settings()
+    tickets, learned_entries, llm_ok, studied_ids, direct_ids, inquiry_ids = await run_in_threadpool(
+        run_l4_study_cycle,
+        db,
+        organ=payload.organ,
+        rule_id=payload.rule_id,
+        max_inquiries=payload.max_inquiries,
+        settings=settings,
+    )
+    loaded = [
+        db.scalar(
+            select(ClarificationTicket)
+            .where(ClarificationTicket.id == item.id)
+            .options(selectinload(ClarificationTicket.patient), selectinload(ClarificationTicket.resolved_by))
+        )
+        or item
+        for item in tickets
+    ]
+    if not studied_ids:
+        notice = "所选范围内的 L4 规则目前均已有待确认反问或已消化沉淀至 L3 知识库。"
+    else:
+        parts = [f"影小护完成 {len(studied_ids)} 条 L4 规则研读（{'、'.join(studied_ids)}）："]
+        if direct_ids:
+            parts.append(f"其中 {len(direct_ids)} 条条款清晰无歧义，已自主提炼直接生成 L3 医学知识卡（{'、'.join(direct_ids)}，无需打扰护士）")
+        if inquiry_ids:
+            parts.append(f"另 {len(inquiry_ids)} 条存在待核依据或指南口径分歧，已精准向护士发起反问（{'、'.join(inquiry_ids)}）")
+        notice = "；".join(parts) + "。"
+    return L4StudyResponse(
+        tickets=[_serialize_ticket(item) for item in loaded],
+        learned_entries=[KnowledgeEntryOut.model_validate(item) for item in learned_entries],
+        llm_executed=llm_ok,
+        studied_rule_ids=studied_ids,
+        direct_learned_rule_ids=direct_ids,
+        inquiry_rule_ids=inquiry_ids,
+        notice=notice,
     )
 
 
@@ -972,15 +1050,35 @@ def update_knowledge_entry(
         entry.status = payload.status
         if payload.status == "approved":
             entry.approved_by_id = nurse.id
+    text_changed = False
+    if payload.category is not None:
+        entry.category = payload.category
+    if payload.organ is not None:
+        entry.organ = payload.organ
+        text_changed = True
     if payload.title is not None:
         entry.title = payload.title
+        text_changed = True
     if payload.content is not None:
         entry.content = payload.content
         entry.version = (entry.version or 1) + 1
+        text_changed = True
     if payload.boundaries is not None:
         entry.boundaries = payload.boundaries
     if payload.tags is not None:
         entry.tags = payload.tags
+        text_changed = True
+    if payload.endorse:
+        entry.approved_by_id = nurse.id
+        entry.status = "approved"
+        if entry.source_type in {"l4_ai_self_learned", "report_l4_self_learned"}:
+            entry.source_type = "l4_nurse_endorsed"
+    if text_changed or not entry.embedding:
+        new_emb = maybe_compute_embedding(
+            f"{entry.title} {' '.join(entry.question_patterns or [])} {' '.join(entry.tags or [])} {entry.content}"
+        )
+        if new_emb is not None:
+            entry.embedding = new_emb
     entry.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(entry)
@@ -996,7 +1094,7 @@ def get_memory_graph(
 ):
     """查询脱敏后的 L3 知识治理与规则血缘关联边（严格过滤患者私密对话与 L2 记忆节点）。"""
     links = get_provenance_links(db, node_type=node_type, node_id=node_id)
-    public_relations = {"promoted_to", "linked_rule", "refers_to"}
+    public_relations = {"report_triggers_learning", "l4_self_learned", "l4_inspires", "promoted_to", "linked_rule", "refers_to"}
     filtered = [
         item
         for item in links

@@ -17,6 +17,7 @@ from ..models import (
     UserAccount,
 )
 from ..agent.tools import upsert_clarification_ticket
+from ..organs import normalize_organ
 from .llm_client import scrub_pii
 from .retrieval_service import add_memory_link, maybe_compute_embedding
 
@@ -209,31 +210,63 @@ def resolve_ticket_and_learn(
     # 3. 可控自学习：脱敏沉淀为 L3 已核准知识卡片
     promoted: KnowledgeEntry | None = None
     if status == "resolved" and promote_to_knowledge and ticket.nurse_answer:
+        ctx = ticket.ai_context or {}
+        proposal = ctx.get("proposed_knowledge") if isinstance(ctx.get("proposed_knowledge"), dict) else {}
         clean_q = scrub_pii(ticket.patient_original_text or ticket.question_for_nurse).strip()
         clean_a = scrub_pii(ticket.nurse_answer).strip()
-        title = (knowledge_title.strip() or f"关于「{clean_q[:28]}」的护理核准说明")[:160]
-        organ = knowledge_organ if knowledge_organ in {"lung", "liver", "breast", "thyroid", "general"} else ticket.organ
+        title = (
+            knowledge_title.strip()
+            or str(proposal.get("suggested_title") or "").strip()
+            or f"关于「{clean_q[:28]}」的护理核准说明"
+        )[:160]
+        organ = (
+            normalize_organ(knowledge_organ, allow_general=True, default="general")
+            if knowledge_organ
+            else normalize_organ(ticket.organ, allow_general=True, default="general")
+        )
         category = knowledge_category if knowledge_category in {"glossary", "care_sop", "learned_faq", "synonym"} else "learned_faq"
-        tags = [t.strip() for t in (knowledge_tags or []) if t.strip()] or _extract_tags_from_text(f"{clean_q} {title}")
+        tags = (
+            [t.strip() for t in (knowledge_tags or []) if t.strip()]
+            or [str(t).strip() for t in (proposal.get("suggested_tags") or []) if str(t).strip()]
+            or _extract_tags_from_text(f"{clean_q} {title}")
+        )
         boundaries = (
             knowledge_boundaries.strip()
+            or str(proposal.get("suggested_boundaries") or "").strip()
             or "经护理团队脱敏审核沉淀的通用科普/流程说明；具体临床诊断与复查周期请以医生评估为准。"
         )
-        rules = [r.strip() for r in (related_rule_ids or []) if r.strip()]
+        raw_rules = (
+            [r.strip() for r in (related_rule_ids or []) if r.strip()]
+            or [str(r).strip() for r in (ctx.get("related_rule_ids") or proposal.get("related_rule_ids") or []) if str(r).strip()]
+        )
+        rules = list(dict.fromkeys(raw_rules))
 
-        embedding = maybe_compute_embedding(f"{title} {clean_q} {clean_a}", settings=settings or get_settings())
+        patterns = [str(p).strip()[:160] for p in (proposal.get("suggested_patterns") or []) if str(p).strip()]
+        if clean_q and clean_q[:160] not in patterns and ticket.ticket_type != "l4_study_inquiry":
+            patterns.insert(0, clean_q[:160])
+
+        if ticket.ticket_type == "l4_study_inquiry":
+            source_type = "l4_nurse_coauthored"
+        elif category == "care_sop" or ticket.ticket_type == "knowledge_gap":
+            source_type = "hospital_sop_learned"
+        else:
+            source_type = "nurse_promoted"
+        embedding = maybe_compute_embedding(
+            f"{title} {' '.join(patterns)} {' '.join(tags)} {clean_a}",
+            settings=settings or get_settings(),
+        )
         promoted = KnowledgeEntry(
             code=None,
             category=category,
             organ=organ,
             title=title,
-            question_patterns=[clean_q[:160]] if clean_q else [],
-            tags=tags,
+            question_patterns=patterns[:8],
+            tags=tags[:12],
             content=clean_a,
             boundaries=boundaries,
             related_rule_ids=rules,
             status="approved",
-            source_type="nurse_promoted",
+            source_type=source_type,
             source_ticket_id=ticket.id,
             approved_by_id=nurse.id,
             version=1,
@@ -251,7 +284,7 @@ def resolve_ticket_and_learn(
             relation="promoted_to",
             target_type="knowledge_entry",
             target_id=promoted.id,
-            evidence={"nurse": nurse.display_name, "title": promoted.title},
+            evidence={"nurse": nurse.display_name, "title": promoted.title, "source_type": source_type},
         )
         for rule_id in rules:
             add_memory_link(
@@ -262,11 +295,24 @@ def resolve_ticket_and_learn(
                 relation="linked_rule",
                 target_type="medical_rule",
                 target_id=rule_id,
-                evidence={"title": promoted.title},
+                evidence={"title": promoted.title, "ticket_id": ticket.id},
             )
 
     db.commit()
     db.refresh(ticket)
     if promoted is not None:
         db.refresh(promoted)
+        # 闭环反哺：若该工单关联具体患者，立即用新沉淀的 L3 向量卡片刷新其 AI 复查评估面板
+        if ticket.patient_id is not None:
+            try:
+                from .followup_triage_service import evaluate_patient_followup
+
+                evaluate_patient_followup(
+                    db,
+                    patient_id=ticket.patient_id,
+                    trigger_report_id=ticket.report_id,
+                    settings=settings or get_settings(),
+                )
+            except Exception:
+                pass
     return ticket, promoted

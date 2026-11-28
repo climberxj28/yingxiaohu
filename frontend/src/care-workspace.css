@@ -4,3 +4,13 @@
 @media(max-width:760px){.care-work-columns,.care-association-pair{grid-template-columns:1fr}.care-subtasks{grid-template-columns:1fr}.care-subtasks button{padding:18px}.care-patient-grid{grid-template-columns:1fr}.care-work-group{padding:20px}.care-heading{align-items:flex-start;flex-wrap:wrap}.care-tabs button{padding:10px 12px;font-size:12px}.care-toolbar{gap:12px}.care-welcome h2{font-size:22px}.care-report-row{gap:9px;flex-wrap:wrap}.care-report-row .care-chip{font-size:10px}.journey-event{padding-left:28px}.journey-event>article{padding:13px}.nurse-workspace .workflow-intro{flex-wrap:wrap}.nurse-workspace .proposal-meta-grid{grid-template-columns:1fr}.care-pending-roster>button{width:100%}}
 
 .role-nurse .care-tabs button.active{background:#fff!important}.role-nurse .care-pending-roster>button{background:#fff!important}.role-nurse .care-pending-roster>button.selected{background:#edf5ed!important}
+.role-nurse .care-subtasks button.has-todo{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+.role-nurse .care-subtasks button.has-todo:hover{background:#ffe4e6;border-color:#fda4af;box-shadow:0 8px 20px rgba(225,29,72,.08)}
+.role-nurse .care-subtasks button.has-todo b{color:#be123c}
+.role-nurse .care-subtasks button.has-todo b small,.role-nurse .care-subtasks button.has-todo>span{color:#be123c}
+.role-nurse .care-jump.has-todo{background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:14px 16px;margin:6px 0;color:#9f1239}
+.role-nurse .care-jump.has-todo:hover{background:#ffe4e6;border-color:#fda4af}
+.role-nurse .care-jump.has-todo>span{color:#be123c;font-weight:600}
+.care-chip.has-todo{background:#fff1f2;border-color:#fecdd3;color:#be123c;font-weight:600}
+.role-nurse button.care-patient-card.has-todo{background:#fff8f8;border-color:#fecdd3}
+.role-nurse button.care-patient-card.has-todo:hover{background:#fff1f2;border-color:#fda4af}
