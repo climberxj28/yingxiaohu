@@ -693,11 +693,50 @@ function App() {
               {role === 'patient' && view !== 'intake' && (
                 <PatientWorkspace patientId={data.patient?.id||0} onRefresh={()=>void refresh()} onResultUpload={id=>{setReturnTaskId(id);navigate('intake')}} view={view} reports={data.reports} timeline={data.timeline} tasks={data.tasks}
                   assessment={data.followupAssessment} navigate={navigate}
+                  assessmentCard={
+                    <FollowUpAssessmentCard
+                      assessment={data.followupAssessment}
+                      role={role}
+                      hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
+                      refreshing={refreshingAssessment}
+                      onRefresh={() => void handleRefreshAssessment()}
+                      onOpenRules={() => setInfo('rules')}
+                    />
+                  }
                   renderTrack={(track, onSelect) => <TimelineChart track={track} onSelect={onSelect} />}
                   onOpenOriginal={report => openReport(report, 'original')} />
               )}
 
-              {role === 'nurse' && <NurseWorkspace view={view} patients={data.patients} patient={data.patient} reports={data.reports} timeline={data.timeline} tasks={data.tasks} queue={data.queue} openTicketsCount={data.openTicketsCount} navigate={navigate} onSelectPatient={id=>{setSelectedPatientId(id);void refresh(id)}} onOpenReport={id=>void openReportById(id)} refresh={()=>void refresh()} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/>}
+              {role === 'nurse' && (
+                <NurseWorkspace
+                  view={view}
+                  patients={data.patients}
+                  patient={data.patient}
+                  reports={data.reports}
+                  timeline={data.timeline}
+                  tasks={data.tasks}
+                  queue={data.queue}
+                  openTicketsCount={data.openTicketsCount}
+                  assessmentCard={
+                    <FollowUpAssessmentCard
+                      assessment={data.followupAssessment}
+                      role={role}
+                      hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
+                      refreshing={refreshingAssessment}
+                      onRefresh={() => void handleRefreshAssessment()}
+                      onOpenRules={() => navigate('rules')}
+                    />
+                  }
+                  navigate={navigate}
+                  onSelectPatient={id => {
+                    setSelectedPatientId(id)
+                    void refresh(id)
+                  }}
+                  onOpenReport={id => void openReportById(id)}
+                  refresh={() => void refresh()}
+                  renderTrack={track => <TimelineChart track={track} onSelect={id => void openReportById(id)} />}
+                />
+              )}
               {(['family'] as string[]).includes(role) && <>
               {(view === 'home' || view === 'timeline') && <section className="panel"><HealthJourney reports={data.reports} timeline={data.timeline} tasks={data.tasks} onOpenReport={id=>void openReportById(id)} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/></section>}
               {view === 'home' && (
@@ -782,6 +821,17 @@ function App() {
 
               {role === 'family' && data.authorization && (view === 'home' || view === 'authorization') && (
                 <AuthorizationCard authorization={data.authorization} expanded={view === 'authorization'} />
+              )}
+
+              {role === 'family' && view === 'home' && (
+                <FollowUpAssessmentCard
+                  assessment={data.followupAssessment}
+                  role={role}
+                  hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
+                  refreshing={refreshingAssessment}
+                  onRefresh={() => void handleRefreshAssessment()}
+                  onOpenRules={() => setInfo('rules')}
+                />
               )}
 
               {(view === 'home' || view === 'timeline') && role !== 'family' && (

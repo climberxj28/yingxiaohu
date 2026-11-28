@@ -152,7 +152,7 @@ export function ReportMediaPanel({ report, isNurse }: { report: Report; isNurse:
         <div className="detail-figures-head">
           <h3 className="detail-label">
             <ImageIcon size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />
-            报告内自动截取的医学附图（{figures.length} 张）
+            医学附图（{figures.length} 张）
           </h3>
           <span className="badge neutral">仅供参考 · 非 AI 读片诊断</span>
         </div>

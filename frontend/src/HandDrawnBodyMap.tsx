@@ -1,4 +1,4 @@
-import type { OrganFollowUpStatus, Report } from './types'
+import type { ColorLevel, OrganFollowUpStatus, Report } from './types'
 
 export type BodyOrganKey =
   | 'all'
@@ -13,11 +13,37 @@ export type BodyOrganKey =
   | 'large_intestine'
   | 'bladder'
 
-const RISK_DOT: Record<string, { color: string; title: string }> = {
-  high: { color: '#b8565a', title: '建议尽快复查' },
-  moderate: { color: '#9b7a12', title: '建议定期复查' },
-  low: { color: '#467e4f', title: '常规观察' },
-  uncertain: { color: '#5c84a8', title: '待护士核实' },
+const COLOR_RANK: Record<string, number> = {
+  red: 5,
+  yellow: 4,
+  unclassified: 3,
+  blue: 2,
+  green: 1,
+}
+
+const TIER_TO_COLOR: Record<string, ColorLevel> = {
+  high: 'red',
+  moderate: 'yellow',
+  low: 'blue',
+  uncertain: 'unclassified',
+}
+
+export const ORGAN_COLOR_META: Record<
+  ColorLevel | 'none',
+  { label: string; short: string; color: string; cls: string }
+> = {
+  red: { label: '红色 · 建议尽快线下评估', short: '红色高危', color: '#c94a4a', cls: 'level-red' },
+  yellow: { label: '黄色 · 建议缩短间隔复查', short: '黄色关注', color: '#c78d12', cls: 'level-yellow' },
+  blue: { label: '蓝色 · 常规年度随访', short: '蓝色低危', color: '#3b78b5', cls: 'level-blue' },
+  green: { label: '绿色 · 阴性/明确良性', short: '绿色正常', color: '#3d8b57', cls: 'level-green' },
+  unclassified: { label: '待人工核实', short: '待核实', color: '#688296', cls: 'level-unclassified' },
+  none: { label: '暂无评估记录', short: '暂无记录', color: '#9aa8a4', cls: 'level-none' },
+}
+
+export function resolveOrganColor(status?: OrganFollowUpStatus | null): ColorLevel | 'none' {
+  if (!status) return 'none'
+  if (status.color_level && status.color_level in ORGAN_COLOR_META) return status.color_level
+  return TIER_TO_COLOR[status.risk_tier] || 'unclassified'
 }
 
 export const ORGAN_TEXT_KEYWORDS: Record<Exclude<BodyOrganKey, 'all'>, string[]> = {
@@ -120,16 +146,52 @@ const INTERACTIVE_ORGANS: {
   },
 ]
 
+export function getDefaultHighlightOrgan(
+  reports: Report[],
+  organStatuses?: Record<string, OrganFollowUpStatus>
+): string {
+  const statusCandidates = INTERACTIVE_ORGANS.map(item => ({
+    key: item.key,
+    status: organStatuses?.[item.key],
+  })).filter((c): c is { key: Exclude<BodyOrganKey, 'all'>; status: OrganFollowUpStatus } => Boolean(c.status))
+
+  if (statusCandidates.length > 0) {
+    statusCandidates.sort((a, b) => {
+      const rankDiff = (COLOR_RANK[resolveOrganColor(b.status)] || 0) - (COLOR_RANK[resolveOrganColor(a.status)] || 0)
+      if (rankDiff !== 0) return rankDiff
+      return (b.status.latest_exam_date || '').localeCompare(a.status.latest_exam_date || '')
+    })
+    return statusCandidates[0].key
+  }
+
+  const reportCandidates = INTERACTIVE_ORGANS.map(item => {
+    const matched = reports.filter(r => reportMatchesOrgan(r, item.key))
+    const latestDate = matched.reduce((max, r) => (r.exam_date > max ? r.exam_date : max), '')
+    return { key: item.key, count: matched.length, latestDate }
+  }).filter(c => c.count > 0)
+
+  if (reportCandidates.length > 0) {
+    reportCandidates.sort((a, b) => b.latestDate.localeCompare(a.latestDate) || b.count - a.count)
+    return reportCandidates[0].key
+  }
+
+  return 'all'
+}
+
 export function HandDrawnBodyMap({
   reports,
   selectedOrgan,
   onSelectOrgan,
   organStatuses,
+  showInlineCard = false,
+  overallColorLevel,
 }: {
   reports: Report[]
   selectedOrgan: string
   onSelectOrgan: (organ: string) => void
   organStatuses?: Record<string, OrganFollowUpStatus>
+  showInlineCard?: boolean
+  overallColorLevel?: ColorLevel | null
 }) {
   const counts: Record<string, number> = {}
   for (const item of INTERACTIVE_ORGANS) {
@@ -139,6 +201,22 @@ export function HandDrawnBodyMap({
   const toggleOrgan = (organ: Exclude<BodyOrganKey, 'all'>) => {
     onSelectOrgan(selectedOrgan === organ ? 'all' : organ)
   }
+
+  const activeOrganMeta = INTERACTIVE_ORGANS.find(item => item.key === selectedOrgan)
+  const activeStatus = selectedOrgan !== 'all' ? organStatuses?.[selectedOrgan] : undefined
+  const activeColorKey: ColorLevel | 'none' =
+    selectedOrgan === 'all'
+      ? overallColorLevel && overallColorLevel in ORGAN_COLOR_META
+        ? overallColorLevel
+        : reports.length > 0
+        ? 'unclassified'
+        : 'none'
+      : activeStatus
+      ? resolveOrganColor(activeStatus)
+      : counts[selectedOrgan] > 0
+      ? 'unclassified'
+      : 'none'
+  const activeColorMeta = ORGAN_COLOR_META[activeColorKey]
 
   return (
     <div className="bodymap-card">
@@ -214,12 +292,37 @@ export function HandDrawnBodyMap({
         </div>
       </div>
 
+      {/* 图下就地展开的当前选中器官颜色等级概览区 */}
+      {showInlineCard && (
+        <div
+          key={selectedOrgan}
+          className={`bodymap-inline-card ${activeColorMeta.cls}`}
+          role="region"
+          aria-live="polite"
+          aria-label="当前选中器官颜色等级"
+        >
+          <div className="bodymap-inline-head">
+            <span className="bodymap-inline-eyebrow">
+              {selectedOrgan === 'all' ? '全部器官总览' : '当前选中器官'}
+            </span>
+            <strong className="bodymap-inline-title">
+              {activeOrganMeta ? activeOrganMeta.label : '全部部位'}
+            </strong>
+          </div>
+          <div className={`bodymap-inline-level ${activeColorMeta.cls}`}>
+            <i style={{ background: activeColorMeta.color }} aria-hidden="true" />
+            <span>{activeColorMeta.label}</span>
+          </div>
+        </div>
+      )}
+
       {/* 底部全部器官快捷胶囊 */}
       <div className="bodymap-organ-pills">
         {INTERACTIVE_ORGANS.map(item => {
           const active = selectedOrgan === item.key
           const status = organStatuses?.[item.key]
-          const dot = status ? RISK_DOT[status.risk_tier] : null
+          const colorKey = resolveOrganColor(status)
+          const dot = colorKey !== 'none' ? ORGAN_COLOR_META[colorKey] : null
           return (
             <button
               key={item.key}
@@ -227,7 +330,7 @@ export function HandDrawnBodyMap({
               className={`bodymap-pill ${active ? 'active' : ''}`}
               onClick={() => toggleOrgan(item.key)}
             >
-              {dot && <i style={{ background: dot.color }} title={dot.title} />}
+              {dot && <i style={{ background: dot.color }} title={dot.label} />}
               <strong>{item.label}</strong>
               <span>{counts[item.key]}</span>
             </button>

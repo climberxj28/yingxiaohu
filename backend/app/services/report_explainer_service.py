@@ -124,30 +124,31 @@ def _build_offline_finding_explanation(
     size_cm = round(finding.size_mm / 10.0, 2)
     size_note = f"{finding.size_mm:g} mm（约 {size_cm:g} 厘米）"
     parts: list[str] = [
-        f"这份报告在您的{organ_cn}「{finding.location}」记录到一处「{finding.finding_type}」，测量大小约 {size_note}。"
+        f"• 这是什么：在您的{organ_cn}「{finding.location}」发现一处「{finding.finding_type}」，测量大小约 {size_note}。"
     ]
     if delta_info and delta_info.get("delta_mm") is not None:
         d = delta_info["delta_mm"]
         prev_date = delta_info.get("prev_exam_date", "")
         prev_sz = delta_info.get("prev_size_mm")
         if d > 0:
-            parts.append(f"与 {prev_date} 的记录（{prev_sz:g} mm）相比，数值增加了 {d:g} mm，建议就诊时重点请医生前后对比。")
+            parts.append(f"• 与以前对比：较 {prev_date}（{prev_sz:g} mm）增加了 {d:g} mm，建议就诊时重点请医生前后对照。")
         elif d < 0:
-            parts.append(f"与 {prev_date} 的记录（{prev_sz:g} mm）相比，数值缩小了 {abs(d):g} mm。")
+            parts.append(f"• 与以前对比：较 {prev_date}（{prev_sz:g} mm）缩小了 {abs(d):g} mm。")
         else:
-            parts.append(f"与 {prev_date} 的记录相比，测量大小基本保持稳定。")
+            parts.append(f"• 与以前对比：较 {prev_date} 测量大小基本稳定。")
     if kb_snippets:
         top_kb = kb_snippets[0]
         kb_text = f"{top_kb.get('title', '')} {top_kb.get('content', '')}"
         if not has_risk_profile and any(marker in kb_text for marker in _RISK_CONDITIONAL_KB_MARKERS):
             parts.append(
-                f"参考知识点（来自影小护记忆「{top_kb['title']}」，说明：当前报告与档案尚未记录您的吸烟史或高/低危分级，以下为该类结节的条件性医学参考，并非认定您属于高危人群）：{top_kb['content']}"
+                f"• 通俗解读（参考「{top_kb['title']}」）：{top_kb['content']}\n"
+                "• 风险提示：当前报告与档案尚未记录您的吸烟史或高/低危分级，以上仅为条件性医学参考，并非认定您属于高危人群，具体请由医生结合病史评估。"
             )
         else:
-            parts.append(f"通俗理解（来自影小护记忆「{top_kb['title']}」）：{top_kb['content']}")
+            parts.append(f"• 通俗解读（参考「{top_kb['title']}」）：{top_kb['content']}")
     else:
-        parts.append("影小护当前记忆库暂未收录该细分医学表述的专门科普卡，为避免误导，建议向医生或值班护士进一步确认。")
-    return "".join(parts), size_note
+        parts.append("• 温馨提醒：影小护记忆库暂未收录该细分医学表述的专门科普，为避免误导，建议复诊时向医生或值班护士确认。")
+    return "\n".join(parts), size_note
 
 
 def get_or_create_report_explanation(
@@ -336,13 +337,17 @@ def get_or_create_report_explanation(
     llm_executed = False
     if client.is_enabled and side_by_side_items:
         sys_prompt = (
-            "你是“影小护”患者报告通俗解读助手。请把医院影像报告转成温和、清晰、老人和家属一眼能看懂的大白话。\n"
+            "你是“影小护”患者简易报告解读助手。请把医院影像报告转成温和、人性化、老人和家属一眼能看懂的分点大白话。\n"
             "严格要求：\n"
-            "1. 你的医学科普解释必须严格来源于下方提供的【Agent 记忆库（L3 知识卡 + L2 患者记忆）】，不得自行编造记忆库之外的医学结论或诊断。\n"
-            "2. 所有尺寸（mm）、日期、解剖位置必须 100% 忠于原报告，不可改动或漏掉。\n"
-            "3. 严禁做出癌症确诊、良恶性断定或擅自开药/停随访决定。\n"
-            "4. 若某项标记 needs_nurse_confirm=true，必须明确说明已转护士核实，不可猜测解释。\n"
-            "5. 严禁擅自假设患者属于“高危人群”“低危人群”或具有“吸烟史/肿瘤史”等原报告和 L2 患者记忆中未记录的个体前提！若引用的 L3 知识卡写有高危/低危或单发/多发前提，必须改为客观条件表述（例如“如果医生评估属于高危人群可考虑……，具体风险分层需由医生结合个人病史判断”），绝不可直接写“因为您属于高危人群”。"
+            "1. 每条 plain_explanation 必须【分点罗列】（2–3 条要点，每条以「• 」开头并用换行符 \\n 分隔），每点只说清一件事，简短好读，绝不写成一大段密密麻麻的文字：\n"
+            "   - 第 1 点（这是什么/有多大）：用生活化白话解释该发现是什么、大概有多大（如 4mm 约半粒米大小），尽量化解专业术语的陌生感；\n"
+            "   - 第 2 点（常见意义）：基于下方记忆库客观说明常见情况与是否需要过度紧张；\n"
+            "   - 第 3 点（下一步建议）：说明常规随访或门诊咨询医生的建议。\n"
+            "2. 你的医学科普解释必须严格来源于下方提供的【Agent 记忆库（L3 知识卡 + L2 患者记忆）】，不得自行编造记忆库之外的医学结论或诊断。\n"
+            "3. 所有尺寸（mm）、日期、解剖位置必须 100% 忠于原报告，不可改动或漏掉。\n"
+            "4. 严禁做出癌症确诊、良恶性断定或擅自开药/停随访决定。\n"
+            "5. 若某项标记 needs_nurse_confirm=true，必须明确说明已转护士核实，不可猜测解释。\n"
+            "6. 严禁擅自假设患者属于“高危人群”“低危人群”或具有“吸烟史/肿瘤史”等原报告和 L2 患者记忆中未记录的个体前提！若引用的 L3 知识卡写有高危/低危或单发/多发前提，必须改为客观条件表述（例如“如果医生评估属于高危人群可考虑……，具体风险分层需由医生结合个人病史判断”），绝不可直接写“因为您属于高危人群”。"
         )
         user_prompt = (
             f"报告标题：{report.title}（{report.exam_date.isoformat()}，{report.modality}，{report.institution}）\n"

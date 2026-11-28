@@ -325,6 +325,25 @@
 .bodymap-hotspot:hover .organ-dot-marker{transform:scale(1.22);border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px rgba(255,255,255,.88),0 2px 7px rgba(45,65,60,.22)}
 .organ-dot-marker.active{transform:scale(1.28);background:#ffffff;border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px color-mix(in srgb,var(--role-main,#cae3c8) 70%,transparent),0 2px 8px rgba(45,65,60,.22)}
 .bodymap-organ-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:8px;border-top:1px dashed #e5eeeb}
+.bodymap-inline-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:10px;border:1px solid #dfe8e4;border-left-width:4px;background:#f8fbfa;animation:bodymapCardSwap .2s ease both;transition:border-color .2s ease,background-color .2s ease}
+@keyframes bodymapCardSwap{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.bodymap-inline-head{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bodymap-inline-eyebrow{font-size:10.5px;color:#738885;letter-spacing:.4px}
+.bodymap-inline-title{font-size:15px;font-weight:700;color:#214044;line-height:1.25}
+.bodymap-inline-level{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;border:1px solid transparent}
+.bodymap-inline-level i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.bodymap-inline-card.level-red{background:#fdf4f4;border-color:#f2c9c9;border-left-color:#c94a4a}
+.bodymap-inline-level.level-red{background:#fde8e8;border-color:#f2c2c2;color:#9b2c2c}
+.bodymap-inline-card.level-yellow{background:#fffbf0;border-color:#f2ddb0;border-left-color:#c78d12}
+.bodymap-inline-level.level-yellow{background:#fef3d6;border-color:#eed49a;color:#8a5e08}
+.bodymap-inline-card.level-blue{background:#f2f8fd;border-color:#c8dff5;border-left-color:#3b78b5}
+.bodymap-inline-level.level-blue{background:#e4f0fb;border-color:#bdd8f2;color:#255382}
+.bodymap-inline-card.level-green{background:#f2faf5;border-color:#c6e5d0;border-left-color:#3d8b57}
+.bodymap-inline-level.level-green{background:#e3f4e9;border-color:#b8dec4;color:#26613b}
+.bodymap-inline-card.level-unclassified{background:#f4f7f9;border-color:#d5e0e8;border-left-color:#688296}
+.bodymap-inline-level.level-unclassified{background:#e8eff4;border-color:#cbd8e3;color:#475f73}
+.bodymap-inline-card.level-none{background:#f7faf9;border-color:#e2eae7;border-left-color:#9aa8a4}
+.bodymap-inline-level.level-none{background:#eef3f1;border-color:#dce5e2;color:#667a75}
 .bodymap-pill{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:8px;border:1px solid #e1eae6!important;background:#fafcfb!important;color:#314a46;font-size:11.5px;transition:all .16s ease}
 .bodymap-pill:hover{border-color:var(--role-strong,#467e4f)!important;background:var(--role-soft,#f1f8f0)!important}
 .bodymap-pill.active{border-color:var(--role-strong,#467e4f)!important;background:var(--role-soft,#f1f8f0)!important;color:var(--role-deep,#2d5734)}

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Plus, Search } from 'lucide-react'
-import { HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
+import { getDefaultHighlightOrgan, HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
 import { FollowupBoard } from './FollowupBoard'
 import { HealthJourney } from './HealthJourney'
 import { PatientReportReader } from './PatientReportReader'
@@ -13,17 +13,29 @@ const organs: Record<string, string> = { lung: '肺部', liver: '肝脏', breast
 const reportStatus = (r: Report) => r.review_status === 'information_checked' ? '信息已核对' : r.review_status === 'needs_correction' ? '待修正' : '待护士核对'
 const formalStatuses = new Set(['published', 'scheduled', 'in_progress', 'performed', 'result_submitted', 'completed'])
 
-export function PatientWorkspace({ view, reports, timeline, tasks, assessment, navigate, renderTrack, onOpenOriginal, onRefresh, onResultUpload, patientId }: {
+export function PatientWorkspace({ view, reports, timeline, tasks, assessment, assessmentCard, navigate, renderTrack, onOpenOriginal, onRefresh, onResultUpload, patientId }: {
   patientId:number; onRefresh:()=>void; onResultUpload:(taskId:number)=>void
-  view: View; reports: Report[]; timeline: Timeline | null; tasks: Task[]; assessment: FollowUpAssessment | null
+  view: View; reports: Report[]; timeline: Timeline | null; tasks: Task[]; assessment: FollowUpAssessment | null; assessmentCard?: ReactNode
   navigate: (view: View) => void; renderTrack: (track: Track, onSelect: (reportId: number) => void) => ReactNode; onOpenOriginal: (report: Report) => void
 }) {
   const [organ, setOrgan] = useState('all')
+  const userPickedOrganRef = useRef(false)
   const [query, setQuery] = useState('')
   const [oldestFirst, setOldestFirst] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [showExplanation, setShowExplanation] = useState(false)
   useEffect(() => { if (view !== 'reports') setSelectedId(null) }, [view])
+  useEffect(() => {
+    userPickedOrganRef.current = false
+  }, [patientId])
+  useEffect(() => {
+    if (userPickedOrganRef.current) return
+    const nextDefault = getDefaultHighlightOrgan(reports, assessment?.organ_statuses)
+    if (nextDefault !== 'all') setOrgan(nextDefault)
+  }, [reports, assessment])
+  const handleSelectOrgan = (nextOrgan: string) => {
+    userPickedOrganRef.current = true
+    setOrgan(nextOrgan)
+  }
   const sorted = [...reports].sort((a, b) => (oldestFirst ? 1 : -1) * (a.exam_date.localeCompare(b.exam_date) || a.id - b.id))
   const filtered = sorted.filter(r => `${r.title} ${r.exam_date} ${r.report_code}`.toLowerCase().includes(query.toLowerCase()))
   const selected = reports.find(r => r.id === selectedId)
@@ -32,8 +44,7 @@ export function PatientWorkspace({ view, reports, timeline, tasks, assessment, n
   const myTasks = activeTasks.filter(t=>['published','scheduled','performed'].includes(t.status))
   const pendingTasks = tasks.filter(t => t.status === 'awaiting_review')
   const needsUpload = !reports.length
-  const trackFor = (findingId: number) => timeline?.tracks.find(t => t.points.some(p => p.finding_id === findingId && p.link_review_status === 'association_confirmed'))
-  const openReport = (id: number) => { setSelectedId(id); setShowExplanation(false); navigate('reports') }
+  const openReport = (id: number) => { setSelectedId(id); navigate('reports') }
 
   const followup = <section className="pw-followup" aria-label="复查建议">
     <div className="pw-section-head"><div><span className="pw-eyebrow">下一步 · 随访管理</span><h2>复查建议与安排</h2></div><span className="pw-badge">{activeTasks.length ? `${activeTasks.length} 项已确认安排` : '待护士确认'}</span></div>
@@ -50,8 +61,8 @@ export function PatientWorkspace({ view, reports, timeline, tasks, assessment, n
       <div className="pw-shortcuts" aria-label="快捷功能">
         {[{ title: '我的报告', value: reports.length, unit: '份报告', icon: FileText, target: 'reports' as View, note: '查看原件与提取结果' }, { title: '我的复查', value: activeTasks.length, unit: '项进行中', icon: CalendarDays, target: 'tasks' as View, note: '计划日期与当前进度' }, { title: '待我处理', value: (needsUpload ? 1 : 0) + myTasks.length, unit: '项需要操作', icon: ClipboardList, target: 'actions' as View, note: '上传资料与办理指引' }].map(c => <button className="pw-shortcut" key={c.title} onClick={() => navigate(c.target)}><span className="pw-shortcut-top"><c.icon size={21}/><ArrowUpRight size={17}/></span><strong>{c.title}</strong><span><b>{c.value}</b> {c.unit}</span><small>{c.note}</small></button>)}
       </div>
-      <div className="pw-overview-grid"><aside className="pw-body"><HandDrawnBodyMap reports={reports} selectedOrgan={organ} onSelectOrgan={setOrgan}/><p className="pw-caption">器官示意与报告检索入口，不代表真实影像位置。数量表示相关报告数，不表示病灶数。</p><button className="text-button" onClick={() => { setQuery(''); navigate('reports') }}>查看全部报告<ChevronRight size={15}/></button></aside>
-        <div className="pw-overview-stack">{followup}<section className="panel pw-tracking"><div className="pw-section-head"><div><span className="pw-eyebrow">跨年记录 · 逐个观察</span><h2>病灶追踪与健康时间轴</h2></div><span className="pw-badge">{tracks.length} 条记录</span></div><p className="pw-muted">点击左侧器官筛选。追踪编号用于串联观察，跨年关联状态单独标注。</p>
+      <div className="pw-overview-grid"><aside className="pw-body"><HandDrawnBodyMap reports={reports} selectedOrgan={organ} onSelectOrgan={handleSelectOrgan} organStatuses={assessment?.organ_statuses} overallColorLevel={assessment?.color_level} showInlineCard/><p className="pw-caption">器官示意与报告检索入口，不代表真实影像位置。数量表示相关报告数，不表示病灶数。</p><button className="text-button" onClick={() => { setQuery(''); navigate('reports') }}>查看全部报告<ChevronRight size={15}/></button></aside>
+        <div className="pw-overview-stack">{assessmentCard}{followup}<section className="panel pw-tracking"><div className="pw-section-head"><div><span className="pw-eyebrow">跨年记录 · 逐个观察</span><h2>病灶追踪与健康时间轴</h2></div><span className="pw-badge">{tracks.length} 条记录</span></div><p className="pw-muted">点击左侧器官筛选。追踪编号用于串联观察，跨年关联状态单独标注。</p>
           <HealthJourney reports={reports} timeline={timeline} tasks={tasks} organ={organ} onOpenReport={openReport} renderTrack={track=>renderTrack(track,openReport)}/>
 
           {organ !== 'all' && <div className="pw-related"><h3>这个部位的相关报告</h3>{reports.filter(r => reportMatchesOrgan(r, organ)).map(r => <button key={r.id} onClick={() => openReport(r.id)}>{r.exam_date} · {r.title}<ChevronRight size={14}/></button>)}</div>}
@@ -59,11 +70,20 @@ export function PatientWorkspace({ view, reports, timeline, tasks, assessment, n
     </>}
 
     {view === 'reports' && <>
-      {!selected ? <><div className="pw-section-head"><div><h2>我的报告档案</h2><p className="pw-muted">按检查日期整理，点击卡片对照原报告与逐项提取结果。</p></div><button className="button primary" onClick={() => navigate('intake')}><Plus size={17}/>上传报告</button></div><div className="pw-report-tools"><label className="search-field"><Search size={17}/><input aria-label="搜索我的报告" placeholder="搜索年份、报告名称或编号" value={query} onChange={e => setQuery(e.target.value)}/></label><select aria-label="报告排序" value={oldestFirst ? 'asc' : 'desc'} onChange={e => setOldestFirst(e.target.value === 'asc')}><option value="desc">最近检查优先</option><option value="asc">最早检查优先</option></select><span>{filtered.length} 份报告</span></div><div className="pw-report-grid">{filtered.map(r => <button className="pw-report-card" key={r.id} onClick={() => {setSelectedId(r.id); setShowExplanation(false)}}><div className="pw-section-head"><span className="pw-report-date">{r.exam_date}</span><span className="pw-badge">{reportStatus(r)}</span></div><FileText size={29}/><h3>{r.title}</h3><p>{r.institution} · {r.modality}</p><div className="pw-findings">{r.findings.map(f => <span key={f.id}>观察 #{f.id} · {organs[f.organ] || f.organ} · {f.size_mm} mm</span>)}</div><small>{r.report_code}</small><span className="pw-card-footer">对照原报告与提取结果<ArrowUpRight size={17}/></span></button>)}</div>{!filtered.length && <div className="pw-empty"><FileText size={30}/><h3>{reports.length ? '没有匹配的报告' : '还没有检查报告'}</h3><p>上传 PDF 或报告照片，提取后由护士核对。</p><button className="button primary" onClick={() => navigate('intake')}>上传报告</button></div>}</> : <>
+      {!selected ? <><div className="pw-section-head"><div><h2>我的报告档案</h2><p className="pw-muted">按检查日期整理，点击卡片查看原报告附图与简易报告解读。</p></div><button className="button primary" onClick={() => navigate('intake')}><Plus size={17}/>上传报告</button></div><div className="pw-report-tools"><label className="search-field"><Search size={17}/><input aria-label="搜索我的报告" placeholder="搜索年份、报告名称或编号" value={query} onChange={e => setQuery(e.target.value)}/></label><select aria-label="报告排序" value={oldestFirst ? 'asc' : 'desc'} onChange={e => setOldestFirst(e.target.value === 'asc')}><option value="desc">最近检查优先</option><option value="asc">最早检查优先</option></select><span>{filtered.length} 份报告</span></div><div className="pw-report-grid">{filtered.map(r => <button className="pw-report-card" key={r.id} onClick={() => setSelectedId(r.id)}><div className="pw-section-head"><span className="pw-report-date">{r.exam_date}</span><span className="pw-badge">{reportStatus(r)}</span></div><FileText size={29}/><h3>{r.title}</h3><p>{r.institution} · {r.modality}</p><div className="pw-findings">{r.findings.map(f => <span key={f.id}>观察 #{f.id} · {organs[f.organ] || f.organ} · {f.size_mm} mm</span>)}</div><small>{r.report_code}</small><span className="pw-card-footer">查看简易报告与附图<ArrowUpRight size={17}/></span></button>)}</div>{!filtered.length && <div className="pw-empty"><FileText size={30}/><h3>{reports.length ? '没有匹配的报告' : '还没有检查报告'}</h3><p>上传 PDF 或报告照片，即可生成通俗易懂的简易报告。</p><button className="button primary" onClick={() => navigate('intake')}>上传报告</button></div>}</> : <>
         <button className="text-button" onClick={() => setSelectedId(null)}><ArrowLeft size={16}/>返回报告列表</button>
         <div className="pw-section-head"><div><h2>{selected.title}</h2><p className="pw-muted">{selected.exam_date} · {selected.institution} · {selected.report_code}</p></div><span className="pw-badge">{reportStatus(selected)}</span></div>
-        <div className="pw-comparison"><section className="panel"><h3>原报告 · 来源凭据</h3><ReportMediaPanel report={selected} isNurse={false}/>{!selected.evidence?.original_file && <p className="pw-caption">此记录未附原始影像文件。</p>}<button className="text-button" onClick={() => onOpenOriginal(selected)}>查看原件及审核记录<ChevronRight size={14}/></button></section><section className="panel"><h3>提取结果 · 逐项核对</h3><p className="pw-muted">观察编号与跨年追踪编号分别保留。信息核对不代表医学评估已批准。</p>{selected.findings.map(f => { const track = trackFor(f.id); return <article className="pw-extraction" key={f.id}><div className="pw-section-head"><strong>观察 #{f.id} · {organs[f.organ] || f.organ}</strong><span className="pw-badge">{f.size_mm} mm</span></div><h4>{f.location} · {f.finding_type}</h4><blockquote>{f.source_text}</blockquote><p>{track ? `已确认追踪 #${track.id} · ${track.label}` : '尚未关联跨年追踪，等待护士核对'}</p></article>})}{!selected.findings.length && <p className="pw-muted">尚无结构化病灶记录，等待护士核对原报告。</p>}</section></div>
-        <section className="panel"><button className="text-button" aria-expanded={showExplanation} onClick={() => setShowExplanation(!showExplanation)}>通俗解读与咨询护士<ChevronRight size={16}/></button>{showExplanation && <PatientReportReader key={selected.id} report={selected} onOpenOriginalDialog={() => onOpenOriginal(selected)}/>}</section>
+        <div className="pw-comparison">
+          <section className="panel">
+            <h3>原报告 · 来源凭据</h3>
+            <ReportMediaPanel report={selected} isNurse={false}/>
+            {!selected.evidence?.original_file && <p className="pw-caption">此记录未附原始影像文件。</p>}
+            <button className="text-button" onClick={() => onOpenOriginal(selected)}>查看原件及审核记录<ChevronRight size={14}/></button>
+          </section>
+          <section className="panel">
+            <PatientReportReader key={selected.id} report={selected}/>
+          </section>
+        </div>
       </>}
     </>}
 
