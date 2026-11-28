@@ -134,6 +134,7 @@ class TaskOut(OrmSchema):
     review_status: str
     rule_version: str
     evidence: dict
+    workflow: dict | None = None
 
 
 class ReportMetaUpdate(BaseModel):

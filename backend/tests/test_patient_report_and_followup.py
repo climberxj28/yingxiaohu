@@ -95,7 +95,10 @@ def test_followup_assessment_rules_auto_update_and_nurse_escalation(anon_client)
     # 1. 演示患者林安宁肺结节 6mm -> 11mm -> 18mm (+7mm)，应命中高关注规则并建议尽快复查
     first = http.get("/api/patients/1/followup-assessment", headers=patient_headers)
     assert first.status_code == 200, first.text
-    body = first.json()
+    public = first.json()
+    assert public["risk_tier"] == "uncertain" and public["matched_rules"] == []
+    nurse_headers = _login(http, "nurse_demo", "123456", "nurse")
+    body = http.get("/api/patients/1/followup-assessment", headers=nurse_headers).json()
     assert body["risk_tier"] == "high"
     assert body["needs_followup"] == "urgent_review"
     rule_ids = {r["rule_id"] for r in body["matched_rules"]}
@@ -129,7 +132,7 @@ def test_followup_assessment_rules_auto_update_and_nurse_escalation(anon_client)
     assert upload.status_code == 201, upload.text
     new_report_id = upload.json()["id"]
 
-    latest = http.get("/api/patients/1/followup-assessment", headers=patient_headers).json()
+    latest = http.get("/api/patients/1/followup-assessment", headers=nurse_headers).json()
     assert latest["trigger_report_id"] == new_report_id
     assert "thyroid" in latest["organ_statuses"]
     assert len(latest["unknown_gaps"]) >= 1

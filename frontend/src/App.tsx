@@ -17,7 +17,6 @@ import {
   Heart,
   HeartHandshake,
   House,
-  Inbox,
   Info,
   Layers,
   Link2,
@@ -44,6 +43,10 @@ import { AgentChatDrawer } from './AgentChatDrawer'
 import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
 import { HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
 import { PatientReportReader } from './PatientReportReader'
+import { PatientWorkspace } from './PatientWorkspace'
+import { NurseWorkspace } from './NurseWorkspace'
+import { FollowupBoard } from './FollowupBoard'
+import { HealthJourney, confirmedTrack } from './HealthJourney'
 import type { AuthUser, Authorization, Finding, FollowUpAssessment, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
 const roleNames: Record<Role, string> = { patient: '患者端', family: '子女端', nurse: '护士端' }
@@ -95,6 +98,7 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authChecking, setAuthChecking] = useState(true)
   const [view, setView] = useState<View>('home')
+  const [returnTaskId,setReturnTaskId]=useState<number|null>(null)
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
@@ -112,7 +116,8 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
-  const [agentOpen, setAgentOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 1180))
+  const [agentOpen, setAgentOpen] = useState(false)
+  useEffect(() => { setAgentOpen(user?.role === 'family' && window.innerWidth >= 1180) }, [user?.id, user?.role])
   const [patientSearch, setPatientSearch] = useState('')
   const [patientDropdownOpen, setPatientDropdownOpen] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
@@ -391,7 +396,7 @@ function App() {
     try {
       await api.review(selected.id, action, note.trim())
       setSelected(null)
-      setNotice('信息核对记录已保存；医学评估与随访计划仍未启用。')
+      setNotice('报告信息核对已保存；随访计划需另行复核并发布。')
       await refresh()
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '保存失败，请重试。')
@@ -409,23 +414,18 @@ function App() {
   const nav =
     role === 'nurse'
       ? [
-          { id: 'home' as View, label: '工作台总览', icon: House },
-          { id: 'tickets' as View, label: 'AI 待确认', icon: Inbox },
-          { id: 'review' as View, label: '报告审核', icon: ClipboardCheck },
-          { id: 'associations' as View, label: '关联核对', icon: Link2 },
-          { id: 'reports' as View, label: '患者报告', icon: FileText },
-          { id: 'timeline' as View, label: '健康时间轴', icon: ChartNoAxesCombined },
-          { id: 'knowledge' as View, label: 'AI 知识治理库', icon: Database },
+          { id: 'home' as View, label: '工作总览', icon: House },
+          { id: 'patients' as View, label: '患者档案', icon: Users },
+          { id: 'knowledge' as View, label: 'AI知识库', icon: Sparkles },
           { id: 'rules' as View, label: '规则资料库', icon: BookOpen },
         ]
       : role === 'family'
       ? [...commonNav, { id: 'authorization' as View, label: '家庭授权', icon: Users }]
       : [
           { id: 'home' as View, label: '健康总览', icon: House },
-          { id: 'intake' as View, label: '上传报告', icon: ScanLine },
-          { id: 'reports' as View, label: '检查报告', icon: FileText },
-          { id: 'timeline' as View, label: '健康时间轴', icon: ChartNoAxesCombined },
-          { id: 'tasks' as View, label: '复查待办', icon: CalendarDays },
+          { id: 'reports' as View, label: '我的报告', icon: FileText },
+          { id: 'tasks' as View, label: '我的复查', icon: CalendarDays },
+          { id: 'actions' as View, label: '待我处理', icon: ClipboardList },
         ]
 
   const tracks = data?.timeline?.tracks.filter(t => organ === 'all' || t.organ === organ) || []
@@ -439,17 +439,19 @@ function App() {
   const years = data?.reports.map(report => report.exam_date.slice(0, 4)).sort() || []
   const heading =
     ({
-      home: role === 'nurse' ? '工作台总览' : '健康总览',
-      reports: '检查报告',
+      home: role === 'nurse' ? '工作总览' : '健康总览',
+      reports: role === 'patient' ? '我的报告' : '检查报告',
       timeline: '健康时间轴',
-      tasks: '复查待办',
+      tasks: role === 'patient' ? '我的复查' : '复查待办',
+      actions: '待我处理',
       authorization: '家庭授权',
       review: '报告审核',
       rules: '规则资料库',
       intake: '上传报告',
       associations: '关联核对',
       tickets: 'AI 待确认',
-      knowledge: 'AI 知识治理库',
+      knowledge: 'AI知识库',
+      patients: '患者档案',
     } as Partial<Record<View, string>>)[view]
 
   const showAgentDock = (role === 'patient' || role === 'family') && Boolean(data?.patient)
@@ -492,7 +494,7 @@ function App() {
         </div>
         <nav aria-label="主导航">
           {nav.map(n => (
-            <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => navigate(n.id)}>
+            <button key={n.id} className={`nav-item ${view === n.id || (role === 'patient' && view === 'intake' && n.id === 'reports') ? 'active' : ''}`} onClick={() => navigate(n.id)}>
               <n.icon size={20} />
               <span>{n.label}</span>
               {n.id === 'review' && data && data.queue.length > 0 && <span className="nav-count">{data.queue.length}</span>}
@@ -522,7 +524,7 @@ function App() {
             </button>
             <span>{roleNames[role]}</span>
             <ChevronRight size={14} />
-            <strong>{nav.find(n => n.id === view)?.label}</strong>
+            <strong>{view === 'intake' ? '我的报告 / 上传报告' : nav.find(n => n.id === view)?.label}</strong>
           </div>
           <div className="header-actions">
             {role === 'nurse' && (
@@ -571,7 +573,7 @@ function App() {
             </div>
           ) : (
             <>
-              {showPatientStrip && data.patient && (
+              {showPatientStrip && role !== 'nurse' && data.patient && (
                 <section className="patient-strip">
                   <div className="patient-identity">
                     <span className="avatar large">
@@ -594,7 +596,7 @@ function App() {
                       </p>
                     </div>
                   </div>
-                  {data.patients.length > 1 || role === 'nurse' ? (
+                  {data.patients.length > 1 ? (
                     <div className="patient-search-picker" ref={pickerRef}>
                       <span className="patient-picker-label">
                         查找/切换患者（共 {data.patients.length} 位）
@@ -678,6 +680,16 @@ function App() {
                 </section>
               )}
 
+              {role === 'patient' && view !== 'intake' && (
+                <PatientWorkspace patientId={data.patient?.id||0} onRefresh={()=>void refresh()} onResultUpload={id=>{setReturnTaskId(id);navigate('intake')}} view={view} reports={data.reports} timeline={data.timeline} tasks={data.tasks}
+                  assessment={data.followupAssessment} navigate={navigate}
+                  renderTrack={(track, onSelect) => <TimelineChart track={track} onSelect={onSelect} />}
+                  onOpenOriginal={report => openReport(report, 'original')} />
+              )}
+
+              {role === 'nurse' && <NurseWorkspace view={view} patients={data.patients} patient={data.patient} reports={data.reports} timeline={data.timeline} tasks={data.tasks} queue={data.queue} openTicketsCount={data.openTicketsCount} navigate={navigate} onSelectPatient={id=>{setSelectedPatientId(id);void refresh(id)}} onOpenReport={id=>void openReportById(id)} refresh={()=>void refresh()} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/>}
+              {(['family'] as string[]).includes(role) && <>
+              {(view === 'home' || view === 'timeline') && <section className="panel"><HealthJourney reports={data.reports} timeline={data.timeline} tasks={data.tasks} onOpenReport={id=>void openReportById(id)} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/></section>}
               {view === 'home' && (
                 <>
                   <section className="hero-card">
@@ -762,7 +774,7 @@ function App() {
                 <AuthorizationCard authorization={data.authorization} expanded={view === 'authorization'} />
               )}
 
-              {(view === 'home' || view === 'timeline') && (
+              {(view === 'home' || view === 'timeline') && role !== 'family' && (
                 <div className="dashboard-grid">
                   <section className="panel timeline-panel">
                       <div className="panel-heading">
@@ -979,35 +991,7 @@ function App() {
                 </section>
               )}
 
-              {(view === 'tasks' || (view === 'home' && role !== 'nurse')) && (
-                <section className="panel tasks-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>
-                        <span className="section-accent" />
-                        复查待办
-                      </h2>
-                      <p>人工确认后，再安排下一步</p>
-                    </div>
-                    <Badge tone="neutral">{data.tasks.length} 项待确认</Badge>
-                  </div>
-                  {data.tasks.map(t => (
-                    <div className="task-row" key={t.id}>
-                      <span className="task-icon">
-                        <CalendarDays size={22} />
-                      </span>
-                      <div>
-                        <h3>{t.title}</h3>
-                        <p>{t.description}</p>
-                      </div>
-                      <div className="task-status">
-                        <Badge tone="amber">等待人工确认</Badge>
-                        <span>{t.due_date ? `计划日期 ${t.due_date}` : '尚无复查日期'}</span>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-              )}
+              {(view === 'tasks' || view === 'home') && data.patient && <FollowupBoard role="family" patientId={data.patient.id} reports={data.reports} timeline={data.timeline} tasks={data.tasks} onChanged={()=>void refresh()} onOpenReport={id=>void openReportById(id)}/>}
 
               {view === 'review' && role === 'nurse' && (
                 <section className="panel">
@@ -1043,14 +1027,16 @@ function App() {
               )}
 
               {view === 'knowledge' && role === 'nurse' && <NurseKnowledgeAndMemory />}
+              </>}
 
               {view === 'intake' && role === 'patient' && data.patient && (
                 <ReportIntake
                   patientId={data.patient.id}
                   onCreated={report => {
-                    navigate('reports')
-                    openReport(report)
-                    setNotice('报告已提交，正在等待护士核对原文与病灶尺寸。')
+                    navigate(returnTaskId ? 'tasks' : 'reports')
+                    setActiveReaderReportId(report.id)
+                    setReturnTaskId(null)
+                    setNotice(returnTaskId ? '复查报告已上传，请在对应随访任务中选择该报告并回传。' : '报告已提交，正在等待护士核对原文与病灶尺寸。')
                     void refresh()
                   }}
                 />
@@ -1637,7 +1623,7 @@ function ReportRow({
 
 function TimelineChart({ track, onSelect }: { track: Track; onSelect: (id: number) => void }) {
   const [active, setActive] = useState<number | null>(null)
-  const points = track.points
+  const points = confirmedTrack(track).points
   const max = Math.max(20, ...points.map(p => p.size_mm))
   const y = (size: number) => 168 - (size / max) * 126
   const x = (i: number) => (points.length === 1 ? 326 : 86 + i * (480 / (points.length - 1)))

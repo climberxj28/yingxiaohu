@@ -1,3 +1,4 @@
+import type { FollowupCandidate, PublishFollowup, FollowupAction } from './followupTypes'
 import type {
   AgentChatResponse,
   AgentHistory,
@@ -137,6 +138,11 @@ export const api = {
   },
   timeline: (id: number) => request<Timeline>(`/patients/${id}/timeline`),
   tasks: (id: number) => request<Task[]>(`/patients/${id}/tasks`),
+  latestFollowupCandidate: (id:number) => request<FollowupCandidate|null>(`/patients/${id}/followup-candidates/latest`),
+  generateFollowupCandidate: (id:number) => request<FollowupCandidate>(`/patients/${id}/followup-candidates`,{method:'POST'}),
+  publishFollowup: (id:number,body:PublishFollowup) => request<Task>(`/patients/${id}/followup-plans`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
+  followupAction: (id:number,body:FollowupAction) => request<Task>(`/followup-tasks/${id}/actions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
+  followupQueue: () => request<Task[]>('/followup/work-queue'),
   authorizations: (id: number) => request<Authorization>(`/patients/${id}/authorizations`),
   reviewQueue: () => request<Report[]>('/review-queue'),
   review: (id: number, action: string, note: string) =>
@@ -176,6 +182,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ track_id: trackId, note }),
     }),
+  reviewExistingAssociation: (findingId:number,trackId:number,note:string) => request<{notice:string}>(`/findings/${findingId}/association-reviews`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({track_id:trackId,note})}),
   createTrack: (findingId: number, label: string | undefined, note: string) =>
     request<{ notice: string }>(`/findings/${findingId}/tracks`, {
       method: 'POST',

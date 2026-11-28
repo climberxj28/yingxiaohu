@@ -390,6 +390,39 @@ def confirm_association(
     }
 
 
+def review_existing_association(db: Session, finding_id: int, payload: AssociationCreate, nurse: UserAccount) -> dict:
+    """复核已有待确认关联，保留原证据，不重定向已有关联。"""
+    if db.get_bind().dialect.name == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))
+    finding = db.get(Finding, finding_id)
+    track = db.get(LesionTrack, payload.track_id)
+    if finding is None or track is None:
+        raise HTTPException(404, "未找到观察记录或轨迹")
+    if track.patient_id != finding.report.patient_id:
+        raise HTTPException(422, "禁止跨患者关联")
+    link = db.scalar(select(FindingLink).where(FindingLink.finding_id == finding_id, FindingLink.track_id == track.id))
+    if link is None:
+        raise HTTPException(404, "未找到待复核关联，请使用新关联流程")
+    if link.review_status == "association_confirmed":
+        raise HTTPException(409, "此关联已核对，请勿重复提交")
+    if finding.report.review_status != "information_checked":
+        raise HTTPException(409, "请先完成报告信息核对，再复核关联")
+    evidence = {"prior_evidence": link.evidence, "prior_review_status": link.review_status,
+                "reviewer_id": nurse.id, "note": payload.note, "medical_approval": False,
+                "scope": "association_information_only", "track_id": track.id}
+    link.evidence = evidence
+    link.review_status = "association_confirmed"
+    link.match_method = "manual_reviewed_existing"
+    record = Review(report_id=finding.report_id, finding_id=finding.id, reviewer_id=nurse.id,
+                    action="association_confirmed", note=payload.note, source_text=finding.source_text,
+                    evidence=evidence, review_status="association_confirmed")
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return {"finding_id": finding.id, "track_id": track.id, "link_id": link.id, "review_id": record.id,
+            "review_status": "association_confirmed", "notice": "已有信息关联已复核，原证据及审核记录已保留；不代表医学规则或随访计划获批。"}
+
+
 def create_track_for_finding(
     db: Session,
     finding_id: int,

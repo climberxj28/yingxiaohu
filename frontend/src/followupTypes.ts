@@ -1,0 +1,9 @@
+export type FollowupRule = { rule_id:string; title:string; result:'matched'|'unknown'; missing_fields:string[]; draft_handling:string; source_refs:{source_id:string;locator:string}[]; lifecycle:string; clinical_review_status:string; enabled:false; scenario:string }
+export type FollowupCandidate = { id:number; patient_id:number; report_id:number; rule_version:string; created_at:string; stale:boolean; details:{ notice:string; report_checked:boolean; findings:{finding_id:number;organ:string;location:string;size_mm:number;measurement_kind:string;source_text:string;facts:Record<string,unknown>;fact_evidence:Record<string,string>;rules:FollowupRule[]}[];sources:{id:string;title:string;url:string|null}[] } }
+export type FollowupWorkflow = {
+ candidate_id:number;report_id:number;exam_item:string;track_ids:number[];anchor_date:string;window_start:string;interval_months:number|null;basis_note:string;publisher_id:number;published_at:string;scheduled_on:string|null;performed_on:string|null;result_report_id:number|null;parent_task_id:number|null;closure_decision:string|null;overdue:boolean;needs_reassessment:boolean
+ events:{id:number;action:string;note:string;actor_id:number;data:Record<string,unknown>;created_at:string}[]
+ reminders:{id:number;kind:string;message:string;created_at:string}[]
+}
+export type PublishFollowup = {candidate_id:number;title:string;exam_item:string;instructions:string;anchor_date:string;interval_months?:number;window_start?:string;due_date?:string;track_ids:number[];basis_note:string;acknowledge_unreviewed_rules:true;allow_past_due?:boolean}
+export type FollowupAction = {action:'schedule'|'performed'|'submit_result'|'complete'|'request_changes'|'cancel'|'feedback';note:string;scheduled_on?:string;performed_on?:string;report_id?:number;decision?:'complete_only'|'next_cycle'|'end_followup';next_interval_months?:number;next_due_date?:string;next_candidate_id?:number}

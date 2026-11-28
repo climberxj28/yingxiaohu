@@ -1,4 +1,7 @@
 import logging
+from dataclasses import replace
+import asyncio
+from contextlib import suppress
 import os
 import secrets
 import time
@@ -92,6 +95,7 @@ from .services.manual_workflow import (
     NOTICE,
     association_candidates,
     confirm_association,
+    review_existing_association,
     create_manual_report,
     create_track_for_finding,
     update_finding_by_nurse,
@@ -114,6 +118,8 @@ from .services.followup_triage_service import (
     evaluate_patient_followup,
     get_latest_followup_assessment,
 )
+from .followup_routes import router as followup_router, reminder_loop
+from .services.followup_workflow import task_dict, generate_reminders, build_candidate
 from .services.rule_catalog import load_catalog
 
 
@@ -126,7 +132,13 @@ async def lifespan(app: FastAPI):
         else:
             seed_default_nurse(db)
             seed_knowledge(db)
-    yield
+    reminder_worker = asyncio.create_task(reminder_loop())
+    try:
+        yield
+    finally:
+        reminder_worker.cancel()
+        with suppress(asyncio.CancelledError):
+            await reminder_worker
 
 
 app = FastAPI(
@@ -135,6 +147,7 @@ app = FastAPI(
     lifespan=lifespan,
     description="支持患者端 OCR 上传、子女端授权查看、护士端信息核对与跨年轨迹管理；医学规则仍为未审核状态。",
 )
+app.include_router(followup_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -420,8 +433,13 @@ def enter_report(
     ensure_patient_access(db, user, patient_id, allow_family=False)
     report = create_manual_report(db, patient_id, payload, submitter=user)
     try:
+        build_candidate(db, patient_id, user)
+    except Exception:
+        db.rollback()
+        logging.getLogger("uvicorn.error").exception("[FollowUpCandidate] 条件候选生成失败 report_id=%s", report.id)
+    try:
         # 每次有新报告入库，自动基于规则库危险程度准则更新一次患者复查判定快照（遇未知知识自动转护士核实）。
-        evaluate_patient_followup(db, patient_id=patient_id, trigger_report_id=report.id)
+        evaluate_patient_followup(db, patient_id=patient_id, trigger_report_id=report.id, settings=replace(get_settings(), llm_provider="disabled"))
     except Exception:
         logging.getLogger("uvicorn.error").exception("[FollowUpTriage] 新报告自动评估失败 report_id=%s", report.id)
     return report
@@ -510,6 +528,13 @@ def associate_finding(
     return confirm_association(db, finding_id, payload, nurse=nurse)
 
 
+@app.post("/api/findings/{finding_id}/association-reviews", response_model=AssociationOut, status_code=201)
+def review_finding_association(finding_id: int, payload: AssociationCreate,
+                               nurse: UserAccount = Depends(require_roles("nurse")),
+                               db: Session = Depends(get_db)):
+    return review_existing_association(db, finding_id, payload, nurse)
+
+
 @app.post("/api/findings/{finding_id}/tracks", response_model=AssociationOut, status_code=201)
 def create_finding_track(
     finding_id: int,
@@ -596,7 +621,9 @@ def tasks(
     db: Session = Depends(get_db),
 ):
     ensure_patient_access(db, user, patient_id)
-    return db.scalars(select(FollowUpTask).where(FollowUpTask.patient_id == patient_id).order_by(FollowUpTask.id)).all()
+    generate_reminders(db)
+    items = db.scalars(select(FollowUpTask).where(FollowUpTask.patient_id == patient_id).order_by(FollowUpTask.id)).all()
+    return [task_dict(db, task) for task in items]
 
 
 @app.get("/api/patients/{patient_id}/authorizations")
@@ -1049,19 +1076,25 @@ async def get_patient_followup_assessment(
 ):
     """加载患者首页面板的 Agent 规则库复查判定快照（若暂无快照则自动评估一次）。"""
     ensure_patient_access(db, user, patient_id)
-    snap = await run_in_threadpool(get_latest_followup_assessment, db, patient_id=patient_id, auto_compute=True)
+    snap = await run_in_threadpool(get_latest_followup_assessment, db, patient_id=patient_id, auto_compute=True, settings=replace(get_settings(), llm_provider="disabled"))
     if snap is None:
         raise HTTPException(404, "暂无复查评估记录")
-    return FollowUpAssessmentOut.model_validate(snap)
+    out = FollowUpAssessmentOut.model_validate(snap)
+    if user.role != "nurse":
+        out = out.model_copy(update={"risk_tier":"uncertain", "needs_followup":"monitor_or_nurse_confirm",
+            "headline":"候选评估等待护士复核", "summary":"未经复核的候选仅供护理团队参考，请查看已发布的正式随访安排。",
+            "recommended_action":"在我的复查中查看护士已确认的项目、日期和办理步骤；暂无任务时请等待护士确认。",
+            "matched_rules":[], "organ_statuses":{}, "unknown_gaps":[], "ticket_ids":[]})
+    return out
 
 
 @app.post("/api/patients/{patient_id}/followup-assessment/refresh", response_model=FollowUpAssessmentOut)
 async def refresh_patient_followup_assessment(
     patient_id: int,
-    user: UserAccount = Depends(get_current_user),
+    user: UserAccount = Depends(require_roles("nurse")),
     db: Session = Depends(get_db),
 ):
     """手动触发基于规则库危险程度准则的复查评估刷新（新报告入库也会自动触发）。"""
     ensure_patient_access(db, user, patient_id)
-    snap = await run_in_threadpool(evaluate_patient_followup, db, patient_id=patient_id)
+    snap = await run_in_threadpool(evaluate_patient_followup, db, patient_id=patient_id, settings=replace(get_settings(), llm_provider="disabled"))
     return FollowUpAssessmentOut.model_validate(snap)

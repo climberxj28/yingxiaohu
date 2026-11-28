@@ -23,6 +23,7 @@ const viewLabels: Partial<Record<View, string>> = {
   reports: '检查报告',
   timeline: '健康时间轴',
   tasks: '复查待办',
+  actions: '待我处理',
   authorization: '家庭授权',
 }
 

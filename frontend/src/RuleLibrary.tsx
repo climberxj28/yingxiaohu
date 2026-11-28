@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, ChevronRight, ExternalLink, FileCheck2, Info, Layers, LoaderCircle, Search, ShieldCheck } from 'lucide-react'
 import { api } from './api'
+import { RuleRevisionDraft } from './RuleRevisionDraft'
 import type { MedicalRule, RuleCatalog, RuleCondition } from './types'
 
 const organs:Record<string,string> = {all:'全部条目',lung:'肺部',thyroid:'甲状腺',breast:'乳腺',liver:'肝脏',cross_organ:'通用流程',kidney:'肾囊肿'}
@@ -53,6 +54,7 @@ function RuleDetail({rule,catalog}:{rule:MedicalRule;catalog:RuleCatalog}) {
     {Object.keys(rule.parameters).length>0&&<><h3>参数草案</h3><dl className="rule-parameters">{Object.entries(rule.parameters).map(([key,value])=><div key={key}><dt>{parameterNames[key] || key}</dt><dd>{readable(value)}</dd></div>)}</dl></>}
     <h3>依据与查证范围</h3><div className="rule-sources">{rule.source_refs.map((ref,i)=>{const source=catalog.sources.find(s=>s.id===ref.source_id);return <div className="rule-source" key={`${ref.source_id}-${i}`}><div className="rule-source-top"><FileCheck2 size={17}/><strong>{source?.title || ref.source_id}</strong></div><p className="source-locator">{ref.source_id} · {ref.locator}</p>{source&&<><span className="source-status">{verification[source.verification] || source.verification}</span><p>{source.coverage}</p>{source.limitations&&<p className="source-limit">限制：{source.limitations}</p>}{source.url&&/^https?:\/\//.test(source.url)&&<a className="source-link" href={source.url} target="_blank" rel="noreferrer">查看来源 <ExternalLink size={13}/></a>}</>}</div>})}</div>
     <h3>需要老师 / 团队确认</h3><div className="rule-questions">{rule.review_question_ids.map(id=>{const q=catalog.review_questions.find(item=>item.id===id);return q?<details key={id}><summary><span>{id}</span><strong>{q.topic}</strong><span className="question-priority">{q.priority} · {{pending:'待确认',source_resolved:'原文已核',partially_resolved:'部分确认',workflow_confirmed:'流程已确认'}[q.status]}</span></summary><p><b>问题：</b>{q.teacher_question}</p><p><b>所需依据：</b>{q.required_evidence}</p><p><b>当前处理：</b>{q.proposed_handling}</p>{q.decision&&<p><b>已记录结论：</b>{q.decision}</p>}{q.remaining_issue&&<p><b>剩余问题：</b>{q.remaining_issue}</p>}</details>:null})}</div>
+    <RuleRevisionDraft key={`${catalog.package_version}:${rule.id}`} rule={rule} version={catalog.package_version}/>
     <div className="rule-detail-footer">资料查证 ≠ 医学审批。没有提供启用或批准操作。</div>
   </article>
 }

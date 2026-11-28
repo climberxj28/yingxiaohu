@@ -1,5 +1,5 @@
 export type Role = 'patient' | 'family' | 'nurse'
-export type View = 'home' | 'reports' | 'timeline' | 'tasks' | 'authorization' | 'review' | 'rules' | 'intake' | 'associations' | 'tickets' | 'knowledge'
+export type View = 'home' | 'patients' | 'reports' | 'timeline' | 'tasks' | 'actions' | 'authorization' | 'review' | 'rules' | 'intake' | 'associations' | 'tickets' | 'knowledge'
 export type AuthUser = {id:number; username:string; display_name:string; role:Role; patient_id:number|null; patient_code:string|null}
 export type AuthResponse = {access_token:string; token_type:'bearer'; user:AuthUser}
 export type Patient = {id:number; display_name:string; patient_code:string; birth_year:number; sex:string; is_synthetic:boolean}
@@ -12,7 +12,7 @@ export type Report = {id:number; patient_id:number; patient_name?:string|null; p
 export type Point = {finding_id:number; report_id:number; exam_date:string; size_mm:number; delta_mm:number|null; review_status:string; link_review_status?:string; source_text:string; evidence:Record<string,unknown>}
 export type Track = {id:number; label:string; organ:string; location:string; review_status:string; points:Point[]}
 export type Timeline = {patient_id:number; is_synthetic:boolean; disclaimer:string; tracks:Track[]}
-export type Task = {id:number; title:string; description:string; status:string; due_date:string|null; rule_version:string}
+export type Task = {id:number; patient_id?:number;patient_name?:string; title:string; description:string; status:string; due_date:string|null; rule_version:string;workflow?:import('./followupTypes').FollowupWorkflow|null}
 export type Authorization = {auth_enforced:boolean; notice:string; items:{id:number; relation:string; grantee_name:string; scopes:string[]; status:string}[]}
 export type Health = {status:string; database:string; auth_mode?:string; medical_rules:string; model_api_enabled:boolean; llm_provider?:string; vlm_enabled?:boolean; ocr_enabled?:boolean}
 export type OcrTextBlock = {page:number; line_index:number; text:string; confidence:number; bbox:number[]; source:'native_pdf_text'|'rapidocr'}

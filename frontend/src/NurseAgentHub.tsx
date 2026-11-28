@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  BookOpen,
   Check,
   CheckCircle2,
   Database,
   FileText,
-  GitBranch,
   Inbox,
   LoaderCircle,
   Lock,
@@ -104,12 +102,14 @@ function readProposedKnowledge(ticket: ClarificationTicket | null): ProposedKnow
 export function NurseTicketInbox({
   onResolved,
   onOpenReport,
+  initialTicketId,
 }: {
+  initialTicketId?: number | null
   onResolved: () => void
   onOpenReport: (reportId: number) => void
 }) {
   const [tickets, setTickets] = useState<ClarificationTicket[]>([])
-  const [statusFilter, setStatusFilter] = useState<'open' | 'resolved' | 'dismissed' | 'all'>('open')
+  const [statusFilter, setStatusFilter] = useState<'open' | 'resolved' | 'dismissed' | 'all'>(initialTicketId ? 'all' : 'open')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -131,13 +131,13 @@ export function NurseTicketInbox({
     try {
       const items = await api.nurseTickets(statusFilter)
       setTickets(items)
-      setSelectedId(prev => (items.some(t => t.id === prev) ? prev : items[0]?.id ?? null))
+      setSelectedId(prev => initialTicketId && items.some(t=>t.id===initialTicketId) ? initialTicketId : items.some(t => t.id === prev) ? prev : items[0]?.id ?? null)
     } catch (e) {
       setError(e instanceof Error ? e.message : '读取工单失败')
     } finally {
       setLoading(false)
     }
-  }, [statusFilter])
+  }, [statusFilter, initialTicketId])
 
   useEffect(() => {
     void load()
@@ -151,7 +151,7 @@ export function NurseTicketInbox({
     const p = readProposedKnowledge(selected)
     setAnswer(selected.nurse_answer || '')
     // 按 Agent 拟提炼方案初始化默认沉淀策略，个体隐私线索默认禁止沉淀
-    setPromote(Boolean(p?.should_promote))
+    setPromote(false)
     setKbTitle(
       p?.suggested_title ||
         (selected.patient_original_text ? `关于「${selected.patient_original_text.slice(0, 22)}」的说明` : '')
@@ -513,8 +513,13 @@ export function NurseTicketInbox({
   )
 }
 
-export function NurseKnowledgeAndMemory() {
-  const [tab, setTab] = useState<'knowledge' | 'graph'>('knowledge')
+export function NurseKnowledgeAndMemory({ onOpenTicket }: { onOpenTicket?: (id: number) => void }) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [editing, setEditing] = useState<number|null>(null)
+  const [editContent, setEditContent] = useState('')
+  const [editBoundary, setEditBoundary] = useState('')
+  const [sourceTickets, setSourceTickets] = useState<ClarificationTicket[]>([])
   const [entries, setEntries] = useState<KnowledgeEntry[]>([])
   const [links, setLinks] = useState<MemoryLink[]>([])
   const [loading, setLoading] = useState(true)
@@ -534,7 +539,8 @@ export function NurseKnowledgeAndMemory() {
     setLoading(true)
     setError('')
     try {
-      const [kb, graph] = await Promise.all([api.knowledgeEntries('all', 'all'), api.memoryGraph()])
+      const [kb, graph, source] = await Promise.all([api.knowledgeEntries('all', 'all'), api.memoryGraph(), api.nurseTickets('all')])
+      setSourceTickets(source)
       setEntries(kb)
       setLinks(graph)
     } catch (e) {
@@ -572,7 +578,7 @@ export function NurseKnowledgeAndMemory() {
           .filter(Boolean),
         content: newKb.content.trim(),
         boundaries: newKb.boundaries.trim(),
-        status: 'approved',
+        status: 'candidate',
       })
       setShowAdd(false)
       setNewKb({
@@ -583,7 +589,7 @@ export function NurseKnowledgeAndMemory() {
         content: '',
         boundaries: '经护理团队核准的科普/流程说明，不代替医生临床诊断。',
       })
-      setNotice('已新增已核准 L3 知识卡片并立即可被混合检索命中。')
+      setNotice('已新增候选知识卡片，审核启用后可参与检索。')
       await loadAll()
     } catch (e) {
       setError(e instanceof Error ? e.message : '创建失败')
@@ -595,9 +601,9 @@ export function NurseKnowledgeAndMemory() {
       <div className="workflow-intro">
         <div>
           <span className="workflow-eyebrow">
-            <Database size={16} /> L3 共享科普与自学习治理 · 隐私隔离
+            <Database size={16} /> 科普、护理流程与经审核的习得知识
           </span>
-          <h2>治理 AI 能说什么，同时守住患者私聊边界。</h2>
+          <h2>知识卡片</h2>
           <p>
             仅“已启用”的脱敏知识卡片可服务患者问答；患者与 AI 的私密对话流水（L0）及个人偏好记忆（L2）严格留存在患者私密区，医护端不可见。
           </p>
@@ -663,28 +669,21 @@ export function NurseKnowledgeAndMemory() {
               取消
             </button>
             <button type="submit" className="button primary">
-              <Check size={15} /> 保存并启用
+              <Check size={15} /> 保存为待审核卡片
             </button>
           </div>
         </form>
       )}
 
-      <div className="rule-organ-tabs" style={{ marginBottom: 16 }}>
-        <button type="button" className={tab === 'knowledge' ? 'selected' : ''} onClick={() => setTab('knowledge')}>
-          <BookOpen size={14} /> L3 共享科普与自学习库 <span>{entries.length}</span>
-        </button>
-        <button type="button" className={tab === 'graph' ? 'selected' : ''} onClick={() => setTab('graph')}>
-          <GitBranch size={14} /> 脱敏知识血缘与规则关联 <span>{links.length}</span>
-        </button>
-      </div>
+      <div className="care-toolbar"><label className="search-field"><input aria-label="搜索知识卡片" placeholder="标题、内容、关键词" value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label="知识审核状态" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">全部卡片</option><option value="candidate">待审核</option><option value="approved">已启用</option><option value="deprecated">已停用</option></select><span>{entries.length} 张卡片</span></div>
 
       {loading ? (
         <div className="panel" style={{ padding: 28, textAlign: 'center' }}>
           <LoaderCircle size={22} className="spin" /> 正在加载…
         </div>
-      ) : tab === 'knowledge' ? (
+      ) : (
         <div className="kb-grid">
-          {entries.map(entry => (
+          {entries.filter(entry=>(filter==='all'||entry.status===filter)&&`${entry.title} ${entry.content} ${entry.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())).map(entry => (
             <article className={`panel kb-card ${entry.status}`} key={entry.id}>
               <div className="rule-card-meta">
                 <span className="rule-id">KB #{entry.id}</span>
@@ -695,45 +694,23 @@ export function NurseKnowledgeAndMemory() {
                 </span>
               </div>
               <h3>{entry.title}</h3>
-              <p className="kb-content">{entry.content}</p>
+              {editing===entry.id?<div className="care-knowledge-edit"><label>知识内容<textarea aria-label="编辑知识内容" rows={5} value={editContent} onChange={e=>setEditContent(e.target.value)}/></label><label>适用边界<textarea aria-label="编辑适用边界" value={editBoundary} onChange={e=>setEditBoundary(e.target.value)}/></label><button className="button primary" disabled={!editContent.trim()} onClick={async()=>{try{await api.updateKnowledge(entry.id,{content:editContent.trim(),boundaries:editBoundary.trim(),status:'candidate'});setEditing(null);setNotice('已保存修订，重新进入待审核状态。');await loadAll()}catch(e){setError(e instanceof Error?e.message:'保存失败')}}}>保存修订并待审核</button><button className="text-button" onClick={()=>setEditing(null)}>取消</button></div>:<p className="kb-content">{entry.content}</p>}
               <p className="kb-boundary">
                 <ShieldAlert size={13} /> {entry.boundaries}
               </p>
+              <details className="care-card-source"><summary>来源、审核与引用记录</summary><p>卡片版本：v{entry.version} · 审核人：{entry.source_type === 'seed_curated' ? '预置演示记录，未附人工审核凭据' : entry.approved_by_id ? `账号 #${entry.approved_by_id}` : '暂无审核记录'}</p><p>创建：{new Date(entry.created_at).toLocaleString('zh-CN')}<br/>最近更新：{new Date(entry.updated_at).toLocaleString('zh-CN')}</p>{entry.source_ticket_id && <><p>来源工单 #{entry.source_ticket_id} · {sourceTickets.find(t=>t.id===entry.source_ticket_id)?.resolved_by_name||'护士核实'}<br/>{sourceTickets.find(t=>t.id===entry.source_ticket_id)?.nurse_answer}</p><button className="text-button" onClick={()=>onOpenTicket?.(entry.source_ticket_id!)}>查看来源问题与处理记录</button></>}{links.filter(link=>(link.target_type==='knowledge_entry'&&link.target_id===String(entry.id))||(link.source_type==='knowledge_entry'&&link.source_id===String(entry.id))).map(link=><p key={link.id}>{relationLabels[link.relation]||link.relation} · {link.source_type} #{link.source_id} → {link.target_type} #{link.target_id}</p>)}</details>
+              <button className="text-button" onClick={()=>{setEditing(entry.id);setEditContent(entry.content);setEditBoundary(entry.boundaries)}}>修订卡片</button>
               <div className="kb-footer">
                 <span>
                   来源：{entry.source_type === 'nurse_promoted' ? `匿名工单 #${entry.source_ticket_id} 自学习沉淀` : entry.source_type === 'seed_curated' ? '预置精选科普' : '护士手工录入'} · 引用 {entry.usage_count} 次
                   {entry.related_rule_ids.length > 0 && ` · 关联规则 ${entry.related_rule_ids.join(', ')}`}
                 </span>
                 <button type="button" className="text-button" onClick={() => void toggleKnowledgeStatus(entry)}>
-                  {entry.status === 'approved' ? '下线废弃' : '重新启用'}
+                  {entry.status === 'approved' ? '停用卡片' : entry.status === 'candidate' ? '审核通过并启用' : '重新审核启用'}
                 </button>
               </div>
             </article>
           ))}
-        </div>
-      ) : (
-        <div className="panel" style={{ padding: 20 }}>
-          <p className="form-helper" style={{ marginTop: 0, marginBottom: 14 }}>
-            仅展示“工单 → 沉淀知识卡片 → 医学规则”的脱敏治理血缘边，患者私密对话与个人记忆节点已完全隔离。
-          </p>
-          {links.length === 0 ? (
-            <p className="muted">暂无显式知识关联边记录。</p>
-          ) : (
-            <div className="graph-edge-list">
-              {links.map(link => (
-                <div className="graph-edge-row" key={link.id}>
-                  <span className="graph-node">
-                    {link.source_type} #{link.source_id}
-                  </span>
-                  <span className="graph-rel">{relationLabels[link.relation] || link.relation}</span>
-                  <span className="graph-node target">
-                    {link.target_type} #{link.target_id}
-                  </span>
-                  <small>{String(link.evidence?.title || link.evidence?.ticket_type || '')}</small>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>
