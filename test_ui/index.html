@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影小护 · 轻手绘家庭健康画册</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 柔和低饱和水彩云雾背景（极通透，不发暗） -->
+  <div class="sky-wash wash-blush" aria-hidden="true"></div>
+  <div class="sky-wash wash-butter" aria-hidden="true"></div>
+  <div class="sky-wash wash-sage" aria-hidden="true"></div>
+
+  <!-- 极简悬浮顶栏（借鉴编辑杂志 & 草莓咖啡馆的通透感） -->
+  <header class="topbar">
+    <div class="brand">
+      <!-- 手绘小叶子爱心徽章（随角色主题色联动，辅色点缀） -->
+      <svg class="brand-doodle" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.5" fill="var(--theme-bg)" stroke="var(--theme-primary)" stroke-width="1.2" stroke-dasharray="3 2.2" />
+        <path
+          d="M18 25.5 C12.5 21.8, 10 17.5, 11.4 14.2 C12.5 11.7, 15.8 11.6, 18 14.4 C20.2 11.6, 23.5 11.7, 24.6 14.2 C26 17.5, 23.5 21.8, 18 25.5 Z"
+          fill="var(--theme-soft)"
+          stroke="#594640"
+          stroke-width="1.3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path d="M18 14.2 C18.3 11.2, 20.4 9.5, 22.8 9.2" stroke="var(--accent-a)" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">影小护</span>
+        <span class="brand-script">gentle health atelier</span>
+      </div>
+    </div>
+
+    <!-- 居中无框成员导航（带手绘彩色波浪下划线） -->
+    <nav class="member-nav" id="member-nav" aria-label="家庭成员切换"></nav>
+
+    <div class="topbar-right">
+      <div class="visit-pill" id="topbar-visit-pill" title="最近一次计划复查时间">
+        <span class="visit-dot"></span>
+        <span>复查</span>
+        <strong id="topbar-visit-date">12.18</strong>
+      </div>
+      <button type="button" class="btn-doodle" id="btn-open-modal">
+        <span>+ 记一笔</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 三段式通透主画布：左无框文案索引 · 中超大水彩人体主角 · 右悬浮轻质感卡片 -->
+  <main class="atelier-canvas">
+    <!-- ==================== 左侧：极简留白文案 + 无框部位目录 ==================== -->
+    <section class="left-rail" aria-label="健康概览与部位筛选">
+      <p class="script-eyebrow" id="member-eyebrow">Mom's Wellness Notes · 54 yrs</p>
+      <h1 class="hero-headline">
+        温柔照看，<br />
+        家人的每一处<span class="pastel-word">细微变化</span>
+      </h1>
+      <p class="hero-desc" id="hero-desc">
+        轻点中央水彩图谱，看看最近一次检查的安心解读与随访计划。
+      </p>
+
+      <!-- 极简手绘装饰小波浪 -->
+      <svg class="mini-squiggle" viewBox="0 0 88 12" fill="none" aria-hidden="true">
+        <path d="M2 7 Q 12 1, 22 7 T 42 7 T 62 7 T 86 6" stroke="var(--theme-soft)" stroke-width="2" stroke-linecap="round" />
+      </svg>
+
+      <div class="organ-directory-head">
+        <span class="dir-label">BODY INDEX</span>
+        <button type="button" class="dir-reset" id="btn-reset-organ">全部 (<span id="total-count">0</span>)</button>
+      </div>
+
+      <!-- 无框轻盈部位目录（低饱和水彩点 + 柔和悬浮底色） -->
+      <div class="organ-directory" id="organ-directory" role="group" aria-label="器官快捷目录"></div>
+
+      <!-- 左下角极简手绘小植物插画点缀 -->
+      <div class="left-doodle-footer" aria-hidden="true">
+        <svg viewBox="0 0 120 44" fill="none">
+          <path d="M12 36 C28 34, 42 26, 54 14" stroke="#8CA896" stroke-width="1.3" stroke-linecap="round" />
+          <path d="M31 28 C25 22, 26 15, 32 16 C36 17, 36 24, 31 28 Z" fill="#DCE9DF" stroke="#6E8F79" stroke-width="1.1" />
+          <path d="M43 22 C49 16, 56 17, 55 23 C54 27, 47 26, 43 22 Z" fill="#FBE5DC" stroke="#D48475" stroke-width="1.1" />
+          <circle cx="58" cy="11" r="2.6" fill="#F4D799" />
+          <circle cx="72" cy="18" r="1.6" fill="#B8CDDB" />
+          <path d="M78 32 Q 92 26, 108 31" stroke="#E3D7CA" stroke-width="1.2" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+        </svg>
+        <span>慢一点，健康也可以很温柔</span>
+      </div>
+    </section>
+
+    <!-- ==================== 中央：完全无框的水彩人体主角舞台 ==================== -->
+    <section class="center-stage" aria-label="手绘水彩人体器官交互图">
+      <!-- 背后柔和低饱和水彩圆晕（无任何生硬边框） -->
+      <div class="stage-pastel-aura" aria-hidden="true"></div>
+
+      <!-- 漂浮在留白里的极细手绘小星星/心跳涂鸦（用主色以外的两个辅色点缀） -->
+      <svg class="float-doodle fd-top-left" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M18 5 L20 15 L30 18 L20 20 L18 30 L15 20 L6 18 L15 15 Z" fill="var(--accent-a)" opacity="0.72" />
+      </svg>
+      <svg class="float-doodle fd-top-right" viewBox="0 0 44 26" fill="none" aria-hidden="true">
+        <path d="M3 14 H13 L17 5 L22 21 L26 11 L30 14 H41" stroke="var(--accent-b)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <svg class="float-doodle fd-bottom-left" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="16" r="6" fill="var(--theme-bg)" stroke="var(--theme-soft)" stroke-width="1" />
+        <circle cx="24" cy="9" r="2.5" fill="var(--accent-b)" opacity="0.75" />
+      </svg>
+
+      <!-- 像素对齐的人体 + 器官图层 -->
+      <div class="bodymap-stage" id="bodymap-stage">
+        <div class="organ-halo" id="organ-halo" aria-hidden="true"></div>
+
+        <img
+          src="./organs/body.png"
+          alt="手绘水彩人体轮廓"
+          class="bodymap-layer bodymap-body"
+          draggable="false"
+        />
+
+        <div id="organ-layers"></div>
+        <div id="organ-hotspots"></div>
+
+        <!-- 选中/悬浮时的手绘曲线箭头与小标牌 -->
+        <svg class="callout-svg" viewBox="0 0 100 165" preserveAspectRatio="none" aria-hidden="true">
+          <path id="callout-curve" class="callout-curve" d="" />
+          <circle id="callout-dot" class="callout-dot" cx="-10" cy="-10" r="1.5" />
+        </svg>
+      </div>
+
+      <!-- 底部漂浮的手写小图注胶囊 -->
+      <div class="stage-caption" id="stage-caption">
+        <span class="stage-caption-dot"></span>
+        <span>全身水彩图谱 · 悬停或点击任意器官</span>
+      </div>
+    </section>
+
+    <!-- ==================== 右侧：悬浮轻质感手账卡（Strawberry Corner 风格） ==================== -->
+    <section class="right-cards" aria-label="随访提醒与检查报告">
+      <!-- 卡片 1：柔彩重点提醒卡 -->
+      <div class="float-card card-reminder">
+        <div class="card-ribbon">
+          <span class="ribbon-tag">
+            <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="7" fill="var(--theme-bg)" stroke="var(--theme-primary)" stroke-width="1.2" />
+              <path d="M9 5.5 V9.5 L11.8 11" stroke="#594640" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+            <span id="reminder-ribbon-label">本季轻提醒</span>
+          </span>
+          <span class="reminder-date-wrap">
+            <span class="date-label">计划复查</span>
+            <strong class="hand-circled-date" id="card-next-date">
+              <span>2026.12.18</span>
+              <svg viewBox="0 0 120 38" fill="none" aria-hidden="true">
+                <path d="M10 21 C8 9, 44 4, 78 6 C108 8, 117 16, 112 25 C106 34, 62 36, 28 33 C7 31, 4 21, 15 14" stroke="var(--accent-b)" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+            </strong>
+          </span>
+        </div>
+
+        <p class="reminder-text" id="reminder-text"></p>
+        <div class="mini-checklist" id="mini-checklist"></div>
+      </div>
+
+      <!-- 卡片 2：报告档案主卡 -->
+      <div class="float-card card-reports">
+        <div class="reports-top">
+          <div>
+            <span class="reports-script" id="reports-script">Selected Records</span>
+            <h2 class="reports-heading" id="reports-heading">全部检查归档</h2>
+          </div>
+
+          <div class="soft-segmented" role="tablist" aria-label="状态筛选">
+            <button type="button" class="seg-btn active" data-risk="all">全部</button>
+            <button type="button" class="seg-btn" data-risk="attention">需留意</button>
+            <button type="button" class="seg-btn" data-risk="calm">平稳</button>
+          </div>
+        </div>
+
+        <div class="report-list" id="report-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部极简手写细丝带 -->
+  <footer class="atelier-footer">
+    <svg class="footer-wave" viewBox="0 0 220 10" fill="none" aria-hidden="true">
+      <path d="M2 5 Q 28 1, 55 5 T 110 5 T 165 5 T 218 5" stroke="#DFD4C8" stroke-width="1.2" stroke-linecap="round" />
+    </svg>
+    <p class="footer-script">Care gently, record quietly — 影小护 · 轻手绘水彩家庭随访样板</p>
+  </footer>
+
+  <!-- 记一笔轻量弹窗 -->
+  <div class="modal-mask" id="note-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div>
+          <span class="reports-script">New Note</span>
+          <h3 id="modal-title">记一笔随访或体检</h3>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-modal" aria-label="关闭">✕</button>
+      </div>
+      <form id="note-form" class="modal-form">
+        <label class="form-field">
+          <span>对应部位</span>
+          <select id="note-organ"></select>
+        </label>
+        <label class="form-field">
+          <span>检查项目</span>
+          <input type="text" id="note-title" placeholder="例如：低剂量胸部 CT 复查" required />
+        </label>
+        <label class="form-field">
+          <span>给家人的白话备注</span>
+          <textarea id="note-summary" rows="3" placeholder="写下医生叮嘱或指标变化…"></textarea>
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn-soft-ghost" id="btn-cancel-modal">取消</button>
+          <button type="submit" class="btn-doodle btn-doodle-fill">放进画册</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -9,8 +9,8 @@ const portalMeta: Record<Role, { label: string; title: string; subtitle: string;
     label: '患者端',
     title: '上传历年报告，留住每一次变化',
     subtitle: '支持拍照或上传 PDF 报告，自动识别并提交给护士核对。',
-    demoUser: 'patient_lin',
-    demoLabel: '林安宁（含 3 年演示记录）',
+    demoUser: 'wangxm',
+    demoLabel: '王小明',
   },
   family: {
     label: '子女端',
@@ -81,6 +81,24 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
       setToken(res.access_token)
       onSuccess(res.user)
     } catch (err) {
+      if (targetRole === 'patient' && portalMeta.patient.demoUser === 'wangxm') {
+        try {
+          const reg = await api.register({
+            role: 'patient',
+            username: 'wangxm',
+            password: '123456',
+            display_name: '王小明',
+            sex: '男',
+            birth_year: 1985,
+          })
+          setToken(reg.access_token)
+          onSuccess(reg.user)
+          return
+        } catch (regErr) {
+          setError(regErr instanceof Error ? regErr.message : '王小明快捷账号初始化失败')
+          return
+        }
+      }
       setError(err instanceof Error ? err.message : '演示账号登录失败，请确认后端已启动')
     } finally {
       setLoading(false)
@@ -237,8 +255,16 @@ export function AuthScreen({ onSuccess }: { onSuccess: (user: AuthUser) => void 
         </form>
 
         <div className="auth-demo-box">
-          <span>内置护士工作台入口（默认密码 123456；患者与子女请直接注册/登录）</span>
+          <span>快捷登录入口（默认密码 123456；也可直接注册/登录其他账号）</span>
           <div className="auth-demo-actions">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={loading}
+              onClick={() => void quickDemoLogin('patient')}
+            >
+              患者端快捷登录 · 王小明 (wangxm)
+            </button>
             <button
               type="button"
               className="button secondary"
