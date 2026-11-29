@@ -300,7 +300,6 @@ export function HandDrawnBodyMap({
             <i style={{ background: activeColorMeta.color }} aria-hidden="true" />
             <span>{selectedOrgan !== 'all' && activeColorKey === 'none' ? '本次未检测／未提供相关记录' : activeColorMeta.label}</span>
           </div>
-          {selectedOrgan !== 'all' && activeColorKey === 'none' && <p className="pw-caption">当前没有可展示的该部位检查记录，不代表该部位正常。其他检查内容可查看原报告。</p>}
         </div>
       )}
 

@@ -159,7 +159,18 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),
-  updateReportMeta: (reportId: number, payload: { title: string; institution?: string; note?: string }) =>
+  updateReportMeta: (
+    reportId: number,
+    payload: {
+      title: string
+      institution?: string
+      exam_date?: string
+      modality?: string
+      report_code?: string
+      source_text?: string
+      note?: string
+    }
+  ) =>
     request<Report>(`/reports/${reportId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

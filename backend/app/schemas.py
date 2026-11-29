@@ -150,13 +150,17 @@ class ReportMetaUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     title: str = Field(min_length=2, max_length=120)
     institution: str | None = Field(default=None, min_length=2, max_length=120)
-    note: str = Field(default="护士核对原文后修正报告名称", min_length=2, max_length=500)
+    exam_date: date | None = None
+    modality: str | None = Field(default=None, min_length=1, max_length=40)
+    report_code: str | None = Field(default=None, min_length=1, max_length=60)
+    source_text: str | None = Field(default=None, min_length=1, max_length=20000)
+    note: str = Field(default="护士核对原文后修正报告信息", min_length=2, max_length=500)
 
 
 class ReviewCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     action: Literal["information_checked", "needs_correction"]
-    note: str = Field(min_length=5, max_length=1000)
+    note: str = Field(default="我已确认信息无误", min_length=1, max_length=1000)
 
 
 def _quote_contains_size_mm(source_text: str, size_mm: float) -> bool:

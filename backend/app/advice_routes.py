@@ -17,9 +17,9 @@ router=APIRouter(prefix="/api",tags=["自动病灶追踪与随访建议卡"])
 
 class AdviceConfirmation(BaseModel):
     model_config=ConfigDict(extra="forbid",str_strip_whitespace=True)
-    project:str=Field(min_length=2,max_length=1000)
-    frequency:str=Field(min_length=2,max_length=500)
-    explanation:str=Field(min_length=2,max_length=1500)
+    project:str=Field(default="",max_length=1000)
+    frequency:str=Field(default="",max_length=500)
+    explanation:str=Field(default="",max_length=1500)
     color_level:Literal["red","yellow","blue","green"]
     note:str=Field(min_length=5,max_length=1000)
     report_and_associations_checked:Literal[True]

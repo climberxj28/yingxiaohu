@@ -514,30 +514,62 @@ def patch_report_meta(
     nurse: UserAccount = Depends(require_roles("nurse")),
     db: Session = Depends(get_db),
 ):
-    """允许护士核对原文后修正报告名称/检查机构，并写入不可篡改审计记录。"""
+    """允许护士核对原文后修正报告基础信息与原文，并写入不可篡改审计记录。"""
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(404, "未找到报告")
-    old_title = report.title
-    old_institution = report.institution
+    if payload.report_code is not None and payload.report_code != report.report_code:
+        conflict = db.scalar(
+            select(Report.id).where(Report.report_code == payload.report_code, Report.id != report.id)
+        )
+        if conflict is not None:
+            raise HTTPException(409, "报告编号已存在，请使用其他编号")
+    before = {
+        "title": report.title,
+        "institution": report.institution,
+        "exam_date": report.exam_date.isoformat(),
+        "modality": report.modality,
+        "report_code": report.report_code,
+        "source_text": report.source_text,
+    }
     report.title = payload.title
     if payload.institution is not None:
         report.institution = payload.institution
+    if payload.exam_date is not None:
+        report.exam_date = payload.exam_date
+    if payload.modality is not None:
+        report.modality = payload.modality
+    if payload.report_code is not None:
+        report.report_code = payload.report_code
+    if payload.source_text is not None:
+        report.source_text = payload.source_text
+    after = {
+        "title": report.title,
+        "institution": report.institution,
+        "exam_date": report.exam_date.isoformat(),
+        "modality": report.modality,
+        "report_code": report.report_code,
+        "source_text": report.source_text,
+    }
+    changed = [k for k in before if before[k] != after[k]]
+    summary = "、".join(changed) if changed else "无变化"
     db.add(
         Review(
             report_id=report.id,
             reviewer_id=nurse.id,
             action="report_meta_corrected",
-            note=f"{payload.note}（原名称：{old_title} → 新名称：{report.title}）",
+            note=f"{payload.note}（更新字段：{summary}）",
             review_status=report.review_status,
             source_text=report.source_text[:1000],
             evidence={
                 "scope": "report_meta_only",
                 "medical_approval": False,
-                "old_title": old_title,
-                "new_title": report.title,
-                "old_institution": old_institution,
-                "new_institution": report.institution,
+                "before": before,
+                "after": after,
+                "old_title": before["title"],
+                "new_title": after["title"],
+                "old_institution": before["institution"],
+                "new_institution": after["institution"],
             },
         )
     )

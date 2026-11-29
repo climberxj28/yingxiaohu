@@ -100,8 +100,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [info, setInfo] = useState('')
-  const [action, setAction] = useState('information_checked')
-  const [note, setNote] = useState('')
+  const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [notice, setNotice] = useState('')
@@ -133,10 +132,17 @@ function App() {
   })
   const [editSaving, setEditSaving] = useState(false)
   const [editError, setEditError] = useState('')
-  const [editingTitle, setEditingTitle] = useState(false)
-  const [titleDraft, setTitleDraft] = useState('')
-  const [titleSaving, setTitleSaving] = useState(false)
-  const [titleError, setTitleError] = useState('')
+  const [editingReportMeta, setEditingReportMeta] = useState(false)
+  const [reportDraft, setReportDraft] = useState({
+    title: '',
+    exam_date: '',
+    institution: '',
+    modality: '',
+    report_code: '',
+    source_text: '',
+  })
+  const [reportMetaSaving, setReportMetaSaving] = useState(false)
+  const [reportMetaError, setReportMetaError] = useState('')
 
   const logout = useCallback((msg = '') => {
     setToken(null)
@@ -286,14 +292,20 @@ function App() {
   const openReport = (report: Report, initialTab?: 'patient' | 'original') => {
     setSelected(report)
     setDialogTab(initialTab ?? (role === 'nurse' ? 'original' : 'patient'))
-    setNote('')
+    setReviewConfirmed(false)
     setSaveError('')
-    setAction('information_checked')
     setEditingFindingId(null)
     setEditError('')
-    setEditingTitle(false)
-    setTitleDraft(report.title)
-    setTitleError('')
+    setEditingReportMeta(false)
+    setReportDraft({
+      title: report.title,
+      exam_date: report.exam_date,
+      institution: report.institution,
+      modality: report.modality,
+      report_code: report.report_code,
+      source_text: report.source_text,
+    })
+    setReportMetaError('')
   }
 
   const handleRefreshAssessment = async () => {
@@ -324,28 +336,71 @@ function App() {
     }
   }
 
-  const saveReportTitle = async () => {
-    if (!selected || titleSaving) return
-    const trimmed = titleDraft.trim()
-    if (trimmed.length < 2) {
-      setTitleError('报告名称至少需要 2 个字。')
+  const startEditReportMeta = () => {
+    if (!selected) return
+    setReportDraft({
+      title: selected.title,
+      exam_date: selected.exam_date,
+      institution: selected.institution,
+      modality: selected.modality,
+      report_code: selected.report_code,
+      source_text: selected.source_text,
+    })
+    setReportMetaError('')
+    setEditingReportMeta(true)
+  }
+
+  const saveReportMeta = async () => {
+    if (!selected || reportMetaSaving) return
+    const title = reportDraft.title.trim()
+    const institution = reportDraft.institution.trim()
+    const modality = reportDraft.modality.trim()
+    const reportCode = reportDraft.report_code.trim()
+    const sourceText = reportDraft.source_text.trim()
+    if (title.length < 2) {
+      setReportMetaError('报告名称至少需要 2 个字。')
       return
     }
-    setTitleSaving(true)
-    setTitleError('')
+    if (institution.length < 2) {
+      setReportMetaError('检查机构至少需要 2 个字。')
+      return
+    }
+    if (!reportDraft.exam_date) {
+      setReportMetaError('请填写检查日期。')
+      return
+    }
+    if (!modality) {
+      setReportMetaError('请填写检查方式。')
+      return
+    }
+    if (!reportCode) {
+      setReportMetaError('请填写报告编号。')
+      return
+    }
+    if (!sourceText) {
+      setReportMetaError('报告原文不能为空。')
+      return
+    }
+    setReportMetaSaving(true)
+    setReportMetaError('')
     try {
       const updated = await api.updateReportMeta(selected.id, {
-        title: trimmed,
-        note: '护士核对原文后修正报告名称',
+        title,
+        exam_date: reportDraft.exam_date,
+        institution,
+        modality,
+        report_code: reportCode,
+        source_text: sourceText,
+        note: '护士核对原文后修正报告信息',
       })
       setSelected(updated)
-      setEditingTitle(false)
-      setNotice('报告名称已修改并写入核对审计历史。')
+      setEditingReportMeta(false)
+      setNotice('报告信息已修改并写入核对审计历史。')
       await refresh()
     } catch (e) {
-      setTitleError(e instanceof Error ? e.message : '修改报告名称失败，请重试。')
+      setReportMetaError(e instanceof Error ? e.message : '修改报告信息失败，请重试。')
     } finally {
-      setTitleSaving(false)
+      setReportMetaSaving(false)
     }
   }
 
@@ -400,11 +455,11 @@ function App() {
 
   const submitReview = async (e: FormEvent) => {
     e.preventDefault()
-    if (!selected || saving) return
+    if (!selected || saving || !reviewConfirmed) return
     setSaving(true)
     setSaveError('')
     try {
-      await api.review(selected.id, action, note.trim())
+      await api.review(selected.id, 'information_checked', '我已确认信息无误')
       setSelected(null)
       setNotice('报告信息核对已保存；随访计划需另行复核并发布。')
       await refresh()
@@ -601,8 +656,6 @@ function App() {
                         {data.patient.sex}
                         <span>·</span>
                         {data.patient.birth_year} 年出生
-                        <span>·</span>
-                        档案编号 <strong>{data.patient.patient_code}</strong>
                       </p>
                     </div>
                   </div>
@@ -678,10 +731,8 @@ function App() {
                     </div>
                   ) : (
                     <div className="patient-meta">
-                      <span>
-                        <ShieldCheck size={17} /> 档案编号可用于子女绑定
-                      </span>
-                      <small>子女端注册时输入 {data.patient.patient_code} 即可关联</small>
+                      <strong className="patient-meta-code">{data.patient.patient_code}</strong>
+                      <small>档案编号 · 子女绑定</small>
                     </div>
                   )}
                   <button className="text-button" onClick={() => setInfo('patient')}>
@@ -1154,57 +1205,20 @@ function App() {
                   患者：{selected.patient_name}（{selected.patient_code}）
                 </Badge>
               )}
-              {role === 'nurse' && editingTitle ? (
-                <div className="title-edit-inline">
-                  <input
-                    aria-label="修改报告名称"
-                    maxLength={120}
-                    value={titleDraft}
-                    onChange={e => setTitleDraft(e.target.value)}
-                    placeholder="例如 低剂量胸部CT平扫+薄层扫描"
-                  />
+              <div className="detail-title-row">
+                <h2>{selected.title}</h2>
+                {role === 'nurse' && !editingReportMeta && (
                   <button
                     type="button"
-                    className="button primary"
-                    disabled={titleSaving || titleDraft.trim().length < 2}
-                    onClick={() => void saveReportTitle()}
+                    className="text-button"
+                    onClick={startEditReportMeta}
                   >
-                    {titleSaving ? <LoaderCircle size={14} className="spin" /> : <Check size={14} />} 保存
+                    <Edit3 size={14} /> 编辑报告信息
                   </button>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={titleSaving}
-                    onClick={() => {
-                      setEditingTitle(false)
-                      setTitleDraft(selected.title)
-                      setTitleError('')
-                    }}
-                  >
-                    取消
-                  </button>
-                  {titleError && <p className="form-error" role="alert">{titleError}</p>}
-                </div>
-              ) : (
-                <div className="detail-title-row">
-                  <h2>{selected.title}</h2>
-                  {role === 'nurse' && (
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => {
-                        setTitleDraft(selected.title)
-                        setTitleError('')
-                        setEditingTitle(true)
-                      }}
-                    >
-                      <Edit3 size={14} /> 修改名称
-                    </button>
-                  )}
-                </div>
-              )}
+                )}
+              </div>
               <p>
-                {selected.exam_date} · {selected.institution} · {selected.report_code}
+                {selected.exam_date} · {selected.institution} · {selected.modality} · {selected.report_code}
               </p>
             </div>
             <Badge tone={selected.review_status === 'information_checked' ? 'teal' : 'amber'}>
@@ -1212,9 +1226,105 @@ function App() {
             </Badge>
           </div>
 
+          {role === 'nurse' && editingReportMeta && (
+            <div className="finding-edit-form">
+              <div className="form-grid">
+                <label className="form-span-2">
+                  报告名称
+                  <input
+                    aria-label="修改报告名称"
+                    maxLength={120}
+                    value={reportDraft.title}
+                    onChange={e => setReportDraft({ ...reportDraft, title: e.target.value })}
+                    placeholder="例如 低剂量胸部CT平扫+薄层扫描"
+                  />
+                </label>
+                <label>
+                  检查日期
+                  <input
+                    type="date"
+                    aria-label="修改检查日期"
+                    value={reportDraft.exam_date}
+                    onChange={e => setReportDraft({ ...reportDraft, exam_date: e.target.value })}
+                  />
+                </label>
+                <label>
+                  检查方式
+                  <input
+                    aria-label="修改检查方式"
+                    maxLength={40}
+                    value={reportDraft.modality}
+                    onChange={e => setReportDraft({ ...reportDraft, modality: e.target.value })}
+                    placeholder="例如 CT / B超 / MRI"
+                  />
+                </label>
+                <label>
+                  检查机构
+                  <input
+                    aria-label="修改检查机构"
+                    maxLength={120}
+                    value={reportDraft.institution}
+                    onChange={e => setReportDraft({ ...reportDraft, institution: e.target.value })}
+                  />
+                </label>
+                <label>
+                  报告编号
+                  <input
+                    aria-label="修改报告编号"
+                    maxLength={60}
+                    value={reportDraft.report_code}
+                    onChange={e => setReportDraft({ ...reportDraft, report_code: e.target.value })}
+                  />
+                </label>
+                <label className="form-span-2">
+                  报告原文（OCR / 录入文字）
+                  <textarea
+                    rows={5}
+                    aria-label="修改报告原文"
+                    value={reportDraft.source_text}
+                    onChange={e => setReportDraft({ ...reportDraft, source_text: e.target.value })}
+                  />
+                </label>
+              </div>
+              {reportMetaError && (
+                <p className="form-error" role="alert">
+                  {reportMetaError}
+                </p>
+              )}
+              <div className="finding-edit-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={reportMetaSaving}
+                  onClick={() => {
+                    setEditingReportMeta(false)
+                    setReportMetaError('')
+                  }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={reportMetaSaving}
+                  onClick={() => void saveReportMeta()}
+                >
+                  {reportMetaSaving ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />} 保存报告信息
+                </button>
+              </div>
+            </div>
+          )}
+
           <ReportMediaPanel report={selected} isNurse={role === 'nurse'} />
 
-          <h3 className="detail-label">报告原文（OCR / 录入文字）</h3>
+          <div className="detail-title-row">
+            <h3 className="detail-label">报告原文（OCR / 录入文字）</h3>
+            {role === 'nurse' && !editingReportMeta && (
+              <button type="button" className="text-button" onClick={startEditReportMeta}>
+                <Edit3 size={14} /> 修正原文
+              </button>
+            )}
+          </div>
           <blockquote>{selected.source_text}</blockquote>
 
           <h3 className="detail-label">病灶观察字段</h3>
@@ -1356,47 +1466,23 @@ function App() {
           {role === 'nurse' && (
             <form className="review-form" onSubmit={e => void submitReview(e)}>
               <h3>新增信息核对记录</h3>
-              <p>核对原文、病灶字段和自动关联后保存；唯一匹配的病灶将一并确认，疑点可到「病灶追踪」更正。</p>
+              <p>核对原文、病灶字段和自动关联后勾选确认；唯一匹配的病灶将一并确认，疑点可到「病灶追踪」更正。</p>
               <div className="review-actions">
                 <label>
                   <input
-                    type="radio"
-                    name="action"
-                    value="information_checked"
-                    checked={action === 'information_checked'}
-                    onChange={e => setAction(e.target.value)}
+                    type="checkbox"
+                    checked={reviewConfirmed}
+                    onChange={e => setReviewConfirmed(e.target.checked)}
                   />{' '}
-                  信息已核对
-                </label>
-                <label>
-                  <input
-                    type="radio"
-                    name="action"
-                    value="needs_correction"
-                    checked={action === 'needs_correction'}
-                    onChange={e => setAction(e.target.value)}
-                  />{' '}
-                  需要修正
+                  我已确认信息无误
                 </label>
               </div>
-              <label className="note-label" htmlFor="review-note">
-                核对说明（5–1000 字）
-              </label>
-              <textarea
-                id="review-note"
-                value={note}
-                onChange={e => setNote(e.target.value)}
-                minLength={5}
-                maxLength={1000}
-                required
-                placeholder="记录已核对的字段、原文依据或修正说明…"
-              />
               {saveError && (
                 <p role="alert" className="form-error">
                   {saveError}
                 </p>
               )}
-              <button className="button primary" disabled={saving || note.trim().length < 5}>
+              <button className="button primary" disabled={saving || !reviewConfirmed}>
                 {saving ? <LoaderCircle className="spin" size={17} /> : <ClipboardCheck size={17} />}
                 保存核对记录
               </button>

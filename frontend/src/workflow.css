@@ -325,12 +325,13 @@
 .bodymap-hotspot:hover .organ-dot-marker{transform:scale(1.22);border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px rgba(255,255,255,.88),0 2px 7px rgba(45,65,60,.22)}
 .organ-dot-marker.active{transform:scale(1.28);background:#ffffff;border-color:var(--role-strong,#467e4f);box-shadow:0 0 0 5px color-mix(in srgb,var(--role-main,#cae3c8) 70%,transparent),0 2px 8px rgba(45,65,60,.22)}
 .bodymap-organ-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:8px;border-top:1px dashed #e5eeeb}
-.bodymap-inline-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:10px;border:1px solid #dfe8e4;border-left-width:4px;background:#f8fbfa;animation:bodymapCardSwap .2s ease both;transition:border-color .2s ease,background-color .2s ease}
+.bodymap-inline-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;padding:11px 13px;border-radius:10px;border:1px solid #dfe8e4;border-left-width:4px;background:#f8fbfa;animation:bodymapCardSwap .2s ease both;transition:border-color .2s ease,background-color .2s ease}
 @keyframes bodymapCardSwap{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-.bodymap-inline-head{display:flex;flex-direction:column;gap:2px;min-width:0}
-.bodymap-inline-eyebrow{font-size:10.5px;color:#738885;letter-spacing:.4px}
-.bodymap-inline-title{font-size:15px;font-weight:700;color:#214044;line-height:1.25}
-.bodymap-inline-level{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;border:1px solid transparent}
+.bodymap-inline-head{display:flex;flex-direction:column;gap:2px;min-width:0;flex-shrink:0}
+.bodymap-inline-eyebrow{font-size:10.5px;color:#738885;letter-spacing:.4px;white-space:nowrap}
+.bodymap-inline-title{font-size:15px;font-weight:700;color:#214044;line-height:1.25;white-space:nowrap}
+.bodymap-inline-level{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:650;line-height:1.35;border:1px solid transparent}
+.bodymap-inline-card>.pw-caption{flex-basis:100%;margin:2px 0 0;line-height:1.6}
 .bodymap-inline-level i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .bodymap-inline-card.level-red{background:#fdf4f4;border-color:#f2c9c9;border-left-color:#c94a4a}
 .bodymap-inline-level.level-red{background:#fde8e8;border-color:#f2c2c2;color:#9b2c2c}
