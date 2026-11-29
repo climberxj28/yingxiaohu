@@ -128,6 +128,9 @@ def ensure_schema_migrations(db_engine) -> None:
             driver_conn.isolation_level = orig_isolation
             raw_conn.close()
 
+    from .examination_migration import migrate_examinations
+    migrate_examinations(db_engine)
+
 
 engine = make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)

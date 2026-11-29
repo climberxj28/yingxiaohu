@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { AlertTriangle, Check, FileSearch, Image as ImageIcon, LoaderCircle, Plus, ScanLine, Trash2 } from 'lucide-react'
 import { api } from './api'
 import { FINDING_ORGAN_OPTIONS } from './organs'
+import { isTargetFinding, SCOPE_NOTICE } from './followupScope'
 import type {
   ExtractedFigure,
   IntakeFinding,
@@ -49,7 +50,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
   })
   const [source, setSource] = useState('')
   const [fileName, setFileName] = useState('')
-  const [findings, setFindings] = useState<DraftFinding[]>([newFinding(1)])
+  const [findings, setFindings] = useState<DraftFinding[]>([])
   const [nextKey, setNextKey] = useState(2)
   const [saving, setSaving] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -61,7 +62,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
 
   const setField = <K extends keyof DraftFinding>(key: number, field: K, value: DraftFinding[K]) =>
-    setFindings(items => items.map(item => (item.key === key ? { ...item, [field]: value } : item)))
+    setFindings(items => items.map(item => (item.key === key ? { ...item, [field]: value, ...(field === 'organ' ? { finding_type: ['liver', 'kidney'].includes(String(value)) ? '囊肿' : '结节' } : {}) } : item)))
 
   const scanDocument = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -78,6 +79,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
       return
     }
     setScanning(true)
+    setFindings([])
     setOcrDraft(null)
     setFigures([])
     setOriginalFile(null)
@@ -131,6 +133,10 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
     setError('')
     if (source.trim().length < 10) {
       setError('请先上传报告扫描，或在原文框中填写完整的检查报告文字。')
+      return
+    }
+    if (findings.some(f => !isTargetFinding(f))) {
+      setError(SCOPE_NOTICE)
       return
     }
     if (findings.some(f => !f.source_text.trim() || !source.includes(f.source_text.trim()))) {
@@ -397,7 +403,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
           <span>03</span>
           <div>
             <h2>确认识别出的病灶记录</h2>
-            <p>系统已尝试从原文提取关键尺寸；如识别有偏差可先修改，提交后护士也会再次复核修正。</p>
+            <p>仅提取肺、甲状腺、乳腺结节，以及肝、肾囊肿。如识别有偏差可修改，提交后护士再次复核。</p>
           </div>
         </div>
         {findings.map((finding, index) => (
@@ -411,7 +417,7 @@ export function ReportIntake({ patientId, onCreated }: { patientId: number; onCr
                   </span>
                 )}
               </div>
-              {findings.length > 1 && (
+              {findings.length > 0 && (
                 <button
                   className="text-button"
                   type="button"

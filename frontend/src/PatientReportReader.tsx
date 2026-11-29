@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   BookOpen,
@@ -9,23 +9,8 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { api } from './api'
+import { LesionPlainLanguageCards } from './LesionPlainLanguageCards'
 import type { Report, ReportExplanation } from './types'
-
-function splitBulletPoints(text: string): string[] {
-  const cleaned = (text || '').trim()
-  if (!cleaned) return []
-  const byLine = cleaned
-    .split(/\r?\n+/)
-    .map(line => line.replace(/^\s*(?:[•·●\-*]|\d+[.、)）])\s*/, '').trim())
-    .filter(Boolean)
-  if (byLine.length > 1) return byLine
-  // 兜底：旧缓存如果是单段长文，按句号合理拆成易读短点
-  const sentences = cleaned
-    .split(/(?<=[。！？])\s*/)
-    .map(s => s.replace(/^\s*(?:[•·●\-*]|\d+[.、)）])\s*/, '').trim())
-    .filter(Boolean)
-  return sentences.length > 1 ? sentences : [cleaned]
-}
 
 export function PatientReportReader({
   report,
@@ -40,34 +25,41 @@ export function PatientReportReader({
   const [regenerating, setRegenerating] = useState(false)
   const [error, setError] = useState('')
 
+  const requestVersion=useRef(0)
+  const findingRevision=JSON.stringify(report.findings.map(f=>[f.id,f.organ,f.location,f.finding_type,f.size_mm,f.source_text]))
   const loadExplanation = useCallback(async () => {
+    const version=++requestVersion.current
     setLoading(true)
+    setRegenerating(false)
     setError('')
+    setExplanation(null)
     try {
       const res = await api.reportExplanation(report.id)
-      setExplanation(res)
+      if(version===requestVersion.current)setExplanation(res)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载患者通俗版解读失败')
+      if(version===requestVersion.current)setError(e instanceof Error ? e.message : '加载患者通俗版解读失败')
     } finally {
-      setLoading(false)
+      if(version===requestVersion.current)setLoading(false)
     }
-  }, [report.id])
+  }, [report.id,findingRevision])
 
   useEffect(() => {
     void loadExplanation()
+    return()=>{requestVersion.current++}
   }, [loadExplanation])
 
   const handleRegenerate = async () => {
     if (regenerating) return
+    const version=++requestVersion.current
     setRegenerating(true)
     setError('')
     try {
       const res = await api.regenerateReportExplanation(report.id)
-      setExplanation(res)
+      if(version===requestVersion.current)setExplanation(res)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '重新生成解读失败')
+      if(version===requestVersion.current)setError(e instanceof Error ? e.message : '重新生成解读失败')
     } finally {
-      setRegenerating(false)
+      if(version===requestVersion.current)setRegenerating(false)
     }
   }
 
@@ -157,28 +149,7 @@ export function PatientReportReader({
             </div>
           )}
 
-          <div className="simple-report-items">
-            {explanation.side_by_side_items.map((item, idx) => {
-              const bullets = splitBulletPoints(item.plain_explanation)
-              return (
-                <article
-                  key={`${item.finding_id ?? 'term'}-${idx}`}
-                  className={`simple-report-card ${item.needs_nurse_confirm ? 'needs-confirm' : ''}`}
-                >
-                  <div className="sbs-meta">
-                    <span className="badge neutral">{item.organ_cn}</span>
-                    <strong>{item.location || item.finding_type}</strong>
-                    {item.size_note && <span className="sbs-size">{item.size_note}</span>}
-                  </div>
-                  <ul className="simple-report-bullets">
-                    {bullets.map((pt, i) => (
-                      <li key={i}>{pt}</li>
-                    ))}
-                  </ul>
-                </article>
-              )
-            })}
-          </div>
+          <LesionPlainLanguageCards report={report} explanation={explanation}/>
 
           {explanation.knowledge_citations.length > 0 && (
             <details className="reader-memory-details">
@@ -198,6 +169,7 @@ export function PatientReportReader({
           )}
         </>
       ) : null}
+      {!explanation&&<LesionPlainLanguageCards report={report} explanation={null}/>}
     </div>
   )
 }

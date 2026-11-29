@@ -7,7 +7,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from ..config import Settings, get_settings
-from ..organs import FINDING_ORGANS, normalize_organ
+from ..organs import normalize_organ
+from ..followup_scope import TARGET_ORGANS, SCOPE_NOTICE, is_target_finding, split_organ_clauses
 from .llm_client import LLMClient, LLMClientError, VisionTriageResult
 from .ocr_service import ExtractedFigure, OcrExtractionResult, OcrTextBlock, UploadedOriginalFile
 
@@ -232,23 +233,13 @@ def _infer_meta_fallback(raw_text: str) -> ReportDraftMeta:
 def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
     """未配置云端 API 时的保守规则回退提取，仅用于离线预填演示，不冒充 LLM。"""
     organ_rules = [
-        ("lung", ("肺", "胸"), "结节"),
-        ("liver", ("肝",), "占位/囊肿"),
+        ("lung", ("肺",), "结节"),
+        ("liver", ("肝",), "囊肿"),
         ("breast", ("乳腺", "乳房"), "结节"),
         ("thyroid", ("甲状腺",), "结节"),
-        ("kidney", ("肾",), "囊肿/结石"),
-        ("gallbladder", ("胆囊", "胆结石"), "结石/息肉"),
-        ("stomach", ("胃",), "病灶"),
-        ("heart", ("心脏", "主动脉", "心包"), "异常"),
-        ("spleen", ("脾",), "异常"),
-        ("pancreas", ("胰腺",), "病灶"),
-        ("bladder", ("膀胱",), "病灶"),
-        ("uterus", ("子宫",), "肌瘤/病灶"),
-        ("ovary", ("卵巢",), "囊肿"),
-        ("prostate", ("前列腺",), "结节/增生"),
-        ("spine", ("胸椎", "腰椎", "颈椎", "脊柱"), "骨质改变"),
+        ("kidney", ("肾",), "囊肿"),
     ]
-    sentences = [s.strip() for s in re.split(r"[。；;\n]+", raw_text) if s.strip()]
+    sentences = [s.strip() for s in split_organ_clauses(raw_text) if s.strip()]
     results: list[_LLMFindingCandidate] = []
     for sentence in sentences:
         direct_mm, converted_cm, raw_matches = _extract_measurements_mm(sentence)
@@ -257,7 +248,7 @@ def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
         organ_hit = None
         default_type = "病灶"
         for organ, keywords, finding_type in organ_rules:
-            if any(k in sentence for k in keywords):
+            if any(k in sentence for k in keywords) and finding_type in sentence:
                 organ_hit = organ
                 default_type = finding_type
                 break
@@ -274,7 +265,7 @@ def _extract_findings_fallback(raw_text: str) -> list[_LLMFindingCandidate]:
             r"((?:左|右|双)?(?:肺上叶尖段|肺上叶|肺中叶|肺下叶|肺|肝右叶|肝左叶|肝|乳腺外上象限|乳腺|甲状腺左叶|甲状腺右叶|甲状腺|肾|胆囊|胃|脾|胰腺|膀胱|子宫|卵巢|前列腺|胸椎|腰椎|颈椎)[^，,。；;]{0,12})",
             sentence,
         )
-        location = loc_match.group(1).strip("见一有约大小") if loc_match else f"{organ_hit}待核对位置"
+        location = re.split(r"可见|显示|提示|见|大小|直径|长径|约|结节|囊肿",loc_match.group(1))[0].strip() if loc_match else f"{organ_hit}待核对位置"
         if len(location) < 2:
             location = "待人工核对位置"
         results.append(
@@ -321,6 +312,8 @@ def verify_extracted_findings(
     """确定性防幻觉校验器：逐条核验原文引文、数值单位一致性、否定语境和 OCR 置信度。"""
     verified: list[DraftFinding] = []
     for cand in _dedupe_redundant_generic_candidates(candidates):
+        if not is_target_finding(cand):
+            continue
         item_warnings: list[str] = []
         needs_confirm = False
 
@@ -329,6 +322,12 @@ def verify_extracted_findings(
             item_warnings.append("提取的引文未能逐字命中原文，请人工核对防止模型改写。")
             needs_confirm = True
 
+        family_pattern = r"囊肿|cyst|无回声区|囊性(?:结节|病灶|灶)" if cand.organ in {"liver","kidney"} else r"结节|nodul|低回声团|实性团"
+        mentions = [clause for clause in split_organ_clauses(aligned_quote) if re.search(family_pattern, clause, re.I)]
+        # 明确否定的目标病灶不作为阳性记录；“可疑/待排”等不确定阳性仍留给护士核对。
+        negative = r"(?:未见|未发现|无)(?:明显|明确)?[^，,。；;]{0,10}(?:结节|囊肿|nodule|cyst)"
+        if not mentions or all(re.search(negative, clause, re.I) and not any(token in clause for token in ("待排", "待除外", "可疑", "疑似", "不除外", "不能除外")) for clause in mentions):
+            continue
         direct_mm, converted_cm, raw_matches = _extract_measurements_mm(aligned_quote)
         unit: Literal["mm", "cm", "unknown"] = cand.source_unit
         size_mm = cand.size_mm
@@ -443,10 +442,10 @@ def build_ocr_scan_draft(
     candidates: list[_LLMFindingCandidate] = []
 
     if client.is_enabled:
-        allowed_codes = ", ".join(FINDING_ORGANS)
+        allowed_codes = ", ".join(sorted(TARGET_ORGANS))
         system_prompt = (
-            "你是严谨的医疗影像报告结构化提取助手。请提取报告原文中【明确写出尺寸】的各类阳性病灶/异常观察（如结节、囊肿、占位、结石、息肉、肌瘤等）。\n"
-            f"organ 字段必须使用以下标准英文小写单数编码之一：{allowed_codes}（若不在上述常见脏器内填 'other'，并在 location 写明具体解剖部位；忽略“未见明显异常/大小形态正常”等正常阴性描述）。\n"
+            "你是严谨的医疗影像报告结构化提取助手。只提取报告原文中的肺结节、甲状腺结节、乳腺结节、肝囊肿和肾囊肿，排除正常检查内容及其他病灶。不得把结石、纤维条索、骨质增生、脂肪肝、肝肾其他占位转换成目标病灶。\n"
+            f"organ 字段必须使用以下标准英文小写单数编码之一：{allowed_codes}（范围外内容不得输出；忽略“未见明显异常/大小形态正常”等正常阴性描述）。\n"
             "严格规则：\n"
             "1. source_text 必须从报告原文中【一字不差】复制，绝不改写或脑补。\n"
             "2. 当同一句话描述散在/多发病灶并给出代表/大者的具体解剖位置与尺寸时（例如“双肺散在实性小结节灶，大者位于右肺中叶内侧段，长径约4mm”），"
@@ -480,7 +479,8 @@ def build_ocr_scan_draft(
         confidence_threshold=cfg.ocr_confidence_threshold,
     )
     if not verified_findings:
-        warnings.append("未能自动识别出明确病灶尺寸，请核对原文后补充填写。")
+        warnings.append(SCOPE_NOTICE + "本次未提取到范围内的病灶，可仅保存原报告。")
+        warnings.append("如原文确有上述目标病灶但未识别，请核对后补充；不要求填写范围外发现。")
 
     needs_confirm = bool(
         warnings

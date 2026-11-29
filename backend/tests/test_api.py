@@ -73,7 +73,8 @@ def test_review_appends_history_without_medical_approval(client):
     assert response.status_code == 201
     report = http.get('/api/patients/1/reports').json()[0]
     assert report['review_status'] == 'needs_correction'
-    assert len(report['reviews']) == 2
+    assert len(report['reviews']) == 3
+    assert sum(r['action']=='association_confirmed' for r in report['reviews']) == 1
     with factory() as db:
         assert all(a.rule_review_status == 'unreviewed' and a.risk_level is None for a in db.scalars(select(Assessment)))
         assert all(t.due_date is None for t in db.scalars(select(FollowUpTask)))
@@ -99,7 +100,7 @@ def test_seed_is_idempotent_and_preserves_review(client):
 def test_report_supports_multiple_findings(client):
     http, factory = client
     with factory() as db:
-        db.add(Finding(report_id=1,organ='liver',location='虚构肝脏位置',finding_type='合成观察',size_mm=8))
+        db.add(Finding(report_id=1,organ='liver',location='虚构肝脏位置',finding_type='囊肿',size_mm=8))
         db.commit()
     assert len(http.get('/api/patients/1/reports').json()[-1]['findings']) == 2
     # An unlinked observation does not appear in the existing lung track.

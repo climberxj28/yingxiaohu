@@ -1,0 +1,9 @@
+{
+  "label": "合成演示数据",
+  "patient": {"display_name": "林安宁", "patient_code": "DEMO-001", "birth_year": 1966, "sex": "女", "is_synthetic": true},
+  "reports": [
+    {"report_code": "SYN-2022-001", "exam_date": "2022-06-15", "size_mm": 6, "source_text": "【合成演示数据】胸部CT文字报告：右肺上叶尖段见一结节，直径约6mm。本报告为虚构样本，仅用于软件功能演示，不含临床诊断或复查建议。"},
+    {"report_code": "SYN-2023-001", "exam_date": "2023-06-20", "size_mm": 11, "source_text": "【合成演示数据】胸部CT文字报告：右肺上叶尖段见一结节，直径约11mm。本报告为虚构样本，仅用于软件功能演示，不含临床诊断或复查建议。"},
+    {"report_code": "SYN-2024-001", "exam_date": "2024-06-18", "size_mm": 18, "source_text": "【合成演示数据】胸部CT文字报告：右肺上叶尖段见一结节，直径约18mm。本报告为虚构样本，仅用于软件功能演示，不含临床诊断或复查建议。"}
+  ]
+}

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models import Finding, FindingLink, LesionTrack, Patient, Report, Review, UserAccount
 from ..organs import ORGAN_LABELS
+from ..followup_scope import is_target_finding, SCOPE_VERSION
 from ..schemas import AssociationCreate, FindingUpdate, ManualReportCreate, TrackCreate
 
 MATCHER_VERSION = "text-exact-candidate-v1"
@@ -28,6 +29,7 @@ def create_manual_report(
     patient_id: int,
     payload: ManualReportCreate,
     submitter: UserAccount,
+    *, commit: bool = True,
 ) -> Report:
     require_patient_record(db, patient_id)
     report_code = payload.report_code or f"RPT-{payload.exam_date.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
@@ -39,6 +41,8 @@ def create_manual_report(
     parser_version = ocr_meta.parser_version if is_ocr and ocr_meta else "manual-entry-v1"
     report_evidence = {
         "dataset": payload.dataset,
+        "scope_version": SCOPE_VERSION,
+        "excluded_finding_count": sum(not is_target_finding(item) for item in payload.findings),
         "source_kind": ocr_meta.source_kind if is_ocr and ocr_meta else "patient_manual_text",
         "entry_method": "ocr_assisted" if is_ocr else "manual_entry",
         "ocr_executed": is_ocr,
@@ -80,6 +84,8 @@ def create_manual_report(
         raise HTTPException(409, "报告编号冲突，未保存或覆盖任何报告")
 
     for item in payload.findings:
+        if not is_target_finding(item):
+            continue
         db.add(
             Finding(
                 report_id=report.id,
@@ -130,7 +136,8 @@ def create_manual_report(
         )
     )
     try:
-        db.commit()
+        if commit:db.commit()
+        else:db.flush()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "报告编号冲突，未保存或覆盖任何报告")
@@ -240,7 +247,7 @@ def association_candidates(db: Session, patient_id: int) -> tuple[list[dict], li
     items: list[dict] = []
     unlinked: list[dict] = []
     for finding in observations:
-        if finding.id in linked_ids:
+        if not is_target_finding(finding) or finding.id in linked_ids:
             continue
         report = finding.report
         matched_any = False

@@ -17,6 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from .followup_scope import is_target_finding
 from .auth import (
     accessible_patients,
     create_access_token,
@@ -122,6 +123,10 @@ from .services.followup_triage_service import (
     get_latest_followup_assessment,
 )
 from .followup_routes import router as followup_router, reminder_loop
+from .advice_routes import router as advice_router
+from .examination_routes import router as examination_router
+from .examination_models import ReportPage, UploadAsset
+from .services.auto_association import prepare_associations, confirm_report_associations
 from .services.followup_workflow import task_dict, generate_reminders, build_candidate
 from .services.l4_study_service import get_l4_study_summary, run_l4_study_cycle, run_report_driven_learning
 from .services.knowledge_rules_v11 import to_review_catalog_payload
@@ -152,6 +157,8 @@ app = FastAPI(
     description="支持患者端 OCR 上传、子女端授权查看、护士端信息核对与跨年轨迹管理；医学规则仍为未审核状态。",
 )
 app.include_router(followup_router)
+app.include_router(advice_router)
+app.include_router(examination_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -169,7 +176,16 @@ app.add_middleware(
 async def safe_validation_error(_request, exc: RequestValidationError):
     # 不回显报告原文/input/ctx；NaN/Infinity也不能进入错误响应再次触发JSON序列化异常。
     errors = [{"loc": list(error["loc"]), "msg": error["msg"], "type": error["type"]} for error in exc.errors()]
-    detail = "输入校验失败，请核对：" + "；".join(error["msg"] for error in errors[:3])
+    def field_label(loc):
+        if loc and loc[-1] == "exam_date":
+            if "reports" in loc:
+                index = loc[loc.index("reports") + 1]
+                if isinstance(index, int):
+                    return f"报告{index + 1}的检查日期"
+            return "体检日期" if "examinations" in _request.url.path else "检查日期"
+        return ".".join(str(part) for part in loc if part != "body") or "输入"
+
+    detail = "输入校验失败，请核对：" + "；".join(f"{field_label(error['loc'])}：{error['msg']}" for error in errors[:3])
     return JSONResponse(status_code=422, content={"detail": detail, "errors": errors})
 
 
@@ -352,7 +368,11 @@ def get_report_original(
 
     expected_url = f"/api/report-originals/{filename}"
     matched_report = None
-    for candidate in db.scalars(select(Report)).all():
+    for page in db.scalars(select(ReportPage)):
+        if page.original_file.get("file_url")==expected_url:
+            matched_report=db.get(Report,page.report_id)
+            break
+    for candidate in ([] if matched_report else db.scalars(select(Report)).all()):
         orig = (candidate.evidence or {}).get("original_file")
         if isinstance(orig, dict) and (
             orig.get("file_url") == expected_url or orig.get("stored_filename") == filename
@@ -362,6 +382,8 @@ def get_report_original(
 
     if matched_report is not None:
         ensure_patient_access(db, user, matched_report.patient_id)
+    elif (asset:=db.get(UploadAsset,filename.rsplit('.',1)[0])) is not None:
+        if asset.uploaded_by_id!=user.id:raise HTTPException(403,"无权访问其他上传者的临时报告原件")
     elif user.role not in {"patient", "nurse"}:
         raise HTTPException(403, "无权访问尚未提交入库的临时报告原件")
 
@@ -454,6 +476,8 @@ def enter_report(
 ):
     ensure_patient_access(db, user, patient_id, allow_family=False)
     report = create_manual_report(db, patient_id, payload, submitter=user)
+    prepare_associations(db, patient_id)
+    db.commit()
     try:
         build_candidate(db, patient_id, user)
     except Exception:
@@ -471,7 +495,16 @@ def patch_finding(
     nurse: UserAccount = Depends(require_roles("nurse")),
     db: Session = Depends(get_db),
 ):
-    return update_finding_by_nurse(db, finding_id, payload, nurse=nurse)
+    finding = update_finding_by_nurse(db, finding_id, payload, nurse=nurse)
+    link = db.scalar(select(FindingLink).where(FindingLink.finding_id == finding_id))
+    if link:
+        link.review_status = "pending"
+        if len(link.track.links) == 1 and link.match_method == "auto_signature_v1":
+            link.track.organ = finding.organ
+            link.track.location = finding.location
+            link.track.label = f"{finding.location} · {finding.finding_type}"
+        db.commit()
+    return finding
 
 
 @app.patch("/api/reports/{report_id}", response_model=ReportOut)
@@ -587,6 +620,8 @@ def timeline(
         points = []
         for link in track.links:
             finding = link.finding
+            if not is_target_finding(finding):
+                continue
             report = finding.report
             if report.patient_id != patient_id:
                 continue
@@ -608,6 +643,8 @@ def timeline(
         for point in points:
             point["delta_mm"] = round(point["size_mm"] - previous, 2) if previous is not None else None
             previous = point["size_mm"]
+        if not points:
+            continue
         output.append(
             {
                 "id": track.id,
@@ -707,7 +744,9 @@ def create_review(
         evidence={"scope": "report_information_only", "medical_approval": False},
     )
     report.review_status = payload.action
-    # No assessment, finding match or follow-up schedule is approved by this action.
+    if payload.action == "information_checked":
+        confirm_report_associations(db, report, nurse, payload.note)
+    # 随报告核对确认唯一的自动关联；不批准医学规则或随访建议。
     db.add(record)
     db.commit()
     return db.scalar(

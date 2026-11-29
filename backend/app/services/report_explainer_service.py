@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
+import json
+from threading import Lock
 from typing import Any
 
 from fastapi import HTTPException
@@ -22,6 +25,7 @@ from ..models import (
     UserAccount,
 )
 from ..organs import ORGAN_LABELS
+from ..followup_scope import is_target_finding, scoped_excerpt, SCOPE_VERSION, SCOPE_NOTICE
 from .llm_client import LLMClient, LLMClientError, scrub_pii
 from .retrieval_service import (
     add_memory_link,
@@ -76,7 +80,7 @@ def _compute_finding_delta_map(db: Session, patient_id: int) -> dict[int, dict[s
         pts = [
             link.finding
             for link in trk.links
-            if link.finding is not None and link.finding.report.patient_id == patient_id
+            if link.finding is not None and is_target_finding(link.finding) and link.finding.report.patient_id == patient_id
         ]
         pts.sort(key=lambda f: (f.report.exam_date, f.id))
         prev: Finding | None = None
@@ -151,7 +155,7 @@ def _build_offline_finding_explanation(
     return "\n".join(parts), size_note
 
 
-def get_or_create_report_explanation(
+def _build_report_explanation(
     db: Session,
     *,
     report_id: int,
@@ -173,14 +177,24 @@ def get_or_create_report_explanation(
     if report is None:
         raise HTTPException(404, "未找到报告")
 
+    findings = [f for f in report.findings if is_target_finding(f)]
+    target_source = "。".join(scoped_excerpt(f) for f in findings)
+    delta_map = _compute_finding_delta_map(db, report.patient_id)
+    source_fingerprint = hashlib.sha256(json.dumps([
+        SCOPE_VERSION, report.title, report.exam_date.isoformat(), report.modality, report.institution, report.source_text,
+        [[f.id, f.organ, f.location, f.finding_type, f.size_mm, f.source_text, delta_map.get(f.id)] for f in findings],
+    ], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     existing = db.scalar(select(ReportExplanation).where(ReportExplanation.report_id == report_id))
-    if existing is not None and not force_regenerate:
+    expected_ids = {f.id for f in findings}
+    cached_ids = [item.get("finding_id") for item in (existing.side_by_side_items or []) if isinstance(item,dict) and item.get("finding_id") is not None] if existing else []
+    if (existing is not None and not force_regenerate
+            and (report.evidence or {}).get("explanation_scope_version")==SCOPE_VERSION
+            and (report.evidence or {}).get("explanation_source_fingerprint")==source_fingerprint
+            and set(cached_ids)==expected_ids and len(cached_ids)==len(expected_ids)):
         return existing
 
     cfg = settings or get_settings()
     client = llm_client or LLMClient(cfg)
-
-    delta_map = _compute_finding_delta_map(db, report.patient_id)
 
     # 1. 读取 L2 患者个体记忆（沟通偏好、护士已核实线索）
     l2_hits = retrieve_patient_memories(
@@ -208,7 +222,7 @@ def get_or_create_report_explanation(
     uncertain_terms: list[str] = []
     ticket_ids: list[int] = []
 
-    for finding in report.findings:
+    for finding in findings:
         query_text = f"{_ORGAN_CN.get(finding.organ, finding.organ)} {finding.finding_type} {finding.source_text}"
         kb_hits, _ = retrieve_knowledge(
             db,
@@ -260,13 +274,13 @@ def get_or_create_report_explanation(
 
     # 3. 仅检测报告原文中的临床红旗建议或前后矛盾（不对胆囊/脾脏/骨质增生等基础解剖名词刷屏建工单）
     for kw, reason in _REPORT_ESCALATION_TRIGGERS:
-        if kw not in report.source_text:
+        if kw not in target_source:
             continue
         if kw not in uncertain_terms:
             uncertain_terms.append(kw)
         proposal = _build_knowledge_proposal(
             ticket_type="rule_boundary",
-            organ=report.findings[0].organ if report.findings else "general",
+            organ=findings[0].organ if findings else "general",
             sanitized_msg=scrub_pii(f"报告中出现关键临床提示「{kw}」"),
             out_terms=[],
             top_score=0.0,
@@ -276,7 +290,7 @@ def get_or_create_report_explanation(
             patient_id=report.patient_id,
             report_id=report.id,
             ticket_type="rule_boundary",
-            organ=report.findings[0].organ if report.findings else "general",
+            organ=findings[0].organ if findings else "general",
             priority="high",
             question_for_nurse=f"【报告关键临床提示/矛盾核实】《{report.title}》（{report.exam_date.isoformat()}）原文出现「{kw}」：{reason}。",
             patient_original_text=f"报告原文提示：{kw}",
@@ -293,7 +307,7 @@ def get_or_create_report_explanation(
         side_by_side_items.append(
             {
                 "finding_id": None,
-                "organ": report.findings[0].organ if report.findings else "general",
+                "organ": findings[0].organ if findings else "general",
                 "organ_cn": "重点核实提示",
                 "location": "报告原文关键建议",
                 "finding_type": kw,
@@ -309,12 +323,14 @@ def get_or_create_report_explanation(
     knowledge_citations = list(all_kb_by_id.values())
 
     # 4. 组装默认通俗总览与要点（离线确定性版本）
-    organ_list = list(dict.fromkeys(_ORGAN_CN.get(f.organ, f.organ) for f in report.findings))
+    organ_list = list(dict.fromkeys(_ORGAN_CN.get(f.organ, f.organ) for f in findings))
     organ_str = "、".join(organ_list) if organ_list else "相关部位"
     plain_summary = (
         f"这是一份 {report.exam_date.isoformat()} 在{report.institution}完成的「{report.title}」（{report.modality}），"
-        f"主要记录了{organ_str}共 {len(report.findings)} 处观察结果。"
+        f"主要记录了{organ_str}共 {len(findings)} 处观察结果。"
     )
+    if not findings:
+        plain_summary = "原报告已保留，本次未提取到项目范围内的病灶。" + SCOPE_NOTICE
     if uncertain_terms:
         plain_summary += f" 报告原文包含「{'、'.join(uncertain_terms)}」等需要医护进一步核实的重点提示，影小护已自动同步护理团队。"
     else:
@@ -352,7 +368,7 @@ def get_or_create_report_explanation(
         user_prompt = (
             f"报告标题：{report.title}（{report.exam_date.isoformat()}，{report.modality}，{report.institution}）\n"
             f"患者档案与报告是否已记录吸烟史/风险分层：{'是' if has_risk_profile else '否（严禁擅自判定高危或低危人群）'}\n"
-            f"原报告摘录：{report.source_text[:1200]}\n"
+            f"原报告摘录：{target_source[:1200]}\n"
             f"待对照条目：{side_by_side_items}\n"
             f"Agent L3 知识记忆：{knowledge_citations}\n"
             f"Agent L2 患者记忆：{memory_citations}\n"
@@ -431,9 +447,24 @@ def get_or_create_report_explanation(
             evidence={"report_id": report.id, "title": kb["title"]},
         )
 
+    report.evidence = {**(report.evidence or {}),"explanation_scope_version":SCOPE_VERSION,"explanation_source_fingerprint":source_fingerprint}
     db.commit()
     db.refresh(record)
     return record
+
+
+_explanation_locks: dict[int, Any] = {}
+_explanation_locks_guard = Lock()
+
+def get_or_create_report_explanation(db: Session, *, report_id: int, force_regenerate: bool = False,
+                                     settings: Settings | None = None, llm_client: LLMClient | None = None):
+    # React 开发模式和并行读取可能同时请求同一简易报告；同报告串行生成，避免重复调用和唯一键冲突。
+    with _explanation_locks_guard:
+        lock = _explanation_locks.setdefault(report_id, Lock())
+    with lock:
+        record=db.get(Report,report_id)
+        if record is not None:db.expire(record)
+        return _build_report_explanation(db,report_id=report_id,force_regenerate=force_regenerate,settings=settings,llm_client=llm_client)
 
 
 def create_report_nurse_question(

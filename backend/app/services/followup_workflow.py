@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..auth import ensure_patient_access
+from ..followup_scope import is_target_finding
 from ..followup_models import FollowUpCandidate, FollowUpPlan, FollowUpEvent, FollowUpReminder
 from ..followup_schemas import PublishPlan, PlanAction
 from ..models import FollowUpTask, Report, FindingLink, LesionTrack, Review, UserAccount
@@ -68,6 +69,8 @@ def build_candidate(db: Session, patient_id: int, nurse: UserAccount, *, commit=
     catalog = load_catalog()
     findings = []
     for finding in latest.findings:
+        if not is_target_finding(finding):
+            continue
         # 已提取的观察条数不等于结节总数，“多发、仅描述最大者”不得推成单发。
         facts = {"organ": finding.organ, "context.modality": latest.modality}
         kind = finding.evidence.get("measurement_kind")

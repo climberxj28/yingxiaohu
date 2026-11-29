@@ -7,16 +7,14 @@ def test_pending_association_requires_report_check_and_preserves_evidence(client
     payload = {"track_id": 1, "note": "已逐项核对原文位置、类型和检查方式。"}
     assert http.post('/api/findings/1/association-reviews', json=payload).status_code == 409
     http.post('/api/reports/1/reviews', json={"action":"information_checked", "note":"已核对报告原文及提取的尺寸和位置。"})
-    response = http.post('/api/findings/1/association-reviews', json=payload)
-    assert response.status_code == 201, response.text
-    with factory() as db:
-        link = db.scalar(select(FindingLink).where(FindingLink.finding_id == 1))
-        assert link.review_status == 'association_confirmed'
-        assert link.evidence['prior_review_status'] == 'pending'
-        assert link.evidence['medical_approval'] is False
-        review = db.get(Review, response.json()['review_id'])
-        assert review.finding_id == 1 and review.action == 'association_confirmed'
+    # 报告整体审核已包含唯一匹配关联，无需逐条重复确认。
     assert http.post('/api/findings/1/association-reviews', json=payload).status_code == 409
+    with factory() as db:
+        link=db.scalar(select(FindingLink).where(FindingLink.finding_id==1))
+        assert link.review_status=='association_confirmed'
+        review=db.scalar(select(Review).where(Review.finding_id==1,Review.action=='association_confirmed'))
+        assert review.evidence['medical_approval'] is False
+        assert link.evidence['scope']=='information_association_only'
 
 
 def test_association_review_does_not_redirect_or_cross_patients(client):

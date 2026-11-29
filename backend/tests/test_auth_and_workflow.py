@@ -140,20 +140,11 @@ def test_three_portal_register_upload_nurse_correct_and_create_track(anon_client
     )
     assert checked.status_code == 201
 
-    # 查看未归轨观察并新建轨迹
-    cands = http.get(
-        f"/api/patients/{patient_id}/association-candidates",
-        headers=_auth_header(n_token),
-    ).json()
-    assert len(cands["unlinked_findings"]) == 1
-    assert cands["unlinked_findings"][0]["requires_information_check"] is False
-
-    created_track = http.post(
-        f"/api/findings/{finding_id}/tracks",
-        headers=_auth_header(n_token),
-        json={"label": "肺部观察记录 · 左肺下叶背段", "note": "新患者首份报告，建立基线观察轨迹。"},
-    )
-    assert created_track.status_code == 201, created_track.text
+    # 新流程在报告审核时确认自动归档，不需要另建轨迹。
+    tracking=http.get(f"/api/patients/{patient_id}/lesion-tracking",headers=_auth_header(n_token))
+    assert tracking.status_code==200,tracking.text
+    assert len(tracking.json())==1
+    assert tracking.json()[0]['status']=='association_confirmed'
 
     # 患者端与子女端时间轴立即可见该新轨迹
     timeline = http.get(f"/api/patients/{patient_id}/timeline", headers=_auth_header(p_token)).json()

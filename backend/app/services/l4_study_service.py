@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
+from ..followup_scope import is_target_finding
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -673,6 +674,8 @@ def run_report_driven_learning(
     reused_l3_count = 0
 
     for finding in report.findings:
+        if not is_target_finding(finding):
+            continue
         norm_organ = canonicalize_organ(finding.organ, allow_general=False, default="other")
         org_cn = organ_label(norm_organ)
         case_summary = f"{org_cn} · {finding.finding_type}（{finding.size_mm:g}mm）"

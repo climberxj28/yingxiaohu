@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Download, ExternalLink, FileImage, FileText, Image as ImageIcon, LoaderCircle } from 'lucide-react'
 import { api } from './api'
+import { examinationApi } from './examinationApi'
+import './examinations.css'
 import type { ExtractedFigure, Report, UploadedOriginalFile } from './types'
 
 function formatBytes(bytes?: number): string {
@@ -10,7 +12,7 @@ function formatBytes(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export function ReportMediaPanel({ report, isNurse }: { report: Report; isNurse: boolean }) {
+function SingleReportMedia({ report, isNurse }: { report: Report; isNurse: boolean }) {
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
   const rawOriginal = report.evidence?.original_file
   const originalFile: UploadedOriginalFile | null =
@@ -80,7 +82,7 @@ export function ReportMediaPanel({ report, isNurse }: { report: Report; isNurse:
           <AlertTriangle size={16} />
           <span>
             <strong>OCR 低置信度提醒（最低行 {(ocrMinConf * 100).toFixed(0)}%，低于 85%）</strong>
-            ：请结合下方用户上传的原报告与截取附图，重点复核小数点、单位（mm/cm）与解剖位置后再确认核对。
+            ：请结合下方原报告与截取附图，重点复核小数点、单位（mm/cm）与解剖位置后再确认核对。
           </span>
         </div>
       )}
@@ -88,7 +90,7 @@ export function ReportMediaPanel({ report, isNurse }: { report: Report; isNurse:
         <div className="detail-figures-head">
           <h3 className="detail-label">
             <FileImage size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 5 }} />
-            用户上传的原报告
+            原报告
           </h3>
           {originalFile && (
             <div className="media-actions">
@@ -193,4 +195,12 @@ export function ReportMediaPanel({ report, isNurse }: { report: Report; isNurse:
       </div>
     </section>
   )
+}
+
+export function ReportMediaPanel({report,isNurse}:{report:Report;isNurse:boolean}){
+ const [pages,setPages]=useState<{page_start:number;page_count:number;original_file:UploadedOriginalFile}[]>([]),[selected,setSelected]=useState(0)
+ useEffect(()=>{let active=true;setPages([]);setSelected(0);examinationApi.pages(report.id).then(rows=>{if(active)setPages(rows)}).catch(()=>{});return()=>{active=false}},[report.id])
+ const originals=pages.length?pages:Array.isArray(report.evidence?.original_files)?(report.evidence.original_files as UploadedOriginalFile[]).map((original_file,index)=>({original_file,page_start:index+1,page_count:1})):[]
+ const chosen=originals[selected]||originals[0]
+ return <>{originals.length>1&&<div className="report-page-switcher"><strong>原报告 · 共{originals.reduce((sum,p)=>sum+p.page_count,0)}页</strong><div>{originals.map((page,index)=><button className={index===selected?'active':''} key={page.original_file.file_id} onClick={()=>setSelected(index)}>{page.page_count===1?`第${page.page_start}页`:`第${page.page_start}–${page.page_start+page.page_count-1}页`}</button>)}</div><small>照片按提交时的连续页序保存，可逐页与提取结果核对。</small></div>}<SingleReportMedia report={chosen?{...report,evidence:{...report.evidence,original_file:chosen.original_file}}:report} isNurse={isNurse}/></>
 }

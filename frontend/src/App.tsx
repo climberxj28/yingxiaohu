@@ -36,9 +36,9 @@ import {
 import { api, ApiError, getToken, setToken } from './api'
 import { AuthScreen } from './AuthScreen'
 import { RuleLibrary } from './RuleLibrary'
-import { ReportIntake } from './ReportIntake'
+import { ExaminationIntake } from './ExaminationIntake'
 import { ReportMediaPanel } from './ReportMediaPanel'
-import { AssociationWorkbench } from './AssociationWorkbench'
+import { AutoTracking } from './AutoTracking'
 import { AgentChatDrawer } from './AgentChatDrawer'
 import { NurseKnowledgeAndMemory, NurseTicketInbox } from './NurseAgentHub'
 import { HandDrawnBodyMap, reportMatchesOrgan } from './HandDrawnBodyMap'
@@ -46,7 +46,7 @@ import { FINDING_ORGAN_OPTIONS, ORGAN_LABELS } from './organs'
 import { PatientReportReader } from './PatientReportReader'
 import { PatientWorkspace } from './PatientWorkspace'
 import { NurseWorkspace } from './NurseWorkspace'
-import { FollowupBoard } from './FollowupBoard'
+import { AdviceCards } from './AdviceCards'
 import { HealthJourney, confirmedTrack } from './HealthJourney'
 import type { AuthUser, Authorization, Finding, FollowUpAssessment, Health, Patient, Report, Role, Task, Timeline, Track, View } from './types'
 
@@ -87,7 +87,7 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authChecking, setAuthChecking] = useState(true)
   const [view, setView] = useState<View>('home')
-  const [returnTaskId,setReturnTaskId]=useState<number|null>(null)
+  const [,setReturnTaskId]=useState<number|null>(null)
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
@@ -433,9 +433,9 @@ function App() {
       ? [...commonNav, { id: 'authorization' as View, label: '家庭授权', icon: Users }]
       : [
           { id: 'home' as View, label: '健康总览', icon: House },
-          { id: 'reports' as View, label: '我的报告', icon: FileText },
+          { id: 'reports' as View, label: '我的体检', icon: FileText },
           { id: 'tasks' as View, label: '我的复查', icon: CalendarDays },
-          { id: 'actions' as View, label: '待我处理', icon: ClipboardList },
+          { id: 'timeline' as View, label: '病灶追踪', icon: Activity },
         ]
 
   const tracks = data?.timeline?.tracks.filter(t => organ === 'all' || t.organ === organ) || []
@@ -450,10 +450,10 @@ function App() {
   const heading =
     ({
       home: role === 'nurse' ? '工作总览' : '健康总览',
-      reports: role === 'patient' ? '我的报告' : '检查报告',
-      timeline: '健康时间轴',
+      reports: role === 'patient' ? '我的体检' : '检查报告',
+      timeline: role === 'patient' ? '病灶追踪' : '健康时间轴',
       tasks: role === 'patient' ? '我的复查' : '复查待办',
-      actions: '待我处理',
+      actions: '我的复查',
       authorization: '家庭授权',
       review: '报告审核',
       rules: '规则资料库',
@@ -534,7 +534,7 @@ function App() {
             </button>
             <span>{roleNames[role]}</span>
             <ChevronRight size={14} />
-            <strong>{view === 'intake' ? '我的报告 / 上传报告' : nav.find(n => n.id === view)?.label}</strong>
+            <strong>{view === 'intake' ? '我的体检 / 添加体检' : nav.find(n => n.id === view)?.label}</strong>
           </div>
           <div className="header-actions">
             {role === 'nurse' && (
@@ -691,18 +691,9 @@ function App() {
               )}
 
               {role === 'patient' && view !== 'intake' && (
-                <PatientWorkspace patientId={data.patient?.id||0} onRefresh={()=>void refresh()} onResultUpload={id=>{setReturnTaskId(id);navigate('intake')}} view={view} reports={data.reports} timeline={data.timeline} tasks={data.tasks}
+                <PatientWorkspace patientId={data.patient?.id||0} onRefresh={()=>void refresh()} view={view} reports={data.reports} timeline={data.timeline} tasks={data.tasks}
                   assessment={data.followupAssessment} navigate={navigate}
-                  assessmentCard={
-                    <FollowUpAssessmentCard
-                      assessment={data.followupAssessment}
-                      role={role}
-                      hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
-                      refreshing={refreshingAssessment}
-                      onRefresh={() => void handleRefreshAssessment()}
-                      onOpenRules={() => setInfo('rules')}
-                    />
-                  }
+
                   renderTrack={(track, onSelect) => <TimelineChart track={track} onSelect={onSelect} />}
                   onOpenOriginal={report => openReport(report, 'original')} />
               )}
@@ -717,16 +708,7 @@ function App() {
                   tasks={data.tasks}
                   queue={data.queue}
                   openTicketsCount={data.openTicketsCount}
-                  assessmentCard={
-                    <FollowUpAssessmentCard
-                      assessment={data.followupAssessment}
-                      role={role}
-                      hasPendingReports={data.reports.some(r => r.review_status !== 'information_checked')}
-                      refreshing={refreshingAssessment}
-                      onRefresh={() => void handleRefreshAssessment()}
-                      onOpenRules={() => navigate('rules')}
-                    />
-                  }
+
                   navigate={navigate}
                   onSelectPatient={id => {
                     setSelectedPatientId(id)
@@ -1051,7 +1033,7 @@ function App() {
                 </section>
               )}
 
-              {(view === 'tasks' || view === 'home') && data.patient && <FollowupBoard role="family" patientId={data.patient.id} reports={data.reports} timeline={data.timeline} tasks={data.tasks} onChanged={()=>void refresh()} onOpenReport={id=>void openReportById(id)}/>}
+              {(view === 'tasks' || view === 'home') && data.patient && <AdviceCards key={data.patient.id} role="family" patientId={data.patient.id} reports={data.reports} onChanged={()=>void refresh()} onOpenReport={id=>void openReportById(id)}/>}
 
               {view === 'review' && role === 'nurse' && (
                 <section className="panel">
@@ -1092,25 +1074,12 @@ function App() {
               </>}
 
               {view === 'intake' && role === 'patient' && data.patient && (
-                <ReportIntake
-                  patientId={data.patient.id}
-                  onCreated={report => {
-                    navigate(returnTaskId ? 'tasks' : 'reports')
-                    setActiveReaderReportId(report.id)
-                    setReturnTaskId(null)
-                    setNotice(returnTaskId ? '复查报告已上传，请在对应随访任务中选择该报告并回传。' : '报告已提交，正在等待护士核对原文与病灶尺寸。')
-                    void refresh()
-                  }}
-                />
+                <ExaminationIntake patientId={data.patient.id} onCreated={()=>{navigate('reports');setReturnTaskId(null);setNotice('体检已保存，多份报告与连续页面已归档，等待护士核对。');void refresh()}}/>
+
               )}
 
               {view === 'associations' && role === 'nurse' && data.patient && (
-                <AssociationWorkbench
-                  patientId={data.patient.id}
-                  refreshKey={data.reports.map(report => `${report.id}:${report.review_status}:${report.reviews.length}`).join('|')}
-                  onConfirmed={() => void refresh()}
-                  onOpenReport={id => void openReportById(id)}
-                />
+                <AutoTracking key={data.patient.id} patientId={data.patient.id} reports={data.reports} timeline={data.timeline} onChanged={()=>void refresh()} onOpenReport={id=>void openReportById(id)} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/>
               )}
 
               <footer className="page-footer">
@@ -1387,7 +1356,7 @@ function App() {
           {role === 'nurse' && (
             <form className="review-form" onSubmit={e => void submitReview(e)}>
               <h3>新增信息核对记录</h3>
-              <p>核对原文与病灶字段无误后可保存“信息已核对”，随后可在「关联核对」中归并或新建轨迹。</p>
+              <p>核对原文、病灶字段和自动关联后保存；唯一匹配的病灶将一并确认，疑点可到「病灶追踪」更正。</p>
               <div className="review-actions">
                 <label>
                   <input

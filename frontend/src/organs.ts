@@ -1,3 +1,4 @@
+import { TARGET_ORGANS } from './followupScope'
 export const ORGAN_LABELS: Record<string, string> = {
   all: '全部部位',
   lung: '肺部',
@@ -21,7 +22,7 @@ export const ORGAN_LABELS: Record<string, string> = {
   general: '综合/跨部位',
 }
 
-export const FINDING_ORGAN_OPTIONS: { value: string; label: string }[] = [
+const ALL_ORGAN_OPTIONS: { value: string; label: string }[] = [
   { value: 'lung', label: '肺部' },
   { value: 'liver', label: '肝脏' },
   { value: 'breast', label: '乳腺' },
@@ -42,7 +43,9 @@ export const FINDING_ORGAN_OPTIONS: { value: string; label: string }[] = [
   { value: 'other', label: '其他部位' },
 ]
 
+export const FINDING_ORGAN_OPTIONS = ALL_ORGAN_OPTIONS.filter(item => TARGET_ORGANS.has(item.value))
+
 export const KNOWLEDGE_ORGAN_OPTIONS: { value: string; label: string }[] = [
   { value: 'general', label: '综合/跨部位' },
-  ...FINDING_ORGAN_OPTIONS,
+  ...ALL_ORGAN_OPTIONS,
 ]

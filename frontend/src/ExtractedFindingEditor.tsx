@@ -1,0 +1,16 @@
+import { Plus, Trash2 } from 'lucide-react'
+import type { IntakeFinding, OcrDraftFinding } from './types'
+import { FINDING_ORGAN_OPTIONS } from './organs'
+
+type Props={findings:IntakeFinding[];hints:OcrDraftFinding[];source:string;disabled:boolean;onChange:(items:IntakeFinding[])=>void}
+export function ExtractedFindingEditor({findings,hints,source,disabled,onChange}:Props){
+ const edit=(index:number,values:Partial<IntakeFinding>)=>onChange(findings.map((f,i)=>i===index?{...f,...values}:f))
+ return <section className="extracted-finding-editor" aria-label="确认识别出的病灶记录"><div><h3>确认识别出的病灶记录</h3><p>系统已尝试从原文提取关键尺寸；如识别有偏差可修改，提交后护士也会再次复核修正。</p></div>
+ {findings.map((finding,index)=>{const hint=hints.find(h=>h.source_text===finding.source_text);return <article className={`extracted-finding-card${hint?.needs_nurse_confirmation?' needs-check':''}`} key={index}><header><strong>病灶观察 {index+1}</strong><div>{hint?.ocr_confidence!=null?<span className="pw-badge">OCR {Math.round(hint.ocr_confidence*100)}%</span>:<span className="pw-badge">人工补充／校正</span>}<button className="text-button" type="button" disabled={disabled} onClick={()=>onChange(findings.filter((_,i)=>i!==index))}><Trash2 size={14}/>移除此条</button></div></header>
+ <div className="extracted-finding-grid"><label>部位<select aria-label={`病灶${index+1}部位`} value={finding.organ} disabled={disabled} onChange={e=>edit(index,{organ:e.target.value,finding_type:['liver','kidney'].includes(e.target.value)?'囊肿':'结节'})}>{FINDING_ORGAN_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label><label>病灶类型<input aria-label={`病灶${index+1}类型`} value={finding.finding_type} maxLength={80} required disabled={disabled} onChange={e=>edit(index,{finding_type:e.target.value})}/></label><label>具体位置<input aria-label={`病灶${index+1}位置`} value={finding.location} minLength={2} maxLength={120} required disabled={disabled} onChange={e=>edit(index,{location:e.target.value})}/></label><label>报告尺寸（mm）<input aria-label={`病灶${index+1}尺寸`} type="number" value={finding.size_mm||''} min="0.1" max="1000" step="any" required disabled={disabled} onChange={e=>edit(index,{size_mm:Number(e.target.value)})}/></label></div>
+ <label>对应原文句子（用于护士对照核验）<textarea aria-label={`病灶${index+1}原文`} value={finding.source_text} minLength={5} maxLength={2000} rows={3} required disabled={disabled} onChange={e=>edit(index,{source_text:e.target.value})}/></label>{finding.source_text&&!source.includes(finding.source_text)&&<p className="form-error">该引文未逐字出现在报告原文中，请从原文复制对应句子。</p>}<label>页码／原文位置<input aria-label={`病灶${index+1}原文位置`} value={finding.evidence_locator} maxLength={120} required disabled={disabled} onChange={e=>edit(index,{evidence_locator:e.target.value})}/></label>{hint?.warnings.map((w,i)=><p className="extraction-warning" key={i}>{w}</p>)}
+ </article>})}
+ {!findings.length&&<p>未识别到上述五类目标病灶时可仅保存原报告；如果原文确有遗漏，可在下方补充。</p>}
+ <button className="button secondary" type="button" disabled={disabled||findings.length>=20} onClick={()=>onChange([...findings,{organ:'lung',location:'',finding_type:'结节',size_mm:0,source_text:'',evidence_locator:'第1页',measurement_kind:'unspecified',source_unit:'mm'}])}><Plus size={16}/>增加一条病灶记录</button>
+ </section>
+}

@@ -46,7 +46,7 @@ def test_manual_intake_preserves_source_and_pending_status(client):
     with factory() as db:
         assert db.scalar(select(func.count(Assessment.id))) == 3
         assert db.scalar(select(func.count(FollowUpTask.id))) == 1
-        assert db.scalar(select(func.count(FindingLink.id))) == 3
+        assert db.scalar(select(func.count(FindingLink.id))) == 4
     assert http.get('/api/review-queue').json()[0]['id'] == result['id']
 
 
@@ -68,7 +68,6 @@ def test_duplicate_report_returns_conflict_without_overwrite(client):
     lambda p:p.update(exam_date='2025-06-18T00:00:00'),
     lambda p:p.update(exam_date=1740000000),
     lambda p:p.update(exam_date='2999-01-01'),
-    lambda p:p.update(findings=[]),
     lambda p:p.update(findings=p['findings']*21),
     lambda p:p['findings'][0].update(source_text='原文没有出现的病灶直径约19mm'),
     lambda p:p['findings'][0].update(size_mm='19'),
@@ -115,51 +114,21 @@ def test_measurement_requires_explicit_linear_mm_evidence(client,quote):
     assert client[0].post('/api/patients/1/reports',json=payload).status_code == 422
 
 
-def test_candidates_are_readonly_and_require_information_check(client):
-    http,factory = client
-    report = enter(http)
-    output = http.get('/api/patients/1/association-candidates').json()
-    assert '人工' in output['notice']
-    assert len(output['items']) == 1
-    candidate = output['items'][0]
-    assert candidate['finding_id'] == report['findings'][0]['id']
-    assert candidate['reference_exam_date'] == '2024-06-18'
-    assert candidate['requires_information_check'] is True
-    with factory() as db:
-        assert db.scalar(select(func.count(FindingLink.id))) == 3
-    response = http.post(f"/api/findings/{candidate['finding_id']}/associations",json={'track_id':candidate['track_id'],'note':'尚未信息核对，不可确认。'})
-    assert response.status_code == 409
-
-
-def test_confirm_association_appends_audit_and_keeps_medical_state(client):
-    http,factory = client
-    report = enter(http)
-    information_check(http,report['id'])
-    candidate = http.get('/api/patients/1/association-candidates').json()['items'][0]
-    assert candidate['requires_information_check'] is False
-    finding_id = candidate['finding_id']
-    response = http.post(f'/api/findings/{finding_id}/associations',json={
-        'track_id':candidate['track_id'],'note':'核对位置、类型和前后报告，确认此合成信息关联。'})
-    assert response.status_code == 201, response.text
-    assert response.json()['review_status'] == 'association_confirmed'
-    points = http.get('/api/patients/1/timeline').json()['tracks'][0]['points']
-    assert [p['size_mm'] for p in points] == [6,11,18,19]
-    assert points[-1]['delta_mm'] == 1 and points[-1]['link_review_status'] == 'association_confirmed'
-    assert all(p['link_review_status'] == 'pending' for p in points[:3])
+def test_auto_association_does_not_require_separate_manual_candidate_confirmation(client):
+    http,factory=client
+    report=enter(http)
+    rows=http.get('/api/patients/1/lesion-tracking').json()
+    row=next(r for r in rows if r['report_id']==report['id'])
+    assert row['track_id']==1 and row['status']=='pending'
     assert not http.get('/api/patients/1/association-candidates').json()['items']
-    reread = http.get('/api/patients/1/reports').json()[0]
-    assert reread['review_status'] == 'information_checked'
-    assert [r['action'] for r in reread['reviews']] == ['manual_entered','information_checked','association_confirmed']
-    assert reread['source_text'] == PAYLOAD['source_text']
+    information_check(http,report['id'])
+    points=http.get('/api/patients/1/timeline').json()['tracks'][0]['points']
+    assert [p['size_mm'] for p in points]==[6,11,18,19]
+    assert points[-1]['link_review_status']=='association_confirmed'
     with factory() as db:
-        assert db.scalar(select(func.count(Assessment.id))) == 3
-        assert all(a.risk_level is None and a.rule_review_status == 'unreviewed' for a in db.scalars(select(Assessment)))
+        assert all(a.risk_level is None and a.rule_review_status=='unreviewed' for a in db.scalars(select(Assessment)))
         assert all(t.due_date is None for t in db.scalars(select(FollowUpTask)))
-        audit = db.scalar(select(Review).where(Review.finding_id == finding_id))
-        assert audit.evidence['medical_approval'] is False
-    repeated = http.post(f'/api/findings/{finding_id}/associations',json={
-        'track_id':candidate['track_id'],'note':'重复提交不会创建第二条关联。'})
-    assert repeated.status_code == 409
+    assert http.post(f"/api/findings/{row['finding_id']}/associations",json={'track_id':1,'note':'重复提交不能创建第二条关联。'}).status_code==409
 
 
 @pytest.mark.parametrize('modify',[
@@ -178,8 +147,16 @@ def test_candidate_exact_match_and_latest_date_boundaries(client,modify):
     report = enter(http,payload)
     information_check(http,report['id'])
     assert not http.get('/api/patients/1/association-candidates').json()['items']
-    assert http.post(f"/api/findings/{report['findings'][0]['id']}/associations",json={
-        'track_id':1,'note':'错配不应通过关联确认。'}).status_code == 422
+    if payload['findings'][0]['organ']=='liver':
+        assert report['findings']==[]  # 肝结节不属于当前范围。
+        return
+    # 自动归档后，旧接口拒绝重定向；同日无法自动归档时，仍拒绝非法人工候选。
+    row=next(r for r in http.get('/api/patients/1/lesion-tracking').json() if r['report_id']==report['id'])
+    if row['track_id'] is not None:
+        if payload['exam_date'] in {'2023-01-01','2024-06-18'}:assert row['track_id']==1
+        else:assert row['track_id']!=1
+    result=http.post(f"/api/findings/{report['findings'][0]['id']}/associations",json={'track_id':1,'note':'错配不应通过旧关联接口。'})
+    assert result.status_code==(409 if row['track_id'] else 422)
 
 
 def test_same_report_cannot_add_two_findings_to_one_track(client):
@@ -210,7 +187,7 @@ def test_cross_patient_association_guard(client):
         db.add(track)
         db.commit()
         track_id = track.id
-    assert http.post(f"/api/findings/{report['findings'][0]['id']}/associations",json={
+    assert http.post(f"/api/findings/{report['findings'][0]['id']}/tracking-correction",json={
         'track_id':track_id,'note':'绝不允许跨患者关联。'}).status_code == 422
 
 

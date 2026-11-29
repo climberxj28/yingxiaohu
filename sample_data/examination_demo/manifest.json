@@ -1,0 +1,48 @@
+{
+  "label": "合成演示数据",
+  "is_synthetic": true,
+  "clinical_ground_truth": false,
+  "actual_browser_uploads": [
+    {
+      "exam_date": "2026-01-01",
+      "report": "肺部报告",
+      "pages": [
+        "2026-01-01/lung-page1.png",
+        "2026-01-01/lung-page2.png"
+      ]
+    },
+    {
+      "exam_date": "2026-01-01",
+      "report": "甲状腺报告",
+      "pages": [
+        "2026-01-01/thyroid.png"
+      ]
+    }
+  ],
+  "supplementary_history": [
+    {
+      "exam_date": "2022-06-15",
+      "size_mm": 6,
+      "pages": [
+        "history/2022-06-15-lung.png"
+      ],
+      "origin": "本次根据原有patient_demo.json补充生成"
+    },
+    {
+      "exam_date": "2023-06-20",
+      "size_mm": 11,
+      "pages": [
+        "history/2023-06-20-lung.png"
+      ],
+      "origin": "本次根据原有patient_demo.json补充生成"
+    },
+    {
+      "exam_date": "2024-06-18",
+      "size_mm": 18,
+      "pages": [
+        "history/2024-06-18-lung.png"
+      ],
+      "origin": "本次根据原有patient_demo.json补充生成"
+    }
+  ]
+}

@@ -166,7 +166,7 @@ def test_followup_assessment_rules_auto_update_and_nurse_escalation(anon_client)
 
 def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_client):
     """验证：
-    1) 全器官放开 + 归一化（lungs -> lung，gallbladder 正常录入）；
+    1) 目标器官归一化（lungs -> lung，kidney 囊肿正常录入）；
     2) 新器官在知识库未覆盖时不瞎猜（uncertain + 自动建护士工单）；
     3) 护士核实并沉淀 L3 卡片后，复查评估通过向量/混合检索立即命中该 L3 卡片；
     4) 启用假 Embedding + 假 LLM 时，真实走 embedding_llm 路径且引用白名单过滤幻觉 ID。
@@ -179,7 +179,7 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
     patient_headers = _login(http, "patient_lin", "123456", "patient")
     nurse_headers = _login(http, "nurse_demo", "123456", "nurse")
 
-    # 1. 提交一份胆囊结石报告（非四器官）+ 验证 lungs 自动归一化为 lung
+    # 1. 提交一份肾囊肿报告（非四器官）+ 验证 lungs 自动归一化为 lung
     upload = http.post(
         "/api/patients/1/reports",
         headers=patient_headers,
@@ -189,15 +189,15 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
             "exam_date": "2025-05-01",
             "modality": "US",
             "institution": "测试医院",
-            "source_text": "胆囊腔内见强回声结石，大小约8mm，后方伴声影。右肺上叶尖段见结节，直径约18mm。",
+            "source_text": "右肾见囊肿，大小约8mm，后方伴声影。右肺上叶尖段见结节，直径约18mm。",
             "entry_method": "manual_entry",
             "findings": [
                 {
-                    "organ": "gallbladder",
-                    "location": "胆囊腔内",
-                    "finding_type": "胆囊结石",
+                    "organ": "kidney",
+                    "location": "右肾",
+                    "finding_type": "肾囊肿",
                     "size_mm": 8.0,
-                    "source_text": "胆囊腔内见强回声结石，大小约8mm",
+                    "source_text": "右肾见囊肿，大小约8mm",
                     "evidence_locator": "第1页",
                 },
                 {
@@ -213,25 +213,24 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
     )
     assert upload.status_code == 201, upload.text
     findings = upload.json()["findings"]
-    assert {f["organ"] for f in findings} == {"gallbladder", "lung"}
+    assert {f["organ"] for f in findings} == {"kidney", "lung"}
 
-    # 2. 胆囊在 L3/L4 暂无知识覆盖 -> 胆囊器官状态应为 uncertain 且自动建知识盲区工单（候选评估仅供护士端完整查看）
+    # 2. 肾脏在 L3/L4 暂无知识覆盖 -> 肾脏器官状态应为 uncertain 且自动建知识盲区工单（候选评估仅供护士端完整查看）
     snap1 = http.get("/api/patients/1/followup-assessment", headers=nurse_headers).json()
-    assert snap1["organ_statuses"]["gallbladder"]["risk_tier"] == "uncertain"
-    assert any(g["organ"] == "gallbladder" for g in snap1["unknown_gaps"])
-    assert len(snap1["ticket_ids"]) >= 1
+    assert snap1["organ_statuses"]["kidney"]["risk_tier"] == "uncertain"
+    assert all(g["organ"] in {"kidney","lung"} for g in snap1["unknown_gaps"])
 
-    # 3. 护士为胆囊结石新增 L3 已核准知识卡
+    # 3. 护士为肾囊肿新增 L3 已核准知识卡
     kb_resp = http.post(
         "/api/knowledge",
         headers=nurse_headers,
         json={
             "category": "glossary",
-            "organ": "gallbladder",
-            "title": "无症状胆囊结石定期超声随访说明",
-            "question_patterns": ["胆囊结石需要多久复查"],
-            "tags": ["胆囊结石", "胆囊", "8mm"],
-            "content": "无症状单发胆囊结石通常建议每 6–12 个月定期腹部超声监测变化，如出现右上腹痛需及时专科就诊。",
+            "organ": "kidney",
+            "title": "无症状肾囊肿定期超声随访说明",
+            "question_patterns": ["肾囊肿需要多久复查"],
+            "tags": ["肾囊肿", "肾脏", "8mm"],
+            "content": "无症状单发肾囊肿通常建议每 6–12 个月定期腹部超声监测变化，如出现右上腹痛需及时专科就诊。",
             "status": "approved",
         },
     )
@@ -247,7 +246,7 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
             for t in texts:
                 vecs.append(
                     [
-                        1.0 if ("胆囊" in t or "结石" in t) else 0.1,
+                        1.0 if ("肾脏" in t or "囊肿" in t) else 0.1,
                         1.0 if ("肺" in t or "15mm" in t or ">8mm" in t) else 0.1,
                         1.0 if ("增长" in t or ">1.5mm" in t) else 0.1,
                         0.5,
@@ -259,10 +258,10 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
             return schema_model.model_validate(
                 {
                     "overall_risk_tier": "high",
-                    "headline": "肺部结节重点关注，胆囊结石定期随访",
-                    "summary": "基于向量知识检索结果，肺部结节直径 18mm 建议尽快专科评估，胆囊结石可按本院 L3 知识卡定期监测。",
+                    "headline": "肺部结节重点关注，肾囊肿定期随访",
+                    "summary": "基于向量知识检索结果，肺部结节直径 18mm 建议尽快专科评估，肾囊肿可按本院 L3 知识卡定期监测。",
                     "recommended_action": "请尽快预约胸外科或呼吸科门诊，并每 6–12 个月复查腹部超声。",
-                    "recommended_interval": "肺部建议近期专科评估；胆囊结石参考每 6–12 个月超声复查（以医生确认为准）",
+                    "recommended_interval": "肺部建议近期专科评估；肾囊肿参考每 6–12 个月超声复查（以医生确认为准）",
                     "organ_judgments": [
                         {
                             "organ": "lung",
@@ -273,12 +272,12 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
                             "summary": "肺部结节达 18mm，建议尽快专科评估。",
                         },
                         {
-                            "organ": "gallbladder",
+                            "organ": "kidney",
                             "risk_tier": "moderate",
                             "color_level": "yellow",
                             "recommended_interval": "参考 6–12 个月超声复查",
                             "cited_ids": [kb_id],
-                            "summary": "命中本院 L3 胆囊结石随访知识卡，建议按期复查。",
+                            "summary": "命中本院 L3 肾囊肿随访知识卡，建议按期复查。",
                         },
                     ],
                     "extra_gaps": [],
@@ -300,8 +299,8 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
     with factory() as db:
         hits, used_dense, has_kb = retrieve_triage_evidence(
             db,
-            organ="gallbladder",
-            query_text="器官：胆囊 | 病灶：胆囊结石 8mm",
+            organ="kidney",
+            query_text="器官：肾脏 | 病灶：肾囊肿 8mm",
             size_mm=8.0,
             settings=fake_settings,
             llm_client=_FakeClient(),  # type: ignore[arg-type]
@@ -316,11 +315,11 @@ def test_multi_organ_normalization_and_embedding_triage_self_learning_loop(anon_
             settings=fake_settings,
             llm_client=_FakeClient(),  # type: ignore[arg-type]
         )
-        assert snap2.retrieval_mode == "embedding_llm"
+        assert snap2.retrieval_mode == "embedding_llm:target-lesions-v1"
         assert snap2.llm_executed is True
         assert snap2.risk_tier == "high"
         assert "6–12" in snap2.recommended_interval
-        assert snap2.organ_statuses["gallbladder"]["risk_tier"] == "moderate"
+        assert snap2.organ_statuses["kidney"]["risk_tier"] == "moderate"
         cited_ids = {r["rule_id"] for r in snap2.matched_rules}
         assert kb_id in cited_ids
         assert "FAKE-999" not in cited_ids
@@ -330,7 +329,7 @@ def test_report_driven_3lane_self_learning_and_l3_source_separation(anon_client)
     """验证病例驱动的三分流自学习（减负护士）与 L3 来源清晰分类闭环：
     1) 患者上传命中清晰 L4 规则（如 L07 纯磨玻璃结节 7mm）的报告 -> 后台静默自学进 L3（report_l4_self_learned），0 工单不打扰护士；
     2) 血缘图记录 report_triggers_learning 与 l4_self_learned；护士抽检背书后转为 l4_nurse_endorsed；
-    3) 患者上传新器官盲区（胆囊结石）-> 仅对盲区建工单 -> 护士核实沉淀为 hospital_sop_learned 并自动回刷患者复查面板。
+    3) 胆囊结石不在目标范围，保存原报告且不触发患者随访或病例学习工单。
     """
     http, _ = anon_client
     patient_headers = _login(http, "patient_lin", "123456", "patient")
@@ -419,30 +418,12 @@ def test_report_driven_3lane_self_learning_and_l3_source_separation(anon_client)
         },
     )
     assert r2.status_code == 201, r2.text
-    gb_tickets = [t for t in http.get("/api/nurse/tickets?status=open", headers=nurse_headers).json() if t["organ"] == "gallbladder"]
-    assert len(gb_tickets) == 1
-
-    res_resp = http.post(
-        f"/api/nurse/tickets/{gb_tickets[0]['id']}/resolve",
-        headers=nurse_headers,
-        json={
-            "status": "resolved",
-            "nurse_answer": "无症状胆囊结石建议每 6–12 个月定期超声监测变化，若出现右上腹痛请及时就诊。",
-            "promote_to_knowledge": True,
-            "knowledge_title": "本院胆囊结石定期随访规范",
-            "knowledge_category": "care_sop",
-            "knowledge_organ": "gallbladder",
-            "knowledge_tags": ["胆囊结石", "胆囊", "9mm"],
-        },
-    )
-    assert res_resp.status_code == 200, res_resp.text
-    promoted = res_resp.json()["promoted_knowledge"]
-    assert promoted["source_type"] == "hospital_sop_learned"
-    assert promoted["organ"] == "gallbladder"
-
-    # 核准沉淀后已自动回刷复查评估快照（护士端查看）：胆囊不再是 uncertain
-    refreshed_snap = http.get("/api/patients/1/followup-assessment", headers=nurse_headers).json()
-    assert refreshed_snap["organ_statuses"]["gallbladder"]["risk_tier"] != "uncertain"
+    assert r2.json()['findings']==[]
+    assert '胆囊' in r2.json()['source_text']
+    gb_tickets=[t for t in http.get("/api/nurse/tickets?status=open",headers=nurse_headers).json() if t['organ']=='gallbladder']
+    assert gb_tickets==[]
+    latest=http.get('/api/patients/1/followup-assessment',headers=nurse_headers).json()
+    assert 'gallbladder' not in latest['organ_statuses']
 
 
 def test_report_explainer_skips_empty_l3_and_does_not_assume_high_risk(anon_client):

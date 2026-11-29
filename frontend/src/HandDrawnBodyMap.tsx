@@ -1,3 +1,4 @@
+import { isTargetFinding, TARGET_ORGANS } from './followupScope'
 import type { ColorLevel, OrganFollowUpStatus, Report } from './types'
 
 export type BodyOrganKey =
@@ -32,10 +33,10 @@ export const ORGAN_COLOR_META: Record<
   ColorLevel | 'none',
   { label: string; short: string; color: string; cls: string }
 > = {
-  red: { label: '红色 · 建议尽快线下评估', short: '红色高危', color: '#c94a4a', cls: 'level-red' },
-  yellow: { label: '黄色 · 建议缩短间隔复查', short: '黄色关注', color: '#c78d12', cls: 'level-yellow' },
-  blue: { label: '蓝色 · 常规年度随访', short: '蓝色低危', color: '#3b78b5', cls: 'level-blue' },
-  green: { label: '绿色 · 阴性/明确良性', short: '绿色正常', color: '#3d8b57', cls: 'level-green' },
+  red: { label: '红色 · 优先评估', short: '优先评估', color: '#c94a4a', cls: 'level-red' },
+  yellow: { label: '黄色 · 重点复查', short: '重点复查', color: '#c78d12', cls: 'level-yellow' },
+  blue: { label: '蓝色 · 常规随访', short: '常规随访', color: '#3b78b5', cls: 'level-blue' },
+  green: { label: '绿色 · 常规健康管理', short: '常规管理', color: '#3d8b57', cls: 'level-green' },
   unclassified: { label: '待人工核实', short: '待核实', color: '#688296', cls: 'level-unclassified' },
   none: { label: '暂无评估记录', short: '暂无记录', color: '#9aa8a4', cls: 'level-none' },
 }
@@ -46,29 +47,12 @@ export function resolveOrganColor(status?: OrganFollowUpStatus | null): ColorLev
   return TIER_TO_COLOR[status.risk_tier] || 'unclassified'
 }
 
-export const ORGAN_TEXT_KEYWORDS: Record<Exclude<BodyOrganKey, 'all'>, string[]> = {
-  thyroid: ['甲状腺', '气管', 'ti-rads', 'tirads'],
-  lung: ['肺', '胸', '磨玻璃', '实性结节'],
-  heart: ['心脏', '心影', '冠状动脉', '心包', '主动脉'],
-  breast: ['乳腺', '乳房', 'bi-rads', 'birads', '钼靶'],
-  liver: ['肝', '肝囊肿', '脂肪肝'],
-  stomach: ['胃', '胃壁', '胃窦', '幽门'],
-  kidney: ['肾', '肾囊肿', '肾结石'],
-  small_intestine: ['小肠', '十二指肠', '空肠', '回肠'],
-  large_intestine: ['大肠', '结肠', '直肠', '盲肠'],
-  bladder: ['膀胱', '尿路'],
-}
-
 export function reportMatchesOrgan(report: Report, organKey: string): boolean {
   if (organKey === 'all') return true
-  if (report.findings.some(f => f.organ === organKey)) return true
-  const keywords = ORGAN_TEXT_KEYWORDS[organKey as Exclude<BodyOrganKey, 'all'>]
-  if (!keywords) return false
-  const haystack = `${report.title} ${report.source_text}`.toLowerCase()
-  return keywords.some(kw => haystack.includes(kw))
+  return TARGET_ORGANS.has(organKey) && report.findings.some(f => f.organ === organKey && isTargetFinding(f))
 }
 
-const INTERACTIVE_ORGANS: {
+const ALL_ORGANS: {
   key: Exclude<BodyOrganKey, 'all'>
   label: string
   img?: string
@@ -146,13 +130,16 @@ const INTERACTIVE_ORGANS: {
   },
 ]
 
+// 人体展示保留全部器官；病灶提取、报告计数和随访分级仍只针对目标范围。
+const INTERACTIVE_ORGANS = ALL_ORGANS
+
 export function getDefaultHighlightOrgan(
   reports: Report[],
   organStatuses?: Record<string, OrganFollowUpStatus>
 ): string {
   const statusCandidates = INTERACTIVE_ORGANS.map(item => ({
     key: item.key,
-    status: organStatuses?.[item.key],
+    status: TARGET_ORGANS.has(item.key) ? organStatuses?.[item.key] : undefined,
   })).filter((c): c is { key: Exclude<BodyOrganKey, 'all'>; status: OrganFollowUpStatus } => Boolean(c.status))
 
   if (statusCandidates.length > 0) {
@@ -203,7 +190,7 @@ export function HandDrawnBodyMap({
   }
 
   const activeOrganMeta = INTERACTIVE_ORGANS.find(item => item.key === selectedOrgan)
-  const activeStatus = selectedOrgan !== 'all' ? organStatuses?.[selectedOrgan] : undefined
+  const activeStatus = TARGET_ORGANS.has(selectedOrgan) ? organStatuses?.[selectedOrgan] : undefined
   const activeColorKey: ColorLevel | 'none' =
     selectedOrgan === 'all'
       ? overallColorLevel && overallColorLevel in ORGAN_COLOR_META
@@ -311,8 +298,9 @@ export function HandDrawnBodyMap({
           </div>
           <div className={`bodymap-inline-level ${activeColorMeta.cls}`}>
             <i style={{ background: activeColorMeta.color }} aria-hidden="true" />
-            <span>{activeColorMeta.label}</span>
+            <span>{selectedOrgan !== 'all' && activeColorKey === 'none' ? '本次未检测／未提供相关记录' : activeColorMeta.label}</span>
           </div>
+          {selectedOrgan !== 'all' && activeColorKey === 'none' && <p className="pw-caption">当前没有可展示的该部位检查记录，不代表该部位正常。其他检查内容可查看原报告。</p>}
         </div>
       )}
 
@@ -320,7 +308,7 @@ export function HandDrawnBodyMap({
       <div className="bodymap-organ-pills">
         {INTERACTIVE_ORGANS.map(item => {
           const active = selectedOrgan === item.key
-          const status = organStatuses?.[item.key]
+          const status = TARGET_ORGANS.has(item.key) ? organStatuses?.[item.key] : undefined
           const colorKey = resolveOrganColor(status)
           const dot = colorKey !== 'none' ? ORGAN_COLOR_META[colorKey] : null
           return (

@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .organs import normalize_organ
+from .followup_scope import is_target_finding, SCOPE_NOTICE
 
 
 class OrmSchema(BaseModel):
@@ -123,6 +124,12 @@ class ReportOut(OrmSchema):
     evidence: dict
     review_status: str
     findings: list[FindingOut]
+
+    @field_validator("findings")
+    @classmethod
+    def only_target_findings(cls, value):
+        return [finding for finding in value if is_target_finding(finding)]
+
     reviews: list[ReviewOut]
 
 
@@ -227,6 +234,8 @@ class FindingUpdate(BaseModel):
     def size_has_explicit_quote(self):
         if not _quote_contains_size_mm(self.source_text, self.size_mm):
             raise ValueError("修正后的病灶引文需包含与尺寸一致的明确 mm/cm 测量值")
+        if not is_target_finding(self):
+            raise ValueError(SCOPE_NOTICE)
         return self
 
 
@@ -279,7 +288,7 @@ class ManualReportCreate(BaseModel):
     modality: Literal["CT", "MRI", "US", "MG", "other"]
     institution: str = Field(min_length=2, max_length=120)
     source_text: str = Field(min_length=10, max_length=50000)
-    findings: list[ManualFindingCreate] = Field(min_length=1, max_length=20)
+    findings: list[ManualFindingCreate] = Field(default_factory=list, max_length=20)
     entry_method: Literal["manual_entry", "ocr_assisted"] = "ocr_assisted"
     ocr_metadata: OcrIntakeMetadata | None = None
 

@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from ..followup_scope import is_target_finding, scoped_excerpt, SCOPE_NOTICE
 from ..models import (
     ClarificationTicket,
     FamilyAuthorization,
@@ -69,7 +70,8 @@ def fetch_patient_canonical_facts(
                     "institution": rep.institution,
                     "review_status": rep.review_status,
                     "figure_count": len(figures) if isinstance(figures, list) else 0,
-                    "source_excerpt": rep.source_text[:400],
+                    "source_excerpt": "。".join(scoped_excerpt(f) for f in rep.findings if is_target_finding(f))[:400],
+                    "scope_notice": SCOPE_NOTICE,
                     "is_focused": focus_report_id is not None and rep.id == focus_report_id,
                     "findings": [
                         {
@@ -83,7 +85,7 @@ def fetch_patient_canonical_facts(
                             "review_status": f.review_status,
                             "has_approved_assessment": any(a.rule_review_status == "approved" for a in f.assessments),
                         }
-                        for f in rep.findings
+                        for f in rep.findings if is_target_finding(f)
                     ],
                 }
             )
@@ -102,7 +104,7 @@ def fetch_patient_canonical_facts(
             pts = []
             for link in trk.links:
                 f = link.finding
-                if f.report.patient_id != patient_id:
+                if f.report.patient_id != patient_id or not is_target_finding(f):
                     continue
                 pts.append(
                     {
@@ -118,6 +120,8 @@ def fetch_patient_canonical_facts(
             for pt in pts:
                 pt["delta_mm"] = round(pt["size_mm"] - prev, 2) if prev is not None else None
                 prev = pt["size_mm"]
+            if not pts:
+                continue
             tracks_out.append(
                 {
                     "id": trk.id,

@@ -25,6 +25,7 @@ from ..models import (
     Report,
 )
 from ..organs import detect_organ_from_text, normalize_organ, organ_label
+from ..followup_scope import is_target_finding, scoped_excerpt, SCOPE_VERSION, SCOPE_NOTICE
 from .knowledge_rules_v11 import COLOR_RANK, COLOR_TO_TIER, TIER_TO_COLOR, load_v11_rules
 from .llm_client import LLMClient, LLMClientError, scrub_pii
 from .retrieval_service import RetrievedTriageEvidence, retrieve_triage_evidence
@@ -50,6 +51,7 @@ class _LLMOrganJudgment(BaseModel):
     risk_tier: Literal["high", "moderate", "low", "uncertain"]
     color_level: Literal["red", "yellow", "blue", "green", "unclassified"] | None = None
     recommended_interval: str = Field(default="", max_length=120)
+    followup_project: str = Field(default="", max_length=500)
     cited_ids: list[str] = Field(default_factory=list, max_length=6)
     summary: str = Field(min_length=6, max_length=260)
 
@@ -88,7 +90,7 @@ def _build_track_growth_by_finding(db: Session, patient_id: int) -> dict[int, di
         pts = [
             link.finding
             for link in trk.links
-            if link.finding is not None and link.finding.report.patient_id == patient_id
+            if link.finding is not None and is_target_finding(link.finding) and link.finding.report.patient_id == patient_id and link.review_status == "association_confirmed"
         ]
         pts.sort(key=lambda f: (f.report.exam_date, f.id))
         prev: Finding | None = None
@@ -182,7 +184,7 @@ def _serialize_clinical_query(
     query = (
         f"器官：{org_cn} | 部位：{finding.location} | 病灶：{finding.finding_type} | "
         f"尺寸：{size_anchor} | 变化：{growth_anchor} | 数量：{count_anchor} | "
-        f"分级：{grade_anchor} | 原文：{finding.source_text[:180]}"
+        f"分级：{grade_anchor} | 原文：{scoped_excerpt(finding)[:180]}"
     )
     return query, grade_codes, grade_sys
 
@@ -292,7 +294,7 @@ def evaluate_patient_followup(
             summary="上传您的首份检查报告后，影小护将通过医学知识向量检索为您评估四级颜色风险与参考复查周期。",
             recommended_action="点击「上传报告」拍照或上传 PDF 报告，开启跨年随访管理。",
             recommended_interval="上传报告后自动评估",
-            retrieval_mode="embedding_hybrid" if cfg.embedding_enabled else "local_hybrid",
+            retrieval_mode="local:"+SCOPE_VERSION,
             matched_rules=[],
             organ_statuses={},
             unknown_gaps=[],
@@ -313,11 +315,23 @@ def evaluate_patient_followup(
     for rep in reports:
         by_org: dict[str, list[Finding]] = {}
         for f in rep.findings:
+            if not is_target_finding(f):
+                continue
             org = normalize_organ(f.organ, allow_general=False, default="other")
             by_org.setdefault(org, []).append(f)
         for org, flist in by_org.items():
             if org not in latest_by_organ:
                 latest_by_organ[org] = (rep, flist)
+
+    if not latest_by_organ:
+        snapshot = FollowUpAssessmentSnapshot(patient_id=patient_id,trigger_report_id=effective_trigger_id,
+            needs_followup="monitor_or_nurse_confirm",risk_tier="uncertain",color_level="unclassified",
+            headline="本报告无项目范围内的随访病灶",summary=SCOPE_NOTICE,
+            recommended_action="原报告已保留，不生成随访等级或复查安排。",recommended_interval="",
+            retrieval_mode="local:"+SCOPE_VERSION,organ_statuses={},matched_rules=[],unknown_gaps=[],ticket_ids=[],
+            rule_version=v11_kb.package_version,llm_executed=False)
+        db.add(snapshot);db.commit();db.refresh(snapshot)
+        return snapshot
 
     # 第一阶段 & 第二阶段：按器官构造临床查询 + 执行双库 Embedding 混合检索 + 盲区/一致性检查
     organ_profiles: dict[str, dict[str, Any]] = {}
@@ -369,7 +383,7 @@ def evaluate_patient_followup(
                 db,
                 organ=org,
                 query_text=query_text,
-                finding_text=f"{f.finding_type} {f.source_text}",
+                finding_text=f"{f.finding_type} {scoped_excerpt(f)}",
                 size_mm=f.size_mm,
                 delta_mm=delta_mm,
                 delta_pct=delta_pct,
@@ -398,7 +412,7 @@ def evaluate_patient_followup(
                     "delta_mm": delta_mm,
                     "delta_pct": delta_pct,
                     "grade": f"{grade_sys} {grade_codes[0].upper()}" if grade_sys and grade_codes else None,
-                    "source_text": f.source_text[:200],
+                    "source_text": scoped_excerpt(f)[:200],
                     "serialized_query": query_text,
                 }
             )
@@ -481,14 +495,14 @@ def evaluate_patient_followup(
     if client.is_enabled:
         sys_prompt = (
             "你是“影小护”医疗随访复查评估引擎。你必须【严格依据下方 Embedding 混合检索召回的 L3/L4 v1.1 知识证据】"
-            "与患者的客观测量数值、跨年变化量，输出四级颜色风险分级（red🔴 / yellow🟡 / blue🔵 / green🟢 / unclassified⚪）与参考复查频率。\n"
+            "仅评估肺结节、甲状腺结节、乳腺结节、肝囊肿和肾囊肿；其他器官或病变不参与分级。与患者的客观测量数值、跨年变化量，输出四级颜色风险分级（red🔴 / yellow🟡 / blue🔵 / green🟢 / unclassified⚪）与参考复查频率。\n"
             "严格要求：\n"
             "1. 逐项核对患者实际尺寸（mm）、增长量（delta_mm / delta_pct）与分级（TI-RADS / BI-RADS / Bosniak）是否落入召回证据的条件区间。\n"
             "2. 四级颜色与 risk_tier 对应关系：red→high（48h内电话+2周内专科）、yellow→moderate（3–6月短期复查/进一步检查）、blue→low（良性可能大，常规年度随访）、green→low（阴性/明确良性）、unclassified→uncertain（待人工核实）。\n"
             "3. cited_ids 只能填写下方 retrieved_evidence 中真实出现的 source_id，严禁编造任何未召回的 ID！\n"
             "4. 若某器官 abstain_reason 非空（如知识库缺失、器官标注冲突、缺少必要分级），该器官必须为 uncertain / unclassified。\n"
             "5. 多器官按“就高不就低”汇总 overall_risk_tier 与 overall_color_level；严禁下癌症诊断或擅自开具处方。\n"
-            "6. headline ≤ 24 字，summary 70–160 字，recommended_action 30–90 字。"
+            "6. headline ≤ 24 字，summary 70–160 字，recommended_action 30–90 字。每个器官的 followup_project 写本次随访项目，recommended_interval 只写下一次相对时间；仅采用已引用证据支持的内容，无法确定时留空。"
         )
         user_payload = {
             "latest_report": {
@@ -518,6 +532,7 @@ def evaluate_patient_followup(
                 j = judgments_by_org.get(org)
                 pool = organ_evidence_pool.get(org, [])
                 pool_by_id = {h.source_id: h for h in pool}
+                valid_ids = []
 
                 if prof["abstain_reason"]:
                     org_tier = "uncertain"
@@ -556,6 +571,7 @@ def evaluate_patient_followup(
                     "color_level": org_color,
                     "needs_followup": _TIER_TO_ACTION[org_tier],
                     "recommended_interval": org_interval,
+                    "followup_project": j.followup_project if j and valid_ids else "",
                     "latest_exam_date": prof["latest_exam_date"],
                     "latest_report_id": prof["latest_report_id"],
                     "latest_size_mm": prof["latest_size_mm"],
@@ -564,23 +580,16 @@ def evaluate_patient_followup(
                     "summary": org_summary,
                 }
 
-            if _TIER_RANK[decision.overall_risk_tier] > _TIER_RANK[overall_tier] and not all(
-                p["abstain_reason"] for p in organ_profiles.values()
-            ):
-                overall_tier = decision.overall_risk_tier
-            dec_color = decision.overall_color_level or TIER_TO_COLOR.get(overall_tier, "unclassified")
-            if COLOR_RANK[dec_color] > COLOR_RANK[overall_color] and not all(
-                p["abstain_reason"] for p in organ_profiles.values()
-            ):
-                overall_color = dec_color
-
-            headline = decision.headline.strip()
-            summary = decision.summary.strip()
-            recommended_action = decision.recommended_action.strip()
-            recommended_interval = decision.recommended_interval.strip()
+            # 总体等级与文案只汇总本次范围内的器官判断，忽略模型额外输出的器官。
+            headline = "目标病灶的下一次随访建议待护士确认"
+            summary = "；".join(status["summary"] for status in organ_statuses.values())
+            recommended_action = "；".join(status.get("followup_project", "") for status in organ_statuses.values() if status.get("followup_project")) or "请由护士核对并确认本次随访建议。"
+            recommended_interval = "；".join(status.get("recommended_interval", "") for status in organ_statuses.values() if status.get("recommended_interval"))
 
             for g in decision.extra_gaps:
                 g_org = normalize_organ(g.organ, allow_general=True, default="general")
+                if g_org not in organ_profiles:
+                    continue
                 if not any(existing["topic"] == g.topic for existing in unknown_gaps):
                     unknown_gaps.append(
                         {
@@ -663,12 +672,10 @@ def evaluate_patient_followup(
         recommended_interval = interval_candidates[0][1] if interval_candidates else "具体复查频率请以专科医生或护士确认为准"
 
     # 第四阶段：§9 三层红旗词安全护栏（命中最高优先直接红色，命中次优先至少黄色）
-    first_org = (
-        normalize_organ(latest_report.findings[0].organ, allow_general=True, default="general")
-        if latest_report.findings
-        else "general"
-    )
-    red_hits = [p for p in v11_kb.redflag_lexicon.red_high_priority if p in latest_report.source_text]
+    latest_target_findings = [f for f in latest_report.findings if is_target_finding(f)]
+    first_org = latest_target_findings[0].organ if latest_target_findings else "general"
+    target_source = "。".join(scoped_excerpt(f) for f in latest_target_findings)
+    red_hits = [p for p in v11_kb.redflag_lexicon.red_high_priority if p in target_source]
     for phrase in red_hits[:3]:
         overall_tier = "high"
         overall_color = "red"
@@ -702,7 +709,7 @@ def evaluate_patient_followup(
             recommended_interval = "建议 2 周内携带原报告前往专科门诊评估（护士 48 小时内电话跟进）"
 
     if not red_hits:
-        yellow_hits = [p for p in v11_kb.redflag_lexicon.yellow_secondary if p in latest_report.source_text]
+        yellow_hits = [p for p in v11_kb.redflag_lexicon.yellow_secondary if p in target_source]
         if yellow_hits and COLOR_RANK[overall_color] < COLOR_RANK["yellow"]:
             overall_color = "yellow"
             overall_tier = "moderate"
@@ -815,8 +822,8 @@ def evaluate_patient_followup(
         summary=summary,
         recommended_action=recommended_action,
         recommended_interval=recommended_interval[:160],
-        retrieval_mode=retrieval_mode,
-        matched_rules=matched_rules[:6],
+        retrieval_mode=retrieval_mode+":"+SCOPE_VERSION,
+        matched_rules=matched_rules,
         organ_statuses=organ_statuses,
         unknown_gaps=unknown_gaps,
         ticket_ids=ticket_ids,
@@ -843,6 +850,19 @@ def get_latest_followup_assessment(
         .order_by(FollowUpAssessmentSnapshot.id.desc())
         .limit(1)
     )
-    if latest is not None or not auto_compute:
-        return latest
+    if latest is not None:
+        if latest.retrieval_mode.endswith(SCOPE_VERSION):
+            return latest
+        # 旧版可能将非目标器官纳入总体等级，保留原快照，另存待更新状态。
+        # 不在读取历史数据时静默重新调用云端模型。
+        pending = FollowUpAssessmentSnapshot(patient_id=patient_id,trigger_report_id=latest.trigger_report_id,
+            needs_followup="monitor_or_nurse_confirm",risk_tier="uncertain",color_level="unclassified",
+            headline="随访范围已更新，等待重新整理建议",summary=SCOPE_NOTICE,
+            recommended_action="护士可点击更新 Agent 草案，依据当前范围重新整理。",recommended_interval="",
+            retrieval_mode="pending:"+SCOPE_VERSION,matched_rules=[],organ_statuses={},unknown_gaps=[],ticket_ids=[],
+            rule_version=load_v11_rules().package_version,llm_executed=False)
+        db.add(pending);db.commit();db.refresh(pending)
+        return pending
+    if not auto_compute:
+        return None
     return evaluate_patient_followup(db, patient_id=patient_id, settings=settings)
