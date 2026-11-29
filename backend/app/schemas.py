@@ -246,8 +246,10 @@ class FindingUpdate(BaseModel):
 class ReportFigureRef(BaseModel):
     model_config = ConfigDict(extra="forbid")
     figure_id: str = Field(min_length=4, max_length=40, pattern=r"^fig_[a-f0-9]{12}$")
+    filename: str | None = Field(default=None, max_length=120)
     image_url: str = Field(min_length=10, max_length=120, pattern=r"^/api/report-figures/fig_[a-f0-9]{12}\.png$")
     page: int = Field(ge=1, le=20)
+    bbox: list[float] = Field(default_factory=list, max_length=8)
     width: int = Field(ge=1, le=10000)
     height: int = Field(ge=1, le=10000)
     source: Literal["pdf_embedded_image", "photo_region_crop"]
