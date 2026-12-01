@@ -18,7 +18,6 @@ import {
   HeartHandshake,
   House,
   Info,
-  Layers,
   Link2,
   LoaderCircle,
   LogOut,
@@ -500,8 +499,6 @@ function App() {
         reportMatchesOrgan(r, organ) &&
         `${r.title}${r.exam_date}${r.report_code}`.toLowerCase().includes(query.toLowerCase())
     ) || []
-  const totalPoints = data?.timeline?.tracks.reduce((sum, t) => sum + t.points.length, 0) || 0
-  const years = data?.reports.map(report => report.exam_date.slice(0, 4)).sort() || []
   const heading =
     ({
       home: role === 'nurse' ? '工作总览' : '健康总览',
@@ -773,83 +770,38 @@ function App() {
               {(['family'] as string[]).includes(role) && <>
               {(view === 'home' || view === 'timeline') && <section className="panel"><HealthJourney reports={data.reports} timeline={data.timeline} tasks={data.tasks} onOpenReport={id=>void openReportById(id)} renderTrack={track=><TimelineChart track={track} onSelect={id=>void openReportById(id)}/>}/></section>}
               {view === 'home' && (
-                <>
-                  <section className="hero-card">
-                    <div className="hero-copy">
-                      <h2>
-                        {role === 'nurse'
-                          ? `待核对报告 ${data.queue.length} 份`
-                          : role === 'family'
-                          ? '家人健康档案'
-                          : '我的健康档案'}
-                      </h2>
-                      <p>
-                        {role === 'nurse'
-                          ? '核对原文与病灶字段，维护跨年轨迹。'
-                          : role === 'family'
-                          ? '查看已绑定家人的报告与复查状态。'
-                          : '上传检查报告，查看通俗解读与复查建议。'}
-                      </p>
-                      <button
-                        className="button hero-button"
-                        onClick={() => navigate(role === 'nurse' ? 'review' : role === 'patient' ? 'intake' : 'reports')}
-                      >
-                        {role === 'nurse' ? (
-                          <ClipboardCheck size={17} />
-                        ) : role === 'patient' ? (
-                          <ScanLine size={17} />
-                        ) : (
-                          <FileText size={17} />
-                        )}{' '}
-                        {role === 'nurse' ? '进入审核工作台' : role === 'patient' ? '上传新检查报告' : '查看家人报告'}
-                      </button>
-                    </div>
-                    <HealthIllustration />
-                  </section>
-                  <section className="stat-grid" aria-label="档案概览">
-                    {[
-                      { label: '当前患者报告', value: data.reports.length, unit: '份', note: '记录每一次检查', icon: FileText, color: 'teal' },
-                      {
-                        label: '观察记录轨迹',
-                        value: data.timeline?.tracks.length || 0,
-                        unit: '条',
-                        note: '按部位与位置串联',
-                        icon: Activity,
-                        color: 'blue',
-                      },
-                      {
-                        label: '跨年观察时间点',
-                        value: totalPoints,
-                        unit: '个',
-                        note: years.length ? `覆盖 ${years[0]} — ${years[years.length - 1]} 年` : '等待上传与核对',
-                        icon: Layers,
-                        color: 'purple',
-                      },
-                      {
-                        label: role === 'nurse' ? '全院待核对报告' : '待人工确认事项',
-                        value: role === 'nurse' ? data.queue.length : data.tasks.length,
-                        unit: '项',
-                        note: '等待人工确认后继续',
-                        icon: ClipboardList,
-                        color: 'amber',
-                      },
-                    ].map(s => (
-                      <div className="stat-card" key={s.label}>
-                        <div>
-                          <span>{s.label}</span>
-                          <strong>
-                            {s.value}
-                            <small>{s.unit}</small>
-                          </strong>
-                          <p>{s.note}</p>
-                        </div>
-                        <span className={`stat-icon ${s.color}`}>
-                          <s.icon size={22} />
-                        </span>
-                      </div>
-                    ))}
-                  </section>
-                </>
+                <section className="hero-card">
+                  <div className="hero-copy">
+                    <h2>
+                      {role === 'nurse'
+                        ? `待核对报告 ${data.queue.length} 份`
+                        : role === 'family'
+                        ? '家人健康档案'
+                        : '我的健康档案'}
+                    </h2>
+                    <p>
+                      {role === 'nurse'
+                        ? '核对原文与病灶字段，维护跨年轨迹。'
+                        : role === 'family'
+                        ? '查看已绑定家人的报告与复查状态。'
+                        : '上传检查报告，查看通俗解读与复查建议。'}
+                    </p>
+                    <button
+                      className="button hero-button"
+                      onClick={() => navigate(role === 'nurse' ? 'review' : role === 'patient' ? 'intake' : 'reports')}
+                    >
+                      {role === 'nurse' ? (
+                        <ClipboardCheck size={17} />
+                      ) : role === 'patient' ? (
+                        <ScanLine size={17} />
+                      ) : (
+                        <FileText size={17} />
+                      )}{' '}
+                      {role === 'nurse' ? '进入审核工作台' : role === 'patient' ? '上传新检查报告' : '查看家人报告'}
+                    </button>
+                  </div>
+                  <HealthIllustration />
+                </section>
               )}
 
               {role === 'family' && data.authorization && (view === 'home' || view === 'authorization') && (
